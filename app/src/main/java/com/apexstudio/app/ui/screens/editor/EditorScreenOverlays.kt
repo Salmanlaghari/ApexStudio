@@ -66,7 +66,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -1952,31 +1951,6 @@ fun KeyframePanelOverlay(
                         }
                     },
                     initialPropertyFilter = initialPropertyFilter ?: KeyframePropertyFilter.ALL,
-                    // Yellow dot signal: which properties carry keyframes on the edited clip.
-                    propertyHasKeyframes = { filter ->
-                        val clip = sharedClip ?: return@propertyHasKeyframes false
-                        when (filter) {
-                            KeyframePropertyFilter.ALL ->
-                                clip.transform.positionKeyframes.isNotEmpty() ||
-                                    clip.transform.scaleKeyframes.isNotEmpty() ||
-                                    clip.transform.rotationKeyframes.isNotEmpty() ||
-                                    clip.opacityKeyframes.isNotEmpty() ||
-                                    clip.volumeKeyframes.isNotEmpty() ||
-                                    clip.panKeyframes.isNotEmpty() ||
-                                    clip.filterKeyframes.isNotEmpty() ||
-                                    clip.effectIntensityKeyframes.isNotEmpty() ||
-                                    clip.lutKeyframes.isNotEmpty() ||
-                                    clip.saturationKeyframes.isNotEmpty()
-                            KeyframePropertyFilter.POSITION -> clip.transform.positionKeyframes.isNotEmpty()
-                            KeyframePropertyFilter.SCALE -> clip.transform.scaleKeyframes.isNotEmpty()
-                            KeyframePropertyFilter.ROTATION -> clip.transform.rotationKeyframes.isNotEmpty()
-                            KeyframePropertyFilter.OPACITY -> clip.opacityKeyframes.isNotEmpty()
-                            KeyframePropertyFilter.VOLUME -> clip.volumeKeyframes.isNotEmpty()
-                            KeyframePropertyFilter.EFFECT ->
-                                clip.effectIntensityKeyframes.isNotEmpty() || clip.filterKeyframes.isNotEmpty()
-                            KeyframePropertyFilter.SATURATION -> clip.saturationKeyframes.isNotEmpty()
-                        }
-                    },
                     onRemove = { kfId ->
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.removeTextKeyframe(textClipId, textOverlayId, kfId)
@@ -2016,87 +1990,6 @@ fun KeyframePanelOverlay(
                     onClose = { vm.setKeyframePanelOpen(false) }
                 )
             }
-        }
-    }
-}
-
-/** Opacity panel overlay (Prince mockup 1): large 0-100% slider, live value,
- * live preview, tick confirm, yellow keyframe-dot signal. */
-@Composable
-fun OpacityPanelOverlay(
-    state: EditorState,
-    vm: EditorViewModel,
-    onClose: () -> Unit
-) {
-    if (!state.opacityPanelOpen) return
-    val clipId = state.selectedClipId ?: return
-    val clip = state.project?.clips?.firstOrNull { it.id == clipId }
-        ?: state.project?.sharedVideoClip(clipId)?.let { shared ->
-            com.apexstudio.app.domain.model.MediaClip(
-                id = shared.id,
-                name = shared.sourceName.ifBlank { "Overlay" },
-                uri = shared.uri,
-                type = com.apexstudio.app.domain.model.ClipType.VIDEO,
-                inMs = shared.inMs,
-                outMs = shared.outMs,
-                speed = shared.speed,
-                trimStartMs = shared.trimStartMs,
-                trimEndMs = shared.trimEndMs,
-                opacity = shared.opacity,
-                volume = shared.volume,
-                isOverlay = shared.isOverlayLayerClip,
-                trackIndex = shared.trackIndex,
-                keyframes = com.apexstudio.app.domain.model.KeyframeTrack()
-            )
-        } ?: return
-    val effectiveOpacity = vm.clipOpacityAtPlayhead(clipId)
-    val hasKeys = vm.clipHasOpacityKeyframe(clipId)
-    val keyCount = state.project?.syncSharedTimeline()
-        ?.sharedVideoClip(clipId)?.opacityKeyframes?.size ?: 0
-    val playheadMs = state.playerPositionMs
-    var dragging by remember { mutableStateOf(false) }
-    var draft by remember(clipId, playheadMs) { mutableStateOf(effectiveOpacity) }
-    LaunchedEffect(clipId, playheadMs, dragging) {
-        if (!dragging) draft = effectiveOpacity
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Transparent)
-            .clickable { onClose() }
-            .testTag("opacity-panel-overlay"),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        // Capture band outside the sheet so taps outside close it; the sheet
-        // itself never covers the timeline/dock.
-        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
-            OpacityPanel(
-                opacity = draft,
-                onChange = { value ->
-                    draft = value
-                    dragging = true
-                    vm.setClipOpacityLive(clipId, value)
-                },
-                onConfirm = {
-                    vm.commitClipOpacityLive(clipId)
-                    dragging = false
-                    draft = effectiveOpacity
-                    onClose()
-                },
-                hasKeyframes = hasKeys,
-                keyframeCount = keyCount,
-                onAddKeyframe = {
-                    vm.addClipOpacityKeyframeAt(clipId, playheadMs)
-                    dragging = false
-                    draft = vm.clipOpacityAtPlayhead(clipId)
-                },
-                onRemoveKeyframe = {
-                    vm.removeClipOpacityKeyframeAtPlayhead(clipId)
-                    dragging = false
-                    draft = vm.clipOpacityAtPlayhead(clipId)
-                },
-                onClose = onClose
-            )
         }
     }
 }

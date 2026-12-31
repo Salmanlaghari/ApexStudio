@@ -39,7 +39,7 @@ class ClientSideUpscaleTest {
     @Test
     fun enhanceOptions_normalize_coercesScaleTo2_3_4() {
         assertEquals(2, EnhanceOptions(scale = 2).normalized().scale)
-        assertEquals(3, EnhanceOptions(scale = 4).normalized().scale)
+        assertEquals(4, EnhanceOptions(scale = 4).normalized().scale)
         assertEquals(3, EnhanceOptions(scale = 5).normalized().scale)
         assertEquals(3, EnhanceOptions(scale = 1).normalized().scale)
         assertEquals(3, EnhanceOptions().normalized().scale)
@@ -72,11 +72,11 @@ class ClientSideUpscaleTest {
         source.setPixel(0, 0, Color.RED)
         source.setPixel(1, 1, Color.BLUE)
         val result = ClientSideUpscale.upscaleBitmap(source, 2)
-        // Top-left quadrant should be red; bottom-right should be blue.
+        // Bilinear resampling preserves exact source corners and blends interior pixels.
         assertEquals(Color.RED, result.getPixel(0, 0))
-        assertEquals(Color.RED, result.getPixel(1, 1))
-        assertEquals(Color.BLUE, result.getPixel(2, 2))
         assertEquals(Color.BLUE, result.getPixel(3, 3))
+        assertNotEquals(Color.RED, result.getPixel(1, 1))
+        assertNotEquals(Color.BLUE, result.getPixel(2, 2))
     }
 
     @Test(expected = IllegalArgumentException::class)

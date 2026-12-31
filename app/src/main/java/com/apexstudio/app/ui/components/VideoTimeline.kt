@@ -3498,8 +3498,8 @@ private fun TimelineVideoLayerRow(
     // #373) — same LaneTrimBubble pattern as the text/sticker/audio
     // lanes, rendered outside the lane's column.
     var laneTrimBubble by remember { mutableStateOf<LaneTrimBubble?>(null) }
-    // Y of the filmstrip's top within the lane: column padding (4).
-    val bubbleTopYDp = 4 - 20
+    // Y of the trim bubble above the filmstrip's top within the lane.
+    val bubbleTopYDp = -20
     Box(modifier = modifier) {
     // Readable filmstrip with a source name and keyframe strip. T4: no
     // in-lane header row and no identity chip — lane identity is conveyed
@@ -3508,7 +3508,6 @@ private fun TimelineVideoLayerRow(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF5B3FA8))
-            .padding(vertical = 4.dp)
     ) {
         if (isHidden) {
             Text(

@@ -72,10 +72,10 @@ class ScreenshotClipToolbarTest {
         }
         // Group buttons open their sub-panels; option taps use the real routes.
         composeRule.onNodeWithText("Music").performClick()
-        composeRule.onNodeWithTag("group-option-Audio Mix").performClick()
+        composeRule.onNodeWithTag("group-option-Audio Mix").performScrollTo().performClick()
         assertEquals("Audio Mix must open the audio mixer", 1, calls["audio-mix"] ?: 0)
         composeRule.onNodeWithText("Edit").performClick()
-        composeRule.onNodeWithTag("group-option-BG Remove").performClick()
+        composeRule.onNodeWithTag("group-option-BG Remove").performScrollTo().performClick()
         assertEquals("BG Remove must open bg removal", 1, calls["bg-remover"] ?: 0)
     }
 
@@ -211,6 +211,7 @@ class ScreenshotClipToolbarTest {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
 
+        scrollToolbarItemIntoView("More", "editor_global_toolbar")
         composeRule.onNodeWithTag("toolbar_More").performClick()
         waitForToolbar("editor_more_toolbar", "editor_global_toolbar")
         composeRule.onNodeWithText("Camera").assertDoesNotExist()
@@ -326,6 +327,7 @@ class ScreenshotClipToolbarTest {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
         composeRule.onNodeWithText("Audio").assertIsDisplayed()
+        scrollToolbarItemIntoView("More", "editor_global_toolbar")
         composeRule.onNodeWithText("More").performClick()
         composeRule.onAllNodesWithText("Device Music").assertCountEquals(0)
         composeRule.onNodeWithText("Music").performScrollTo().assertExists()
@@ -334,6 +336,7 @@ class ScreenshotClipToolbarTest {
         composeRule.onNodeWithTag("editor_more_toolbar").assertExists()
         composeRule.onNodeWithContentDescription("Back").performClick()
         waitForToolbar("editor_global_toolbar", "editor_more_toolbar")
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("editor_global_toolbar").assertExists()
         composeRule.onNodeWithText("Media").assertIsDisplayed()
     }
@@ -362,7 +365,7 @@ class ScreenshotClipToolbarTest {
         // on the primary row, so easy More carries it once (the old
         // repeated-labels filter used to hide it here).
         listOf(
-            "Banners", "Stickers", "Effects", "Captions",
+            "Stickers", "Effects", "Captions",
             "BG Remove", "Project tools", "History", "AI"
         ).forEach {
             composeRule.onAllNodes(
@@ -373,11 +376,13 @@ class ScreenshotClipToolbarTest {
             composeRule.onNodeWithText(it).assertDoesNotExist()
         }
         composeRule.onNodeWithText("Audio").assertDoesNotExist()
+        composeRule.onAllNodes(
+            hasText("Banners").and(hasAnyAncestor(hasTestTag("mobile-editor-more-tools")))
+        ).assertCountEquals(0)
         // Device Music is deduped out of the easy More bar; it lives in the
         // Music group sub-panel on the dock.
         composeRule.onAllNodesWithText("Device Music").assertCountEquals(0)
         listOf(
-            "Banners" to "banners",
             "Stickers" to "stickers",
             "Effects" to "effects",
             "Captions" to "captions",
@@ -398,6 +403,9 @@ class ScreenshotClipToolbarTest {
         composeRule.onNodeWithText("Music").performClick()
         composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
         assertEquals("Device Music remains the easy-mode device picker", 1, calls["device-audio"] ?: 0)
+        composeRule.onNodeWithText("Text").performScrollTo().performClick()
+        composeRule.onNodeWithTag("group-option-Banners").performScrollTo().performClick()
+        assertEquals("Banners remains available in its Text group", 1, calls["banners"] ?: 0)
     }
 
     @Composable

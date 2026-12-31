@@ -821,9 +821,8 @@ fun ContextualBottomToolbar(
         CtxToolItem("History", Icons.Default.History, tint = ApexPalette.NeonCyan, onClick = onHistory),
         // Branch: Music group entry point; the grouped Music sheet owns Device Music.
         CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onMusic),
-        // Main: Effects group entry point and Device Music route.
+        // Main: Effects group entry point; Music owns the device picker.
         CtxToolItem("Effects", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
-        CtxToolItem("Device Music", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onDeviceAudio),
         // Branch: FX effects route kept distinct from the Effects group button.
         CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects)
     ).map(::routed)

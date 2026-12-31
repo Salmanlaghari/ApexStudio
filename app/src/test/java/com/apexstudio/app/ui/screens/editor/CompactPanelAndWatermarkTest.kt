@@ -71,8 +71,20 @@ class CompactPanelAndWatermarkTest {
                 }
             }
         }
-        // Sheet content is displayed inside the bounded bottom sheet.
-        compose.onNodeWithTag("compact_sheet_card").assertIsDisplayed()
+        // Sheet content is displayed inside the bounded bottom sheet. Include
+        // measured bounds if the device viewport clips the card unexpectedly.
+        val card = compose.onNodeWithTag("compact_sheet_card")
+        val cardNode = card.fetchSemanticsNode()
+        val outsideNode = compose.onNodeWithTag("compact_sheet_tap_outside").fetchSemanticsNode()
+        try {
+            card.assertIsDisplayed()
+        } catch (failure: AssertionError) {
+            throw AssertionError(
+                "Compact sheet card bounds=${cardNode.boundsInRoot}, placed=${cardNode.layoutInfo.isPlaced}; " +
+                    "outside bounds=${outsideNode.boundsInRoot}, placed=${outsideNode.layoutInfo.isPlaced}",
+                failure
+            )
+        }
         compose.onNodeWithText("OK").assertIsDisplayed()
         // Tapping in the empty area ABOVE the compact card dismisses it
         // (tap-outside path) while leaving the preview/timeline reachable.

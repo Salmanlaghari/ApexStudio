@@ -105,7 +105,7 @@ class AudioOverlayStickerCompactPanelsTest {
         compose.onNodeWithTag("overlay-properties-panel-root").assertHeightAtMostDp(432f, densityScale)
         compose.onNodeWithContentDescription("Close").assertIsDisplayed()
         compose.onNodeWithTag("overlay-properties-panel-content").assertIsDisplayed()
-        compose.onNodeWithText("Position X").assertIsDisplayed()
+        compose.onNodeWithText("Position X").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Screen").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(OverlayBlend.SCREEN, blend) }
         compose.onNodeWithContentDescription("Close").performClick()

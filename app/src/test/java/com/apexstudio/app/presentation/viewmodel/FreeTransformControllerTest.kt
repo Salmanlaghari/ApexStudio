@@ -9,6 +9,9 @@ import com.apexstudio.app.domain.model.transform.persistFreeTransformToClip
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * The free-clip transform math used by the VM entry points: overlay clips write
@@ -20,6 +23,8 @@ import org.junit.Test
  * [persistFreeTransformToClip] is the single write path both preview and export
  * read from.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class FreeTransformControllerTest {
 
     private fun overlayClip(

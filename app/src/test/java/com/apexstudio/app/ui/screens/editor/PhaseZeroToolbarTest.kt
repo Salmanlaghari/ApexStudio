@@ -59,6 +59,7 @@ class PhaseZeroToolbarTest {
             testToolbar(ToolbarSelectionKind.NONE, calls)
         }
 
+        scrollToolbarItemIntoView("More", "editor_global_toolbar")
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         waitForToolbar("editor_more_toolbar", "editor_global_toolbar")
         scrollToolbarItemIntoView("Add Image", "editor_more_toolbar")
@@ -114,8 +115,10 @@ class PhaseZeroToolbarTest {
             })
         }
 
-        // FX / Mega Pack live on the primary bar.
+        // FX / Mega Pack live on the horizontally scrollable primary bar.
+        scrollToolbarItemIntoView("FX", "editor_global_toolbar")
         composeRule.onNodeWithText("FX").assertIsDisplayed().performClick()
+        scrollToolbarItemIntoView("Mega Pack", "editor_global_toolbar")
         composeRule.onNodeWithText("Mega Pack").assertIsDisplayed().performClick()
         // Text opens its group sub-panel; Captions inside it is the real
         // captions route, and Canvas (Edit group) opens crop.
@@ -123,6 +126,7 @@ class PhaseZeroToolbarTest {
         composeRule.onNodeWithTag("group-option-Captions").performScrollTo().performClick()
         composeRule.onNodeWithText("Edit").performClick()
         composeRule.onNodeWithTag("group-option-Canvas").performScrollTo().performClick()
+        scrollToolbarItemIntoView("More", "editor_global_toolbar")
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         waitForToolbar("editor_more_toolbar", "editor_global_toolbar")
         listOf("Stickers", "Music", "Project tools").forEach { label ->
@@ -133,6 +137,7 @@ class PhaseZeroToolbarTest {
         // lives on the selected clip's own bar (CapCut-style).
         composeRule.onNodeWithText("Filters").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Back").performClick()
+        scrollToolbarItemIntoView("Media", "editor_global_toolbar")
         composeRule.onNodeWithText("Media").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Filters").performScrollTo().performClick()
 
@@ -155,6 +160,7 @@ class PhaseZeroToolbarTest {
         assertEquals(1, calls["adjust"] ?: 0)
         composeRule.onNodeWithContentDescription("Deselect").performClick()
         waitForToolbar("editor_global_toolbar")
+        scrollToolbarItemIntoView("More", "editor_global_toolbar")
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         waitForToolbar("editor_more_toolbar", "editor_global_toolbar")
         scrollToolbarItemIntoView("Project tools", "editor_more_toolbar")
@@ -178,6 +184,7 @@ class PhaseZeroToolbarTest {
         composeRule.runOnIdle { assertEquals(0, projectTools); assertEquals(true, vm.state.value.adjustmentsPanelOpen) }
         composeRule.onNodeWithContentDescription("Deselect").performClick()
         waitForToolbar("editor_global_toolbar")
+        scrollToolbarItemIntoView("More", "editor_global_toolbar")
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         waitForToolbar("editor_more_toolbar", "editor_global_toolbar")
         scrollToolbarItemIntoView("Project tools", "editor_more_toolbar")
@@ -198,7 +205,9 @@ class PhaseZeroToolbarTest {
         // T3: the primary bar is hidden while a clip is selected — pop
         // back to the primary level before using its Media/More items.
         composeRule.onNodeWithContentDescription("Deselect").performClick()
+        scrollToolbarItemIntoView("Media", "editor_global_toolbar")
         composeRule.onNodeWithText("Media").performClick()
+        scrollToolbarItemIntoView("More", "editor_global_toolbar")
         composeRule.onNodeWithText("More").performClick()
         waitForToolbar("editor_more_toolbar", "editor_global_toolbar")
         scrollToolbarItemIntoView("Music", "editor_more_toolbar")
@@ -227,6 +236,7 @@ class PhaseZeroToolbarTest {
             )
         }
 
+        scrollToolbarItemIntoView("More", "mobile-editor-edit-tools")
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         waitForToolbar("mobile-editor-more-tools", "mobile-editor-edit-tools")
         scrollToolbarItemIntoView("HSL", "mobile-editor-more-tools")
@@ -243,6 +253,7 @@ class PhaseZeroToolbarTest {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(ToolbarSelectionKind.NONE, calls) }
 
+        scrollToolbarItemIntoView("More", "editor_global_toolbar")
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         waitForToolbar("editor_more_toolbar", "editor_global_toolbar")
         composeRule.onNodeWithText("Media").assertDoesNotExist()
@@ -251,6 +262,7 @@ class PhaseZeroToolbarTest {
         assertEquals(1, calls["music"] ?: 0)
         composeRule.onNodeWithContentDescription("Back").performClick()
         waitForToolbar("editor_global_toolbar", "editor_more_toolbar")
+        scrollToolbarItemIntoView("FX", "editor_global_toolbar")
         composeRule.onNodeWithText("FX").assertIsDisplayed().performClick()
         assertEquals(1, calls["effects"] ?: 0)
     }
@@ -265,16 +277,19 @@ class PhaseZeroToolbarTest {
                 if (action == "add-video") kind = ToolbarSelectionKind.VIDEO
             })
         }
-        listOf("Media", "Audio", "FX", "Mega Pack").forEach {
-            composeRule.onNodeWithText(it).assertIsDisplayed().performClick()
+        listOf("Media", "Audio", "FX", "Mega Pack").forEach { label ->
+            scrollToolbarItemIntoView(label, "editor_global_toolbar")
+            composeRule.onNodeWithText(label).assertIsDisplayed().performClick()
         }
         // 17 Dec 2026 dedupe: primary-bar tools are not repeated in More.
+        scrollToolbarItemIntoView("More", "editor_global_toolbar")
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         waitForToolbar("editor_more_toolbar", "editor_global_toolbar")
         composeRule.onNodeWithText("Filters").assertDoesNotExist()
         composeRule.onNodeWithText("Mega Pack").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Back").performClick()
         waitForToolbar("editor_global_toolbar", "editor_more_toolbar")
+        scrollToolbarItemIntoView("Overlay", "editor_global_toolbar")
         composeRule.onNodeWithText("Overlay").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Image").performClick()
         composeRule.onNodeWithText("Overlay").assertIsDisplayed().performClick()

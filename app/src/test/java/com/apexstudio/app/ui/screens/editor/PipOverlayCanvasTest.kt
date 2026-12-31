@@ -608,9 +608,12 @@ class PipOverlayCanvasTest {
                     overlayPlayerClipId = null,
                     onSelectOverlayClip = {},
                     onMoveOverlayClip = { _, _, _, _ -> },
-                    onScaleOverlayClip = { _, scale, _ -> lastScale = scale },
-                    onRotateOverlayClip = { _, delta, _ -> lastRotationDelta = delta },
-                    onFreeTransformOverlayClip = { _, _, _ -> },
+                    onScaleOverlayClip = { _, _, _ -> },
+                    onRotateOverlayClip = { _, _, _ -> },
+                    onFreeTransformOverlayClip = { _, transform, _ ->
+                        lastScale = transform.zoom
+                        lastRotationDelta = transform.rotationDeg
+                    },
                     onOverlayGestureEnd = { gestureEndCount++ },
                     onRemoveOverlayClip = {},
                     overlayIsVideo = mapOf("pip-image" to true),
@@ -623,11 +626,11 @@ class PipOverlayCanvasTest {
             down(0, c)
             // Second finger well outside the overlay box (box half-width
             // is 100dp at scale 0.5 on a 400dp canvas).
-            down(1, c + Offset(150f, 0f))
-            // Rotate 90 degrees around the centre while doubling the
-            // finger distance (pinch out x2).
-            moveTo(1, c + Offset(106f, 106f))
-            moveTo(1, c + Offset(0f, 300f))
+            down(1, c + Offset(110f, 0f))
+            // Rotate 90 degrees around the centre with a measurable pinch
+            // while keeping the pointer below the canvas bottom edge.
+            moveTo(1, c + Offset(78f, 78f))
+            moveTo(1, c + Offset(0f, 140f))
             up(1)
             up(0)
         }
@@ -635,12 +638,12 @@ class PipOverlayCanvasTest {
 
         composeRule.runOnIdle {
             assertTrue(
-                "expected ~90 degree rotation, got $lastRotationDelta",
+                "expected ~90 degree free-transform rotation, got $lastRotationDelta",
                 kotlin.math.abs(lastRotationDelta - 90f) < 5f
             )
             assertTrue(
-                "expected pinch scale to grow from 0.5, got $lastScale",
-                lastScale > 0.8f
+                "expected free-transform zoom to grow by the in-bounds pinch, got $lastScale",
+                lastScale > 1.2f
             )
             assertEquals(1, gestureEndCount)
         }
@@ -664,9 +667,12 @@ class PipOverlayCanvasTest {
                     overlayPlayerClipId = null,
                     onSelectOverlayClip = {},
                     onMoveOverlayClip = { _, _, _, _ -> moveCount++ },
-                    onScaleOverlayClip = { _, scale, _ -> lastScale = scale },
-                    onRotateOverlayClip = { _, delta, _ -> lastRotationDelta = delta },
-                    onFreeTransformOverlayClip = { _, _, _ -> },
+                    onScaleOverlayClip = { _, _, _ -> },
+                    onRotateOverlayClip = { _, _, _ -> },
+                    onFreeTransformOverlayClip = { _, transform, _ ->
+                        lastScale = transform.zoom
+                        lastRotationDelta = transform.rotationDeg
+                    },
                     onOverlayGestureEnd = { endCount++ },
                     onRemoveOverlayClip = {},
                     overlayIsVideo = mapOf("pip-image" to true),

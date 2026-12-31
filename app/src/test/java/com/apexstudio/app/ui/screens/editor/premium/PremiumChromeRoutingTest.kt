@@ -70,7 +70,7 @@ class PremiumChromeRoutingTest {
         val src = file!!.readText()
         assertTrue(src.contains("SettingsPreferences.premiumChrome(context)"))
         assertTrue(src.contains("PremiumHeaderChrome(premiumChromeState, premiumChromeActions)"))
-        assertTrue(src.contains("PremiumTransportChrome(premiumChromeState, premiumChromeActions)"))
+        assertTrue(src.contains("PremiumTransportChrome(props.premiumChromeState, props.premiumChromeActions)"))
         assertTrue(src.contains("PremiumDockChrome("))
         assertTrue("real preview must stay wired", src.contains("EditorPreviewSection("))
         assertTrue("transition watchdog must stay", src.contains("TransitionStallTracker") || src.contains("transitionPlaybackStalled("))

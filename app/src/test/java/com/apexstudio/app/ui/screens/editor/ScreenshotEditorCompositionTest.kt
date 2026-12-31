@@ -126,6 +126,7 @@ class ScreenshotEditorCompositionTest {
         // T3: More sits on the primary bar — back out of the clip bar first.
         compose.onNodeWithContentDescription("Deselect").performClick()
         waitForToolbar("editor_global_toolbar", "editor_clip_toolbar")
+        compose.onNodeWithText("More").performScrollTo()
         compose.onNodeWithText("More").assertIsDisplayed().performClick()
         waitForToolbar("editor_more_toolbar", "editor_global_toolbar")
         // 17 Dec 2026 dedupe: Mega Pack already sits on the primary

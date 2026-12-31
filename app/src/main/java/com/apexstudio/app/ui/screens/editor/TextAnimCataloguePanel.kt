@@ -57,8 +57,8 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.text.StaggerMode
 import com.apexstudio.app.data.text.TextAnimPreset
 import com.apexstudio.app.data.text.TextAnimPresetRegistry
-import com.apexstudio.app.data.text.TextAnimPresetRegistry.defaultParams
-import com.apexstudio.app.data.text.TextAnimPresetRegistry.engineId
+import com.apexstudio.app.data.text.defaultParams
+import com.apexstudio.app.data.text.engineId
 import com.apexstudio.app.data.text.TextAnimationAssist
 import com.apexstudio.app.data.text.MIN_DURATION_MS
 import com.apexstudio.app.data.text.MAX_DURATION_MS

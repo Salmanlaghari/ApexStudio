@@ -11,6 +11,7 @@ class ApexOriginalTemplatesTest {
     fun testOriginalTenTemplatesAreValid() {
         val templates = ApexOriginalTemplates.originalTen
         assertEquals(10, templates.size)
+        assertEquals(10, templates.map { it.id }.toSet().size)
         templates.forEach { template ->
             assertNotNull(template.id)
             assertNotNull(template.name)
@@ -18,6 +19,13 @@ class ApexOriginalTemplatesTest {
             assertNotNull(template.musicTrack)
             assertNotNull(template.themeBackground)
             assertNotNull(template.textStyle)
+            val reasons = ApexTemplateCatalog.reasonsFor(template)
+            assertTrue("${template.id} failed template validation: $reasons", reasons.isEmpty())
         }
+    }
+
+    @Test
+    fun allOriginalTenMatchesCatalogAccessor() {
+        assertEquals(ApexOriginalTemplates.originalTen, ApexTemplateCatalog.allOriginalTen())
     }
 }

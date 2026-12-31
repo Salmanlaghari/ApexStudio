@@ -188,10 +188,10 @@ class TextAnimEngineRegistryTest {
 
     @Test
     fun `engine sample equals registry render for the same params`() {
-        val preset = TextAnimPresetRegistry.presets.first { it.id.contains("kinetic", ignoreCase = true) || true }
+        val preset = TextAnimPresetRegistry.presets.first { it.id.contains("kinetic", ignoreCase = true) }
         val params = TextAnimPresetRegistry.Params(durationMs = 700L, intensity = 0.6f, direction = "RIGHT")
         val base = overlay()
-        val t = 350L
+        val t = 900L
         val viaRegistry = TextAnimPresetRegistry.render(preset, params, base, t)
         val viaEngine = TextAnimEngine.compute(
             base.copy(

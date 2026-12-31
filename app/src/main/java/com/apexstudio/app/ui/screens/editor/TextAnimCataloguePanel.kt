@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
@@ -44,7 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,8 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.text.StaggerMode
 import com.apexstudio.app.data.text.TextAnimPreset
 import com.apexstudio.app.data.text.TextAnimPresetRegistry
-import com.apexstudio.app.data.text.TextAnimPresetRegistry.defaultParams
-import com.apexstudio.app.data.text.TextAnimPresetRegistry.engineId
+import com.apexstudio.app.data.text.TextAnimationAssist
 import com.apexstudio.app.data.text.MIN_DURATION_MS
 import com.apexstudio.app.data.text.MAX_DURATION_MS
 import com.apexstudio.app.data.text.TextAnimationCatalogue
@@ -232,7 +234,7 @@ fun TextAnimCataloguePanel(
                 items(filtered, key = { it.id }) { preset ->
                     PresetCard(
                         preset = preset,
-                        params = params,
+                        params = if (selectedPreset?.id == preset.id) params else preset.defaultParams,
                         displayText = displayText,
                         selected = selectedPreset?.id == preset.id,
                         isFav = preset.id in favIds,
@@ -283,14 +285,12 @@ fun TextAnimCataloguePanel(
                             maxLines = 1
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "✕",
-                            color = colors.textSecondary,
-                            fontSize = 14.sp,
-                            modifier = Modifier
-                                .clickable { customPresets = store.delete(custom.id) ?: customPresets }
-                                .padding(2.dp)
-                        )
+                        IconButton(
+                            onClick = { customPresets = store.delete(custom.id) ?: customPresets },
+                            modifier = Modifier.semantics { contentDescription = "Delete ${custom.name}" }
+                        ) {
+                            Text("✕", color = colors.textSecondary, fontSize = 14.sp)
+                        }
                     }
                 }
             }
@@ -368,7 +368,8 @@ fun TextAnimCataloguePanel(
                         append("ms · strength ")
                         append((params.intensity * 100).toInt())
                         append("%")
-                        if (params.direction != null) append(" · ").append(params.direction.lowercase())
+                        val dir = params.direction
+                        if (dir != null) append(" · ").append(dir.lowercase())
                         append(" — edited per text, saved with the project.")
                     },
                     color = colors.textSecondary,
@@ -554,7 +555,7 @@ private fun PresetCard(
     // Sample the REAL engine at the playhead inside the loop so the
     // thumbnail animates with the exact same code the canvas and export use.
     val phaseMs = (loopP * loopMs).toLong() % loopMs
-    val sampleOverlay = remember(preset.id) {
+    val sampleOverlay = remember(preset.id, loopMs, displayText) {
         TextOverlay(
             id = "preview_${preset.id}",
             text = displayText,
@@ -664,8 +665,8 @@ private fun AnimatedFrame(
         modifier = Modifier.graphicsLayer {
             scaleX = frame.scaleX.coerceIn(0.01f, 2f)
             scaleY = frame.scaleY.coerceIn(0.01f, 2f)
-            translationX = frame.transXFrac
-            translationY = frame.transYFrac
+            translationX = frame.transXFrac * size.width
+            translationY = frame.transYFrac * size.height
             rotationZ = frame.rotZDeg
         }
     )

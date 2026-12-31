@@ -212,15 +212,18 @@ object TextAnimPresetRegistry {
         forExport: Boolean = false
     ): TextAnimEngine.State {
         val p = params.clamped()
-        val engine = engineIdOf(preset)
         val phase = phaseOf(preset)
+        // Intro and outro are independent engines: a preset can enter with one
+        // motion and exit with another (e.g. POP_SPRING in, FADE_OUT out).
+        val introEngine = TextAnimEngine.normalizeIntro(preset.intro)
+        val outroEngine = TextAnimEngine.normalizeOutro(preset.outro)
         val intro = when {
             phase == Phase.OUTRO -> "NONE"
-            else -> legacyMap(engine)
+            else -> introEngine
         }
         val outro = when {
             phase == Phase.INTRO -> "NONE"
-            else -> legacyMap(engine)
+            else -> outroEngine
         }
         val sample = overlay.copy(
             animationType = intro,

@@ -96,7 +96,7 @@ class UserTextAnimPresetStoreTest {
 
         // Deletable.
         val afterDelete = store.delete(custom[0].id)
-        assertTrue(afterDelete.isEmpty())
+        assertTrue(afterDelete?.isEmpty() == true)
         assertTrue(store.load().isEmpty())
     }
 

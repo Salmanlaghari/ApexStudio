@@ -54,8 +54,8 @@ class UserTextAnimPresetStore private constructor(private val storageDir: File) 
         return next
     }
 
-    fun delete(id: String): List<UserTextAnimPreset> {
-        val stored = read() ?: return load()
+    fun delete(id: String): List<UserTextAnimPreset>? {
+        val stored = read() ?: return null
         val next = stored.filterNot { it.id == id }
         write(next)
         return next
@@ -87,7 +87,7 @@ class UserTextAnimPresetStore private constructor(private val storageDir: File) 
         fun encode(presets: List<UserTextAnimPreset>): String =
             json.encodeToString(kotlinx.serialization.builtins.ListSerializer(UserTextAnimPreset.serializer()), presets)
 
-        fun decode(text: String): List<UserTextAnimPreset> {
+        fun decode(text: String): List<UserTextAnimPreset>? {
             if (text.isBlank()) return emptyList()
             return try {
                 json.decodeFromString(
@@ -95,7 +95,7 @@ class UserTextAnimPresetStore private constructor(private val storageDir: File) 
                     text
                 ).mapNotNull { validated(it) }.distinctBy { it.id }
             } catch (e: Exception) {
-                emptyList()
+                null
             }
         }
 

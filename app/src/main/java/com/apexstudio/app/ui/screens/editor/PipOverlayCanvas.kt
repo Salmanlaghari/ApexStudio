@@ -83,6 +83,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.transform.ClipGuideLine
 import com.apexstudio.app.domain.model.transform.FreeClipTransform
 import com.apexstudio.app.domain.model.transform.evaluateSnaps
 import com.apexstudio.app.domain.model.transform.persistFreeTransformToClip
@@ -297,6 +298,14 @@ internal fun maxOverlayScaleAtCenter(
 internal fun frameFitScale(scale: Float, fitMax: Float): Float =
     scale.coerceIn(minOf(MediaClipPipScale.MIN, fitMax), fitMax.coerceAtLeast(0.01f))
 
+/** Overlay box size in px: w = canvasWpx * scale, h = w / overlayAspect. */
+internal fun pipBoxSizePx(clip: MediaClip, canvasWpx: Float, scale: Float): Pair<Float, Float> {
+    val aspect = croppedOverlayAspect(clip.overlayAspect, clip.videoCrop)
+        .takeIf { it.isFinite() && it > 0f } ?: (16f / 9f)
+    val w = canvasWpx * scale
+    return w to (w / aspect)
+}
+
 /**
  * User zoom range for pinch/resize (Prince, 21 Dec 2026: "overlay andar
  * zoom in zoom out bhi ho"). Zoom may pass the frame-fit size; the
@@ -459,6 +468,7 @@ fun PipOverlayCanvas(
         val latestOnRotate by rememberUpdatedState(onRotateOverlayClip)
         val latestOnGestureEnd by rememberUpdatedState(onOverlayGestureEnd)
         val latestOnUpsertKeyframe by rememberUpdatedState(onUpsertOverlayKeyframe)
+        val latestOnFreeTransform by rememberUpdatedState(onFreeTransformOverlayClip)
 
         fun safeTransform(clip: MediaClip): Triple<EffOverlayTransform, Pair<Float, Float>, Pair<Float, Float>> {
             val e = effectiveOverlayTransform(clip, latestTimeMs)
@@ -500,9 +510,9 @@ fun PipOverlayCanvas(
             val clip = latestClips.firstOrNull { it.id == clipId } ?: return
             val e = effectiveOverlayTransform(clip, latestTimeMs)
             val safeScale = overlayZoomScale(scale)
-            val (boxW, boxH) = pipBoxSizePx(clip, canvasWpx, safeScale)
+            val box = pipBoxSizePx(clip, canvasWpx, safeScale)
             val (safeX, safeY) = clampOverlayCenter(
-                x, y, canvasWpx, canvasHpx, boxW, boxH, rotationDeg
+                x, y, canvasWpx, canvasHpx, box.first, box.second, rotationDeg
             )
             if (clip.keyframes.keyframes.isNotEmpty() && latestOnUpsertKeyframe != null) {
                 val t = latestTimeMs
@@ -1087,9 +1097,9 @@ private fun PipOverlayItem(
     fun moveBy(dx: Float, dy: Float, persist: Boolean) {
         val c = latest
         val e = effectiveOverlayTransform(c, latestTimeMs)
-        val (moveW, moveH) = pipBoxSizePx(c, canvasWpx, e.scale)
+        val box = pipBoxSizePx(c, canvasWpx, e.scale)
         val (safeX, safeY) = clampOverlayCenter(
-            e.x + dx, e.y + dy, canvasWpx, canvasHpx, moveW, moveH, e.rotationDeg
+            e.x + dx, e.y + dy, canvasWpx, canvasHpx, box.first, box.second, e.rotationDeg
         )
         if (latest.keyframes.keyframes.isNotEmpty() && latestOnUpsertKeyframe != null) {
             latestOnUpsertKeyframe?.invoke(
@@ -1106,9 +1116,9 @@ private fun PipOverlayItem(
         val e = effectiveOverlayTransform(c, latestTimeMs)
         // Zoom in/out inside the frame: up to MAX, overflow clipped.
         val safeScale = overlayZoomScale(scale)
-        val (zoomBoxW, zoomBoxH) = pipBoxSizePx(c, canvasWpx, safeScale)
+        val box = pipBoxSizePx(c, canvasWpx, safeScale)
         val (safeX, safeY) = clampOverlayCenter(
-            e.x, e.y, canvasWpx, canvasHpx, zoomBoxW, zoomBoxH, e.rotationDeg
+            e.x, e.y, canvasWpx, canvasHpx, box.first, box.second, e.rotationDeg
         )
         if (latest.keyframes.keyframes.isNotEmpty() && latestOnUpsertKeyframe != null) {
             latestOnUpsertKeyframe?.invoke(
@@ -1132,9 +1142,9 @@ private fun PipOverlayItem(
         // safe range; any corner past the frame is clipped inside it
         // (360 rotate, Prince 17 + 21 Dec 2026). Scale (zoom) is kept.
         val safeScale = overlayZoomScale(e.scale)
-        val (boxW, boxH) = pipBoxSizePx(c, canvasWpx, safeScale)
+        val box = pipBoxSizePx(c, canvasWpx, safeScale)
         val (safeX, safeY) = clampOverlayCenter(
-            e.x, e.y, canvasWpx, canvasHpx, boxW, boxH, newRotation
+            e.x, e.y, canvasWpx, canvasHpx, box.first, box.second, newRotation
         )
         if (latest.keyframes.keyframes.isNotEmpty() && latestOnUpsertKeyframe != null) {
             latestOnUpsertKeyframe?.invoke(
@@ -1151,9 +1161,9 @@ private fun PipOverlayItem(
     }
 
     val safeScale = overlayZoomScale(eff.scale)
-    val (boxWpx, boxHpx) = pipBoxSizePx(clip, canvasWpx, safeScale)
+    val box = pipBoxSizePx(clip, canvasWpx, safeScale)
     val (safeX, safeY) = clampOverlayCenter(
-        eff.x, eff.y, canvasWpx, canvasHpx, boxWpx, boxHpx, eff.rotationDeg
+        eff.x, eff.y, canvasWpx, canvasHpx, box.first, box.second, eff.rotationDeg
     )
     val cxPx = safeX * canvasWpx
     val cyPx = safeY * canvasHpx
@@ -1505,10 +1515,10 @@ private fun PipOverlayItem(
                             val effScale = overlayZoomScale(
                                 effectiveOverlayTransform(latest, latestTimeMs).scale
                             )
-                            val (w, h) = pipBoxSizePx(latest, canvasWpx, effScale)
+                            val box = pipBoxSizePx(latest, canvasWpx, effScale)
                             // Handle sits at the top-end corner, so box centre
                             // is (36dp - w/2) right of handle origin and h/2 below it.
-                            return (with(density) { 36.dp.toPx() } - w / 2f) to (h / 2f)
+                            return (with(density) { 36.dp.toPx() } - box.first / 2f) to (box.second / 2f)
                         }
                         detectDragGestures(
                             onDragStart = { down ->

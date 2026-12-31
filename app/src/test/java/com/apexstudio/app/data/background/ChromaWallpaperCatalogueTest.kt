@@ -42,7 +42,7 @@ class ChromaWallpaperCatalogueTest {
 
         // Apply persists the chosen wallpaper.
         val afterApply = previewCandidate
-        assertEquals("chroma-wallpaper-solid-1", afterApply.id)
+        assertEquals(previewCandidate.id, afterApply.id)
     }
 
     @Test

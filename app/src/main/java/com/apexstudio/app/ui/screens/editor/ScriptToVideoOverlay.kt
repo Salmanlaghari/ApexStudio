@@ -25,7 +25,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,7 +74,13 @@ import com.apexstudio.app.data.script.ScriptResolution
 import com.apexstudio.app.data.script.ScriptScene
 import com.apexstudio.app.data.script.ScriptSubtitleStyle
 import com.apexstudio.app.data.script.ScriptToVideoEngine
+import com.apexstudio.app.data.captions.CaptionStyles
 import com.apexstudio.app.data.script.ApexAiScriptProvider
+import com.apexstudio.app.data.script.ScriptGenerationStage
+import com.apexstudio.app.data.script.ScriptStageItem
+import com.apexstudio.app.data.script.ScriptStageState
+import com.apexstudio.app.presentation.viewmodel.previewTtsVoice
+import com.apexstudio.app.presentation.viewmodel.stopTtsVoicePreview
 import com.apexstudio.app.data.stock.StockItem
 import com.apexstudio.app.data.stock.StockMediaApi
 import com.apexstudio.app.data.tts.TtsAvailability
@@ -149,6 +162,20 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
     var status by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var workJob by remember { mutableStateOf<Job?>(null) }
+    var showCaptionGallery by remember { mutableStateOf(false) }
+    var stages by remember {
+        mutableStateOf(ScriptGenerationStage.values().map { ScriptStageItem(it) })
+    }
+
+    fun setStage(target: ScriptGenerationStage, stateValue: ScriptStageState, detail: String = "") {
+        stages = stages.map { item ->
+            if (item.stage == target) item.copy(state = stateValue, detail = detail) else item
+        }
+    }
+
+    fun resetStages() {
+        stages = ScriptGenerationStage.values().map { ScriptStageItem(it) }
+    }
 
     val fontOptions = remember { TEXT_FONT_OPTIONS.take(8).ifEmpty { listOf("sans" to "Sans") } }
 
@@ -205,8 +232,12 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
             return
         }
         errorMessage = null
+        resetStages()
+        setStage(ScriptGenerationStage.ANALYSING_SCRIPT, ScriptStageState.DONE, "${parsed.size} scene(s) segmented")
+        setStage(ScriptGenerationStage.SEARCHING_MEDIA, ScriptStageState.RUNNING, "0/${parsed.size} searched")
         status = "Searching free stock for ${parsed.size} scene(s)…"
-        scenes = parsed
+        val seeded = ScriptToVideoEngine.applyAutoLooks(parsed)
+        scenes = seeded
         workJob?.cancel()
         busy = true
         progress = 0f
@@ -215,7 +246,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                 val matched = mutableListOf<ScriptScene>()
                 val usedIds = mutableSetOf<String>()
                 val failedSearchScenes = mutableListOf<Int>()
-                parsed.forEachIndexed { i, scene ->
+                seeded.forEachIndexed { i, scene ->
                     val query = ScriptToVideoEngine.stockSearchQuery(scene.text)
                     val apiResult = runCatching {
                         StockMediaApi.searchVideos(query, fallbackToNature = false)
@@ -239,10 +270,16 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                             candidates = candidates
                         )
                     )
-                    progress = (i + 1).toFloat() / parsed.size.toFloat()
+                    progress = (i + 1).toFloat() / seeded.size.toFloat()
+                    setStage(ScriptGenerationStage.SEARCHING_MEDIA, ScriptStageState.RUNNING, "${i + 1}/${seeded.size} searched")
                 }
                 scenes = matched
                 val unmatched = matched.count { it.matchedClip == null }
+                setStage(
+                    ScriptGenerationStage.SEARCHING_MEDIA,
+                    if (unmatched == matched.size) ScriptStageState.FAILED else ScriptStageState.DONE,
+                    "${matched.size - unmatched}/${matched.size} matched"
+                )
                 status = buildString {
                     append("Matched relevant free stock for ${matched.size - unmatched}/${matched.size} scene(s).")
                     if (unmatched > 0) {
@@ -295,9 +332,13 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                 return
             }
         }
+        vm.stopTtsVoicePreview()
         busy = true
         errorMessage = null
         progress = 0f
+        setStage(ScriptGenerationStage.DOWNLOADING_CLIPS, ScriptStageState.RUNNING, "0/${scenes.size}")
+        setStage(ScriptGenerationStage.GENERATING_VOICEOVER, ScriptStageState.PENDING, "")
+        setStage(ScriptGenerationStage.SYNCING_CAPTIONS, ScriptStageState.PENDING, "")
         workJob?.cancel()
         workJob = scope.launch {
             try {
@@ -311,6 +352,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                     val stockItem = scene.matchedClip
                         ?: throw IllegalStateException("Scene $sceneNo has no matched clip. Tap Search clip to choose a relevant one.")
                     status = "Scene $sceneNo/${scenes.size}: Downloading free clip…"
+                    setStage(ScriptGenerationStage.DOWNLOADING_CLIPS, ScriptStageState.RUNNING, "$sceneNo/${scenes.size}")
                     val cleanExt = fileExtension(stockItem.downloadUrl)
                     val dest = File(stockDir, "s2v_${sha256(stockItem.id)}.$cleanExt")
                     if (!dest.exists() || dest.length() == 0L) {
@@ -323,6 +365,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                     progress = doneSteps.toFloat() / totalSteps.toFloat()
 
                     status = "Scene $sceneNo/${scenes.size}: Generating narrator voice…"
+                    setStage(ScriptGenerationStage.GENERATING_VOICEOVER, ScriptStageState.RUNNING, "$sceneNo/${scenes.size}")
                     val voOutcome = vm.synthesizeScriptSceneVoice(scene.text, selectedVoiceId)
                     val (voPath, voDurMs) = when (voOutcome) {
                         is TtsGenerationOutcome.Success -> {
@@ -359,6 +402,9 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                     )
                 }
 
+                setStage(ScriptGenerationStage.DOWNLOADING_CLIPS, ScriptStageState.DONE, "${readyScenes.size}/${readyScenes.size} placed")
+                setStage(ScriptGenerationStage.GENERATING_VOICEOVER, ScriptStageState.DONE, "${readyScenes.size}/${readyScenes.size} aligned")
+                setStage(ScriptGenerationStage.SYNCING_CAPTIONS, ScriptStageState.RUNNING, "Applying styles & filters…")
                 val applied = vm.applyScriptToVideo(
                     scenes = readyScenes,
                     subtitleStyle = subtitleStyle,
@@ -366,14 +412,19 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                     resolution = resolution
                 )
                 if (!applied) {
+                    setStage(ScriptGenerationStage.SYNCING_CAPTIONS, ScriptStageState.FAILED, "Project not ready")
                     errorMessage = "Could not build timeline — the project is not ready yet. Close and open Script to Video again."
                 } else {
+                    setStage(ScriptGenerationStage.SYNCING_CAPTIONS, ScriptStageState.DONE, "Ready on timeline")
                     status = null
                 }
             } catch (c: CancellationException) {
                 status = "Cancelled."
                 throw c
             } catch (t: Throwable) {
+                stages = stages.map { item ->
+                    if (item.state == ScriptStageState.RUNNING) item.copy(state = ScriptStageState.FAILED) else item
+                }
                 errorMessage = t.message ?: "Failed to build video. Check internet and try again."
             } finally {
                 if (workJob == coroutineContext[Job]) busy = false
@@ -480,7 +531,10 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                         },
                         enabled = !busy && !topicGenerating && topicInput.isNotBlank(),
                         modifier = Modifier.weight(1f).testTag("s2v_generate_topic_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = ApexPalette.Accent)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ApexPalette.Accent,
+                            contentColor = ApexPalette.OnAccent
+                        )
                     ) {
                         Text(if (topicGenerating) "Generating…" else "Generate Script", fontWeight = FontWeight.SemiBold)
                     }
@@ -593,23 +647,51 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                             state.ttsVoices.forEach { voice ->
                                 val available = state.ttsAvailability[voice.id] != TtsAvailability.MissingData
                                 val selected = state.ttsSelectedVoiceId == voice.id
+                                val isPlaying = state.ttsPreviewingVoiceId == voice.id
                                 Surface(
                                     color = if (selected) ApexPalette.Accent else ApexPalette.BgSurface,
                                     shape = RoundedCornerShape(16.dp),
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(16.dp))
-                                        .clickable(enabled = available && !busy) { vm.selectTtsVoice(voice.id) }
+                                        .clickable(enabled = available && !busy) {
+                                            if (isPlaying) vm.stopTtsVoicePreview()
+                                            else vm.previewTtsVoice(voice.id)
+                                        }
                                         .testTag("s2v_voice_${voice.id}")
                                 ) {
-                                    Text(
-                                        text = voice.displayName,
-                                        color = if (selected) ApexPalette.OnAccent else ApexPalette.TextPrimary,
-                                        fontSize = 12.sp,
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                    )
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                            contentDescription = if (isPlaying) "Stop voice demo" else "Play voice demo",
+                                            tint = if (selected) ApexPalette.OnAccent else ApexPalette.Accent,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = if (isPlaying) "${voice.displayName} (Playing…)" else voice.displayName,
+                                            color = if (selected) ApexPalette.OnAccent else ApexPalette.TextPrimary,
+                                            fontSize = 12.sp
+                                        )
+                                    }
                                 }
                             }
+                        }
+                        Text(
+                            text = "Tap any voice to hear a live spoken sample from the device TTS engine.",
+                            color = ApexPalette.TextSecondary,
+                            fontSize = 10.sp
+                        )
+                        state.ttsPreviewError?.let { err ->
+                            Text(
+                                text = err,
+                                color = ApexPalette.Danger,
+                                fontSize = 10.sp,
+                                modifier = Modifier.testTag("s2v_voice_preview_error")
+                            )
                         }
                     }
                 }
@@ -622,7 +704,55 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Word-level Subtitles", color = ApexPalette.TextPrimary, fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Word-level Subtitles", color = ApexPalette.TextPrimary, fontWeight = FontWeight.SemiBold)
+                            val activePresetName = CaptionStyles.find(subtitleStyle.captionStyleId)?.name ?: "Karaoke Fill"
+                            Text("Style: $activePresetName (preview = export)", color = ApexPalette.TextSecondary, fontSize = 10.sp)
+                        }
+                        OutlinedButton(
+                            onClick = { showCaptionGallery = !showCaptionGallery },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.testTag("s2v_caption_gallery_toggle")
+                        ) {
+                            Text(if (showCaptionGallery) "Hide Gallery" else "Style Gallery", fontSize = 11.sp)
+                        }
+                    }
+                    if (showCaptionGallery) {
+                        CaptionStylesGrid(
+                            selectedStyleId = subtitleStyle.captionStyleId,
+                            applyToAll = true,
+                            enabled = !busy,
+                            onSelectStyle = { styleId ->
+                                val preset = CaptionStyles.find(styleId)
+                                if (preset != null) {
+                                    subtitleStyle = subtitleStyle.copy(
+                                        captionStyleId = preset.id,
+                                        textColorArgb = preset.textColorArgb,
+                                        highlightColorArgb = preset.highlightColorArgb,
+                                        verticalPositionY = preset.positionY,
+                                        sizeScale = preset.fontSizeScale
+                                    )
+                                }
+                            },
+                            onApplyToAllChange = {},
+                            onResetStyle = {
+                                val classic = CaptionStyles.find(CaptionStyles.CLASSIC_ID)
+                                subtitleStyle = subtitleStyle.copy(
+                                    captionStyleId = CaptionStyles.CLASSIC_ID,
+                                    textColorArgb = classic?.textColorArgb ?: 0xFFFFFFFFL,
+                                    highlightColorArgb = classic?.highlightColorArgb ?: 0xFFFFFFFFL,
+                                    verticalPositionY = classic?.positionY ?: 0.82f,
+                                    sizeScale = classic?.fontSizeScale ?: 0.90f
+                                )
+                            },
+                            onDone = { showCaptionGallery = false }
+                        )
+                    }
 
                     // Font
                     Row(
@@ -738,7 +868,48 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                 }
             }
 
-            // Progress / status / error
+            // Real stage progress checklist (updates only as each stage genuinely runs/completes)
+            if (stages.any { it.state != ScriptStageState.PENDING }) {
+                Surface(
+                    color = ApexPalette.BgElevated,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("s2v_stage_progress")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        stages.forEach { item ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                when (item.state) {
+                                    ScriptStageState.DONE -> Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ApexPalette.NeonEmerald, modifier = Modifier.size(14.dp))
+                                    ScriptStageState.FAILED -> Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = ApexPalette.Danger, modifier = Modifier.size(14.dp))
+                                    ScriptStageState.RUNNING -> Icon(Icons.Default.Refresh, contentDescription = null, tint = ApexPalette.Accent, modifier = Modifier.size(14.dp))
+                                    ScriptStageState.PENDING -> Box(modifier = Modifier.size(14.dp).padding(3.dp).clip(CircleShape).background(Color(0xFF3A4152)))
+                                }
+                                Text(
+                                    text = item.stage.label,
+                                    color = when (item.state) {
+                                        ScriptStageState.DONE -> ApexPalette.TextPrimary
+                                        ScriptStageState.RUNNING -> ApexPalette.Accent
+                                        ScriptStageState.FAILED -> ApexPalette.Danger
+                                        ScriptStageState.PENDING -> ApexPalette.TextSecondary
+                                    },
+                                    fontSize = 11.sp,
+                                    fontWeight = if (item.state == ScriptStageState.RUNNING) FontWeight.SemiBold else FontWeight.Normal,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (item.detail.isNotBlank()) {
+                                    Text(item.detail, color = ApexPalette.TextSecondary, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if (busy) {
                 LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = { workJob?.cancel() }) {
@@ -797,6 +968,38 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = { scenes = ScriptToVideoEngine.moveScene(scenes, scene.index, scene.index - 1) },
+                                    enabled = !busy && scene.index > 0,
+                                    modifier = Modifier.testTag("s2v_move_up_${scene.index}")
+                                ) {
+                                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move scene up", tint = if (scene.index > 0) ApexPalette.TextPrimary else Color.Gray, modifier = Modifier.size(18.dp))
+                                }
+                                IconButton(
+                                    onClick = { scenes = ScriptToVideoEngine.moveScene(scenes, scene.index, scene.index + 1) },
+                                    enabled = !busy && scene.index < scenes.lastIndex,
+                                    modifier = Modifier.testTag("s2v_move_down_${scene.index}")
+                                ) {
+                                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move scene down", tint = if (scene.index < scenes.lastIndex) ApexPalette.TextPrimary else Color.Gray, modifier = Modifier.size(18.dp))
+                                }
+                                if (scenes.size > 1) {
+                                    IconButton(
+                                        onClick = { scenes = ScriptToVideoEngine.removeScene(scenes, scene.id) },
+                                        enabled = !busy,
+                                        modifier = Modifier.testTag("s2v_remove_${scene.index}")
+                                    ) {
+                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Remove scene", tint = ApexPalette.Danger, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                            }
                             OutlinedButton(
                                 onClick = { toggleSceneSearch(scene) },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
@@ -819,21 +1022,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                         OutlinedTextField(
                             value = scene.text,
                             onValueChange = { newText ->
-                                scenes = scenes.map { s ->
-                                    if (s.id == scene.id) {
-                                        val staleClip = s.matchedClip?.takeIf {
-                                            !ScriptToVideoEngine.matchesScene(newText, it.title)
-                                        }
-                                        s.copy(
-                                            text = newText,
-                                            keyword = ScriptToVideoEngine.extractSceneKeyword(newText),
-                                            estimatedDurationMs = ScriptToVideoEngine.estimateDurationMs(newText),
-                                            matchedClip = if (staleClip != null) null else s.matchedClip,
-                                            candidates = if (staleClip != null) emptyList() else s.candidates,
-                                            downloadedClipPath = if (staleClip != null) null else s.downloadedClipPath
-                                        )
-                                    } else s
-                                }
+                                scenes = ScriptToVideoEngine.updateSceneText(scenes, scene.id, newText)
                                 if (replaceTargetSceneId == scene.id) {
                                     clipSearchQuery = ScriptToVideoEngine.stockSearchQuery(newText)
                                     clipSearchError = null
@@ -845,6 +1034,64 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                             enabled = !busy,
                             maxLines = 3
                         )
+
+                        // Per-scene real Filter & Effect chips (auto-picked on match, editable here & on timeline)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Filter:", color = ApexPalette.TextSecondary, fontSize = 10.sp)
+                            ScriptToVideoEngine.SCRIPT_FILTER_OPTIONS.forEach { (filterId, label) ->
+                                val active = scene.filterPresetId == filterId
+                                Surface(
+                                    color = if (active) ApexPalette.Accent else ApexPalette.BgSurface,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable(enabled = !busy) {
+                                            scenes = ScriptToVideoEngine.updateSceneFilter(scenes, scene.id, filterId)
+                                        }
+                                        .testTag("s2v_filter_${scene.index}_${filterId ?: "none"}")
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (active) ApexPalette.OnAccent else ApexPalette.TextPrimary,
+                                        fontSize = 10.sp,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Effect:", color = ApexPalette.TextSecondary, fontSize = 10.sp)
+                            ScriptToVideoEngine.SCRIPT_EFFECT_OPTIONS.forEach { eff ->
+                                val active = scene.stylisticEffect == eff
+                                Surface(
+                                    color = if (active) ApexPalette.Accent else ApexPalette.BgSurface,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable(enabled = !busy) {
+                                            scenes = ScriptToVideoEngine.updateSceneEffect(scenes, scene.id, eff)
+                                        }
+                                        .testTag("s2v_effect_${scene.index}_${eff.name}")
+                                ) {
+                                    Text(
+                                        text = eff.title,
+                                        color = if (active) ApexPalette.OnAccent else ApexPalette.TextPrimary,
+                                        fontSize = 10.sp,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
 
                         if (replaceTargetSceneId == scene.id) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

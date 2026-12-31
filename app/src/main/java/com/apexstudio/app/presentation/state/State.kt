@@ -278,6 +278,8 @@ data class EditorState(
     val ttsVoices: List<com.apexstudio.app.data.tts.TtsVoice> = emptyList(),
     val ttsSelectedVoiceId: String? = null,
     val ttsAvailability: Map<String, com.apexstudio.app.data.tts.TtsAvailability> = emptyMap(),
+    val ttsPreviewingVoiceId: String? = null,
+    val ttsPreviewError: String? = null,
     val cameraCaptureOpen: Boolean = false,
     val coverPanelOpen: Boolean = false,
     val coverFrameMs: Long? = null,

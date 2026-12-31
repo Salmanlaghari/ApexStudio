@@ -231,10 +231,12 @@ fun MegaPackPanel(
                 Text("1  Choose files      2  Review conversions      3  Save presets",
                     color = ApexPalette.NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("Choose AE Files", color = ApexPalette.BgDeep, fontSize = 14.sp,
+                Text("Choose AE Files", color = ApexPalette.NeonPurple, fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
-                        .background(ApexPalette.NeonCyan).clickable { onAddAePresets() }
+                        .background(ApexPalette.NeonPurple.copy(alpha = 0.18f))
+                        .border(1.dp, ApexPalette.NeonPurple.copy(alpha = 0.6f), RoundedCornerShape(50))
+                        .clickable { onAddAePresets() }
                         .padding(vertical = 12.dp),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }

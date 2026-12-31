@@ -47,6 +47,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import com.apexstudio.app.data.export.DolbyVisionCapability
+import com.apexstudio.app.data.export.HdrExportCapabilitySnapshot
+import com.apexstudio.app.data.export.hdrCapabilityRequestForSettings
+import com.apexstudio.app.domain.model.HdrOutputMode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,6 +92,7 @@ import com.apexstudio.app.data.export.sheetResolutionLabel
 import com.apexstudio.app.data.export.sheetSupportedResolutions
 import com.apexstudio.app.data.export.watermarkAfterShareResult
 import com.apexstudio.app.data.media.VideoThumbnailExtractor
+import com.apexstudio.app.domain.model.APEX_WATERMARK_DEFAULT_TEXT
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.ExportResolution
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
@@ -334,6 +340,22 @@ internal fun ExportSettingsSheet(
         }
     }
 
+    val isPhotoExport = videoScope.baseClip?.type == ClipType.IMAGE
+    val hdrCapability by produceState<HdrExportCapabilitySnapshot?>(null, settings, effectiveResolution, isPhotoExport) {
+        value = withContext(Dispatchers.IO) {
+            DolbyVisionCapability.probeAndCache(
+                context = context,
+                request = hdrCapabilityRequestForSettings(
+                    resolution = effectiveResolution,
+                    aspectRatio = settings.aspectRatio,
+                    fps = settings.frameRate,
+                    quality = settings.quality.name.lowercase(),
+                    bitrateMbps = settings.bitrateMbps
+                ),
+                isPhotoExport = isPhotoExport
+            )
+        }
+    }
     val capabilityReady = capability != null
     val resolutionSupported = effectiveResolution in supportedResolutions
     val fpsSupportedNow = isExportFpsSupported(capability, effectiveResolution, settings.frameRate)
@@ -549,7 +571,25 @@ internal fun ExportSettingsSheet(
                             vm.updateExport { it.copy(apexWatermarkEnabled = true) }
                             watermarkMessage = null
                         },
-                        exportError = export.error,
+                        hdrCapability = hdrCapability,
+                    isPhotoExport = isPhotoExport,
+                    onToggleDolbyVision = { checked ->
+                        vm.updateExport { current ->
+                            current.copy(
+                                dolbyVisionEnabled = checked,
+                                hdrOutputMode = if (checked) HdrOutputMode.DOLBY_VISION else HdrOutputMode.SDR
+                            )
+                        }
+                    },
+                    onSelectHdrMode = { mode ->
+                        vm.updateExport { current ->
+                            current.copy(
+                                dolbyVisionEnabled = mode == HdrOutputMode.DOLBY_VISION,
+                                hdrOutputMode = mode
+                            )
+                        }
+                    },
+                    exportError = export.error,
                         cancelledNotice = cancelledNotice,
                         blockReason = blockReason,
                         canExport = canExport && !export.isExporting,
@@ -589,6 +629,10 @@ private fun ExportSettingsContent(
     previewClipUri: String?,
     previewClipIsImage: Boolean,
     watermarkMessage: String?,
+    hdrCapability: HdrExportCapabilitySnapshot?,
+    isPhotoExport: Boolean,
+    onToggleDolbyVision: (Boolean) -> Unit,
+    onSelectHdrMode: (HdrOutputMode) -> Unit,
     onRemoveWatermark: () -> Unit,
     onRestoreWatermark: () -> Unit,
     exportError: String?,
@@ -849,6 +893,16 @@ private fun ExportSettingsContent(
         }
     }
 
+    SheetSectionLabel("APEX VISION / HDR")
+    DolbyVisionOptionContent(
+        dolbyVisionEnabled = settings.dolbyVisionEnabled,
+        selectedHdrMode = settings.hdrOutputMode,
+        capability = hdrCapability,
+        enabled = true,
+        isPhotoExport = isPhotoExport,
+        onToggleDolbyVision = onToggleDolbyVision,
+        onSelectFallbackMode = onSelectHdrMode
+    )
     // Honest note: no AI ultra HD / optical flow toggles because they are not applied here.
     Text(
         "No AI Ultra HD or optical-flow toggle is shown: this export does not apply them. Simple upscaling/sharpening is not labelled AI.",
@@ -1135,7 +1189,7 @@ internal fun ApexWatermarkPreviewOverlay(modifier: Modifier = Modifier) {
         val padVertical = (maxHeight.value * 0.01f).coerceAtLeast(1f)
         val fontSize = (maxHeight.value * 0.015f).coerceIn(4f, 8f).sp
         Text(
-            text = "A ApexStudio 4K",
+            text = APEX_WATERMARK_DEFAULT_TEXT,
             color = Color.White.copy(alpha = 0.86f),
             fontSize = fontSize,
             fontWeight = FontWeight.Bold,

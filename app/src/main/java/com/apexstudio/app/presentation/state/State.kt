@@ -1,6 +1,8 @@
 package com.apexstudio.app.presentation.state
 
+import com.apexstudio.app.data.export.ExportPreflight
 import com.apexstudio.app.data.export.ExportProgressStage
+import com.apexstudio.app.data.export.ExportRequest
 import com.apexstudio.app.domain.model.*
 
 enum class ProjectSaveStatus {
@@ -254,8 +256,13 @@ data class EditorState(
     val stickerCropTargetId: String? = null,
     val novaLayersOpen: Boolean = false,
     val stockLibraryOpen: Boolean = false,
+    // Lyric-aware B-Roll suggestions (caption lines → free stock overlays).
+    val lyricBrollPanelOpen: Boolean = false,
+    val lyricBrollLines: List<com.apexstudio.app.presentation.state.LyricBrollLineUi> = emptyList(),
     val scriptToVideoOpen: Boolean = false,
+    val sadSongOpen: Boolean = false,
     val upscaleSheetOpen: Boolean = false,
+    val watermarkPanelOpen: Boolean = false,
     val aeScriptsOpen: Boolean = false,
     val novaToolsOpen: Boolean = false,
     val layoutPickerOpen: Boolean = false,
@@ -278,9 +285,14 @@ data class EditorState(
     val helpDialogOpen: Boolean = false,
     val mediaLibraryOpen: Boolean = false,
     val snapToBeat: Boolean = false,
+    // Beat-snap sensitivity: maximum distance (ms) from a beat at which a
+    // playhead/clip edge will snap. Larger = lazier snapping. Default 180 ms.
+    val beatSnapThresholdMs: Long = 180L,
     // Project-time positions for snapping, derived from the imported audio
     // sources below after applying each track's trim and timeline placement.
     val beatMarkersMs: List<Long> = emptyList(),
+    val beatSyncPanelOpen: Boolean = false,
+    val objectTrackingPanelOpen: Boolean = false,
     // Transient source-relative PCM onset cache keyed by audio URI; multiple
     // clips can reuse one analysis. Derived markers are not project data and
     // are recalculated when the user requests Beats after loading a project.
@@ -382,6 +394,10 @@ data class EditorState(
     val backgroundRemovalPreviewError: String? = null,
     // ---- Phase 3: Auto Clip / Music / History / Drafts ----
     val autoClipPanelOpen: Boolean = false,
+    // AI Auto Edit (Reels/Shorts): one-tap silence cuts, beat zoom, captions, safe zones.
+    val autoEditPanelOpen: Boolean = false,
+    val autoEdit: com.apexstudio.app.presentation.state.AutoEditUiState =
+        com.apexstudio.app.presentation.state.AutoEditUiState(),
     val musicLibraryPanelOpen: Boolean = false,
     val sfxLibraryPanelOpen: Boolean = false,
     val historyDraftsPanelOpen: Boolean = false,
@@ -538,7 +554,11 @@ data class ExportState(
     val error: String? = null,
     val isExportEngineReady: Boolean = false,
     val warning: String? = null,
-    val actualExportSummary: com.apexstudio.app.data.export.ActualExportSummary? = null
+    val actualExportSummary: com.apexstudio.app.data.export.ActualExportSummary? = null,
+    /** Warning (low RAM/storage/battery/heat) awaiting the user's Continue/Cancel. */
+    val pendingExportPreflight: ExportPreflight? = null,
+    /** Export parameters that must run after [pendingExportPreflight] is confirmed. */
+    val pendingExportRequest: ExportRequest? = null,
 )
 
 data class ColorToolState(

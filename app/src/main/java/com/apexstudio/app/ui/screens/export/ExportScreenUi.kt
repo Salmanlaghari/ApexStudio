@@ -313,7 +313,7 @@ internal fun ExportBrandHeader(
             }
             HorizontalDivider(color = ExportReadyDesignTokens.Divider, thickness = 1.dp)
         }
-        Row(
+        if (onBack == null && onExport == null) Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -420,9 +420,7 @@ internal fun ExportPrimarySettingsRows(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
             .background(ExportReadyDesignTokens.RowBg)
-            .border(1.dp, ExportReadyDesignTokens.Divider, RoundedCornerShape(14.dp))
     ) {
         ExportSettingPickerRow(
             label = "Resolution",

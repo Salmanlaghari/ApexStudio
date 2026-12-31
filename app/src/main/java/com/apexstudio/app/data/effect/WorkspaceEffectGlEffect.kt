@@ -43,30 +43,55 @@ class WorkspaceEffectGlEffect(
         private val frameEffectProvider: ((Long) -> WorkspaceEffect?)?,
         useHdr: Boolean
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
-        private val program = try {
-            GlProgram(VERTEX_SHADER, fragmentShaderSource())
-        } catch (e: Exception) {
-            throw VideoFrameProcessingException("Failed to compile workspace effect shader", e)
-        }
+        // Reusable uniform buffers: drawFrame runs per frame, so it must not
+        // allocate FloatArrays for the preset/texel uniforms.
+        private val gainUniform = FloatArray(3)
+        private val offsetUniform = FloatArray(3)
+        private val toneUniform = FloatArray(3)
+        private val texelUniform = FloatArray(2)
         private var width = 1
         private var height = 1
+        private val fallbackProgram: Boolean
+        private val program: GlProgram
 
         init {
-            program.setBufferAttribute(
-                "aFramePosition",
-                GlUtil.getNormalizedCoordinateBounds(),
-                GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE
-            )
-            program.setFloatsUniform("uTransformationMatrix", GlUtil.create4x4IdentityMatrix())
-            program.setFloatsUniform(
-                "uTexTransformationMatrix",
-                floatArrayOf(
-                    0.5f, 0f, 0f, 0f,
-                    0f, 0.5f, 0f, 0f,
-                    0f, 0f, 1f, 0f,
-                    0.5f, 0.5f, 0f, 1f
+            val compiled = runCatching { GlProgram(VERTEX_SHADER, fragmentShaderSource()) }
+            if (compiled.isSuccess) {
+                program = compiled.getOrThrow()
+                fallbackProgram = false
+                program.setBufferAttribute(
+                    "aFramePosition",
+                    GlUtil.getNormalizedCoordinateBounds(),
+                    GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE
                 )
-            )
+                program.setFloatsUniform("uTransformationMatrix", GlUtil.create4x4IdentityMatrix())
+                program.setFloatsUniform(
+                    "uTexTransformationMatrix",
+                    floatArrayOf(
+                        0.5f, 0f, 0f, 0f,
+                        0f, 0.5f, 0f, 0f,
+                        0f, 0f, 1f, 0f,
+                        0.5f, 0.5f, 0f, 1f
+                    )
+                )
+            } else {
+                // Graceful fallback: unsupported devices keep the plain source
+                // frame instead of failing preview and export playback.
+                program = try {
+                    GlProgram(PASSTHROUGH_VERTEX_SHADER, PASSTHROUGH_FRAGMENT_SHADER)
+                } catch (e: Exception) {
+                    throw VideoFrameProcessingException(
+                        "Failed to compile workspace effect shader",
+                        compiled.exceptionOrNull() ?: e
+                    )
+                }
+                fallbackProgram = true
+                program.setBufferAttribute(
+                    "aFramePosition",
+                    GlUtil.getNormalizedCoordinateBounds(),
+                    GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE
+                )
+            }
         }
 
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
@@ -77,6 +102,13 @@ class WorkspaceEffectGlEffect(
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             try {
+                if (fallbackProgram) {
+                    program.use()
+                    program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+                    program.bindAttributesAndUniforms()
+                    GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+                    return
+                }
                 val sourceTimeMs = sourceTimeMs(presentationTimeUs, sourceTimeOffsetMs)
                 val liveEffect = frameEffectProvider?.invoke(presentationTimeUs)
                     ?.takeIf { it.id == effect.id } ?: effect
@@ -101,12 +133,29 @@ class WorkspaceEffectGlEffect(
                 program.setFloatUniform("uKind", kindFor(liveEffect.id).toFloat())
                 val presetParameters = WorkspaceFilterPresetAdditions.find(liveEffect.id)?.parameters
                     ?: DownloadedWorkspaceFilters.find(liveEffect.id)?.parameters
-                program.setFloatsUniform("uGain", presetParameters?.let { floatArrayOf(it.gainR, it.gainG, it.gainB) } ?: floatArrayOf(1f, 1f, 1f))
-                program.setFloatsUniform("uOffset", presetParameters?.let { floatArrayOf(it.offsetR, it.offsetG, it.offsetB) } ?: floatArrayOf(0f, 0f, 0f))
-                program.setFloatsUniform("uTone", presetParameters?.let { floatArrayOf(it.contrast, it.saturation, it.gamma) } ?: floatArrayOf(1f, 1f, 1f))
+                if (presetParameters != null) {
+                    gainUniform[0] = presetParameters.gainR
+                    gainUniform[1] = presetParameters.gainG
+                    gainUniform[2] = presetParameters.gainB
+                    offsetUniform[0] = presetParameters.offsetR
+                    offsetUniform[1] = presetParameters.offsetG
+                    offsetUniform[2] = presetParameters.offsetB
+                    toneUniform[0] = presetParameters.contrast
+                    toneUniform[1] = presetParameters.saturation
+                    toneUniform[2] = presetParameters.gamma
+                } else {
+                    gainUniform[0] = 1f; gainUniform[1] = 1f; gainUniform[2] = 1f
+                    offsetUniform[0] = 0f; offsetUniform[1] = 0f; offsetUniform[2] = 0f
+                    toneUniform[0] = 1f; toneUniform[1] = 1f; toneUniform[2] = 1f
+                }
+                program.setFloatsUniform("uGain", gainUniform)
+                program.setFloatsUniform("uOffset", offsetUniform)
+                program.setFloatsUniform("uTone", toneUniform)
                 val elapsedMs = if (sourceTimeMs >= liveEffect.startMs) sourceTimeMs - liveEffect.startMs else 0L
                 program.setFloatUniform("uElapsed", (elapsedMs.coerceAtMost(86_400_000L) / 1_000f))
-                program.setFloatsUniform("uTexel", floatArrayOf(1f / width, 1f / height))
+                texelUniform[0] = 1f / width
+                texelUniform[1] = 1f / height
+                program.setFloatsUniform("uTexel", texelUniform)
                 program.setFloatUniform("uAspect", width.toFloat() / height.toFloat())
                 program.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -185,8 +234,32 @@ class WorkspaceEffectGlEffect(
             }
         """.trimIndent()
 
+        private val PASSTHROUGH_VERTEX_SHADER = """
+            attribute vec4 aFramePosition;
+            varying vec2 vTextureCoord;
+            void main() {
+                gl_Position = aFramePosition;
+                vTextureCoord = aFramePosition.xy * 0.5 + 0.5;
+            }
+        """.trimIndent()
+
+        private val PASSTHROUGH_FRAGMENT_SHADER = """
+            precision mediump float;
+            varying vec2 vTextureCoord;
+            uniform sampler2D uTexSampler;
+            void main() {
+                gl_FragColor = texture2D(uTexSampler, vTextureCoord);
+            }
+        """.trimIndent()
+
+        /** Compiled once; rebuilding this long GLSL string per shader stage caused compile jank. */
+        private var cachedFragmentShader: String? = null
+
         /** Shared GLSL for all workspace-effect users; split variants repeat identical source tiles. */
-        internal fun fragmentShaderSource(): String = """
+        @Synchronized
+        internal fun fragmentShaderSource(): String {
+            cachedFragmentShader?.let { return it }
+            val source = """
             precision highp float;
             varying vec2 vTextureCoord;
             uniform sampler2D uTexSampler;
@@ -612,7 +685,10 @@ class WorkspaceEffectGlEffect(
                 graded += studioGrain(vTextureCoord, 0.18 * uGrain);
                 gl_FragColor = vec4(mix(original.rgb, clamp(graded, 0.0, 1.0), uEnabled * uIntensity), original.a);
             }
-        """.trimIndent()
+            """.trimIndent()
+            cachedFragmentShader = source
+            return source
+        }
 
         /** The one canonical effect-chain constructor used in preview and both export routes. */
         fun createEffects(

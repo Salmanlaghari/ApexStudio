@@ -1,4 +1,5 @@
 package com.apexstudio.app.ui.screens.editor
+import androidx.compose.foundation.layout.widthIn
 
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
@@ -466,11 +467,33 @@ fun TransitionPickerOverlay(
     vm: EditorViewModel
 ) {
     if (!state.transitionPickerOpen) return
-    val fromClip = state.project?.clips?.firstOrNull { it.id == state.transitionPickerFromClipId }
-    val toClip = state.project?.clips?.firstOrNull { it.id == state.transitionPickerToClipId }
-    val currentTransition = state.project?.transitions?.firstOrNull {
-        it.fromClipId == state.transitionPickerFromClipId && it.toClipId == state.transitionPickerToClipId
-    }
+    val project = state.project
+    val mainClips = project?.clips?.filter {
+        it.trackIndex == 0 && (it.type == com.apexstudio.app.domain.model.ClipType.VIDEO ||
+            it.type == com.apexstudio.app.domain.model.ClipType.IMAGE)
+    } ?: emptyList()
+    val fromClip = state.transitionPickerFromClipId
+        ?.let { id -> mainClips.firstOrNull { it.id == id } }
+    val toClip = state.transitionPickerToClipId
+        ?.let { id -> mainClips.firstOrNull { it.id == id } }
+    // The selected clip owns both tabs: Start = incoming boundary,
+    // Finish = outgoing boundary. Fall back to the junction the picker
+    // was opened from when no clip is selected.
+    val anchor = state.selectedClipId?.let { id -> mainClips.firstOrNull { it.id == id } } ?: fromClip
+    val anchorIndex = anchor?.let { clip -> mainClips.indexOfFirst { it.id == clip.id } } ?: -1
+    val previousClip = if (anchorIndex > 0) mainClips.getOrNull(anchorIndex - 1) else null
+    val nextClip = if (anchorIndex >= 0) mainClips.getOrNull(anchorIndex + 1) else null
+    val side: com.apexstudio.app.data.transition.TransitionSide =
+        if (anchor != null && state.transitionPickerToClipId == anchor.id &&
+            state.transitionPickerFromClipId != anchor.id
+        ) com.apexstudio.app.data.transition.TransitionSide.START
+        else com.apexstudio.app.data.transition.TransitionSide.FINISH
+    val boundaryFrom: com.apexstudio.app.domain.model.MediaClip? =
+        if (side == com.apexstudio.app.data.transition.TransitionSide.START) previousClip ?: anchor
+        else anchor ?: fromClip
+    val boundaryTo: com.apexstudio.app.domain.model.MediaClip? =
+        if (side == com.apexstudio.app.data.transition.TransitionSide.START) anchor ?: toClip
+        else nextClip ?: toClip
 
     BoxWithConstraints(
         modifier = Modifier
@@ -494,26 +517,31 @@ fun TransitionPickerOverlay(
                 .clickable(enabled = false) {}
         ) {
             TransitionPickerSheet(
-                fromClip = fromClip,
-                toClip = toClip,
-                currentTransition = currentTransition,
-                onApplyTransition = { type, durMs ->
-                    val fId = state.transitionPickerFromClipId
-                    val tId = state.transitionPickerToClipId
-                    if (fId != null && tId != null) {
-                        vm.applyTransition(fId, tId, type, durMs)
-                    }
+                clip = anchor,
+                side = side,
+                previousClip = previousClip,
+                nextClip = nextClip,
+                allTransitions = project?.transitions.orEmpty(),
+                customPresets = project?.customTransitions.orEmpty(),
+                onApply = { fromId, toId, options ->
+                    vm.applyTransition(fromId, toId, options)
                 },
-                onApplyToAll = { type, durMs ->
-                    vm.applyTransitionToAll(type, durMs)
+                onApplyToAll = { options ->
+                    vm.applyTransitionToAll(options)
                 },
-                onRemoveTransition = {
-                    val fId = state.transitionPickerFromClipId
-                    val tId = state.transitionPickerToClipId
-                    if (fId != null && tId != null) {
-                        vm.removeTransition(fId, tId)
-                    }
+                onRemove = { fromId, toId ->
+                    vm.removeTransition(fromId, toId)
                 },
+                onSaveCustomPreset = { name, baseId, durMs, intensity, direction ->
+                    vm.saveCustomTransitionPreset(
+                        name = name,
+                        basePresetId = baseId,
+                        durationMs = durMs,
+                        intensity = intensity,
+                        direction = direction
+                    )
+                },
+                onDeleteCustomPreset = { id -> vm.deleteCustomTransitionPreset(id) },
                 onClose = { vm.closeTransitionPicker() }
             )
         }
@@ -828,6 +856,16 @@ fun TextPanelOverlay(
                 captionStyleId = textOverlays.firstOrNull { it.presetId == "caption_auto" }?.captionStyleId
                     ?: CaptionStyles.CLASSIC_ID,
                 onCaptionStyleChange = { styleId -> textClip?.let { vm.setCaptionStyle(it.id, styleId) } },
+                onCaptionStyleApply = { styleId, applyAll ->
+                    textClip?.let {
+                        vm.setCaptionStyle(
+                            clipId = it.id,
+                            styleId = styleId,
+                            applyToAll = applyAll,
+                            targetOverlayId = if (applyAll) null else state.selectedTextOverlayId,
+                        )
+                    }
+                },
                 onCancelCaptions = { vm.cancelAutoCaptions() },
                 hasAutoCaptions = textOverlays.any { it.presetId == "caption_auto" },
                 fillerReviewState = captionFillerReview,
@@ -847,7 +885,27 @@ fun TextPanelOverlay(
                     textClip?.let { vm.clearTranslatedCaptions(it.id) }
                 },
                 translatedCaptionLanguage = textOverlays
-                    .firstOrNull { it.presetId == "caption_translated" }?.captionLanguage
+                    .firstOrNull { it.presetId == "caption_translated" }?.captionLanguage,
+                onToggleRomanUrdu = { enabled ->
+                    textClip?.let { vm.toggleCaptionRomanUrdu(it.id, enabled) }
+                },
+                onUrduFontSizeChange = { scale ->
+                    textClip?.let { vm.setCaptionUrduFontSize(it.id, scale) }
+                },
+                onUrduTextColorChange = { colorArgb ->
+                    textClip?.let { vm.setCaptionUrduTextColor(it.id, colorArgb) }
+                },
+                onUrduHighlightColorChange = { highlightColorArgb ->
+                    textClip?.let { vm.setCaptionUrduHighlightColor(it.id, highlightColorArgb) }
+                },
+                onUrduPositionChange = { y ->
+                    textClip?.let { vm.setCaptionUrduPosition(it.id, y) }
+                },
+                onOpenManualLyrics = { vm.openManualLyricsDialog() },
+                onCloseManualLyrics = { vm.closeManualLyricsDialog() },
+                onApplyManualLyrics = { rawLyrics ->
+                    textClip?.let { vm.applyManualLyrics(it.id, rawLyrics) }
+                }
             )
         }
     }
@@ -1618,9 +1676,14 @@ fun OverlayPropertiesPanelOverlay(
             .fillMaxSize()
             .background(Color.Transparent)
             .clickable { vm.closeOverlayPropsPanel() },
-        contentAlignment = Alignment.BottomCenter
+        contentAlignment = Alignment.BottomEnd
     ) {
-        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+        Box(
+            modifier = Modifier
+                .padding(end = 10.dp, bottom = 150.dp)
+                .widthIn(max = 224.dp)
+                .clickable(enabled = false) {}
+        ) {
             OverlayPropertiesPanel(
                 clip = selectedClip,
                 isVideo = isVideo == true,
@@ -1667,6 +1730,7 @@ fun OverlayPropertiesPanelOverlay(
                 onRemoveKeyframe = { kfId ->
                     vm.removeOverlayKeyframe(selectedClip.id, kfId)
                 },
+                onSpeed = { vm.setClipSpeed(selectedClip.id, it) },
                 onClose = { vm.closeOverlayPropsPanel() }
             )
         }
@@ -2238,7 +2302,11 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     mediaImportProgress: MediaImportProgress = MediaImportProgress.IDLE,
     onCancelMediaImport: (() -> Unit)? = null,
     lockPreviewGeometry: Boolean = false,
-    showTransformBox: Boolean = false
+    showTransformBox: Boolean = false,
+    // Low-End Performance Mode: background removal/body-effect mattes are
+    // not composited in preview (export still bakes them). Heavy ML
+    // stages are also skipped by the effect builder in EditorScreen.
+    lowEndPerformanceMode: Boolean = false
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2622,12 +2690,17 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // canvas shows the ones active at the playhead and lets the user
         // edit them. Hidden layers are skipped.
         val overlayClips = remember(state.project?.clips, state.hiddenVideoLayers, megaPreview) {
-            val overlays = state.project?.clips?.filter {
-                // isOverlayLayerClip, not type alone: a VIDEO/IMAGE clip
-                // on V2+ shows in the timeline overlay lane and must
-                // show in preview too (Prince, 17 Dec 2026).
-                it.isOverlayLayerClip && it.trackIndex !in state.hiddenVideoLayers
-            } ?: emptyList()
+            val overlays = state.project?.clips
+                ?.filter {
+                    // isOverlayLayerClip, not type alone: a VIDEO/IMAGE clip
+                    // on V2+ shows in the timeline overlay lane and must
+                    // show in preview too (Prince, 17 Dec 2026).
+                    it.isOverlayLayerClip && it.trackIndex !in state.hiddenVideoLayers
+                }
+                // Deterministic stacking order matching export: ascending
+                // trackIndex so lower timeline rows paint last (on top).
+                ?.sortedBy { it.trackIndex }
+                ?: emptyList()
             // Overlay-target grade preview: same gpuFilterConfig math
             // apply uses for overlays, on a copy — saved clip untouched.
             val grade = megaPreview?.preset?.grade
@@ -2832,6 +2905,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                         (it.backgroundRemoval.enabled || it.bodyEffect.isEnabled)
                 },
             backgroundRemovalClips = state.project?.clips.orEmpty(),
+            lowEndPerformanceMode = lowEndPerformanceMode,
             onBackgroundRemovalError = { vm.setBackgroundRemovalPreviewError(it) },
             videoCrop = if (isTransitionPreview) null else {
                 // Frame preview: the candidate aspect window on the
@@ -2876,6 +2950,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             },
             onOverlayGestureEnd = { vm.persistOverlayClipGesture(it) },
             onRemoveOverlayClip = { vm.removeOverlayClip(it) },
+            onDuplicateOverlayClip = { vm.duplicateOverlayClip(it) },
             onUpsertOverlayKeyframe = { id, timeMs, x, y, scale, rotation, opacity, persist ->
                 vm.upsertOverlayKeyframe(id, timeMs, x, y, scale, rotation, opacity, persist)
             },
@@ -3223,9 +3298,12 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             )
             // Export parity: the ApexStudio corner watermark that the export
             // engine bakes in is visible in the live editor preview too.
+            // Default copy is "ApexStudio" (see APEX_WATERMARK_DEFAULT_TEXT).
             if (exportState.settings.apexWatermarkEnabled) {
                 com.apexstudio.app.ui.screens.export.ApexWatermarkPreviewOverlay(Modifier.fillMaxSize())
             }
+            // User watermark layer (Watermark tool): live preview matches export.
+            UserWatermarkPreviewOverlay(state = state, modifier = Modifier.fillMaxSize())
         }
 
         when {
@@ -3414,6 +3492,20 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 )
             }
           }
+        }
+
+        // AI Auto Edit 9:16 safe-zone guide (guide only, never exported).
+        if (state.autoEdit.showSafeZoneGuide) {
+            PreviewContentCanvas(
+                mediaAspectRatio = previewStageAspectRatio,
+                isCoverMode = false,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                ReelsSafeZoneGuideCanvas(
+                    platform = state.autoEdit.safeZonePlatform,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
 
         // Move & size toggle moved to bottom options next to Text

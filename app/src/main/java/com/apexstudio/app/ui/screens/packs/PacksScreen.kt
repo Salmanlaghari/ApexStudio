@@ -63,6 +63,7 @@ fun PacksScreen(onBack: () -> Unit) {
     val manifestError by PackManager.manifestError.collectAsState()
     val downloadError by PackManager.downloadError.collectAsState()
     val isLoading by PackManager.isLoading.collectAsState()
+    val installedStorageBytes by PackManager.installedStorageBytes.collectAsState()
 
     LaunchedEffect(Unit) {
         PackManager.refresh(context)
@@ -118,6 +119,38 @@ fun PacksScreen(onBack: () -> Unit) {
 
         Spacer(Modifier.height(12.dp))
 
+        // On-device storage for packs that are already downloaded (models,
+        // filters, effects, etc.). Deleting a pack is per-pack and below.
+        if (installedStorageBytes != null) {
+            GlassCard(
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth(),
+                cornerRadius = 18.dp
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val storedBytes = installedStorageBytes ?: 0L
+                    Text(
+                        "On-device pack storage",
+                        color = ApexPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        if (storedBytes == 0L) {
+                            "No downloaded packs are stored on this device."
+                        } else {
+                            PackManifestRepo.formatSize(storedBytes) +
+                                " used by downloaded packs/models. Delete any pack above to remove its files."
+                        },
+                        color = ApexPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
         // Catalog error (offline / network): shown instead of failing silently.
         if (manifestError != null || downloadError != null) {
             val message = downloadError ?: manifestError ?: ""
@@ -164,18 +197,31 @@ fun PacksScreen(onBack: () -> Unit) {
                 }
             }
         } else if (packs.isEmpty()) {
-            // Manifest still loading (or offline with no cache).
+            // Catalog loaded but has no downloadable packs, or no cache and
+            // the refresh failed: say so honestly instead of pretending to
+            // still be loading.
             GlassCard(
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth(),
                 cornerRadius = 18.dp
             ) {
-                Text(
-                    "Loading pack catalog… check your connection and pull to refresh.",
-                    color = ApexPalette.TextSecondary,
-                    style = MaterialTheme.typography.bodySmall
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "No offline packs are available right now.",
+                        color = ApexPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "The catalog could not be loaded (or contains no downloadable packs), " +
+                            "and no pack is cached on this device. Check your connection and " +
+                            "tap Refresh. Downloaded packs and their on-device storage will " +
+                            "appear here once the catalog is available.",
+                        color = ApexPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
 
@@ -214,6 +260,18 @@ private fun PackRow(
     modifier: Modifier = Modifier
 ) {
     val pack = item.pack
+    val state = item.state
+    val sizeLine = when (state) {
+        is PackManager.PackState.Downloaded,
+        is PackManager.PackState.UpdateAvailable ->
+            item.installedBytes?.let { "On device: ${PackManifestRepo.formatSize(it)}" }
+                ?: "On device: ${PackManifestRepo.formatSize(pack.sizeBytes)}"
+        else -> if (pack.sizeBytes > 0L) {
+            "Download: ${PackManifestRepo.formatSize(pack.sizeBytes)}"
+        } else {
+            "Size not published"
+        }
+    }
     GlassCard(modifier = modifier.fillMaxWidth(), cornerRadius = 18.dp) {
         Column {
             Text(
@@ -230,7 +288,7 @@ private fun PackRow(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "${PackManifestRepo.formatSize(pack.sizeBytes)} • v${pack.versionName}",
+                "$sizeLine • v${pack.versionName}",
                 color = ApexPalette.TextSecondary,
                 style = MaterialTheme.typography.labelSmall
             )
@@ -239,7 +297,6 @@ private fun PackRow(
             }
 
             // Download progress.
-            val state = item.state
             if (state is PackManager.PackState.Downloading) {
                 Spacer(Modifier.height(8.dp))
                 // Circle progress — same easy logic as every pack (17 Dec 2026).

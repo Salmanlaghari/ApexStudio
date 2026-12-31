@@ -278,9 +278,12 @@ fun EditPackPanel(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     row.forEach { preset ->
+                        val isSupportedPreset = preset.type in setOf(
+                            "speed_ramp", "freeze_frame", "split_screen", "zoom", "reverse"
+                        )
                         EditPresetCard(
                             preset = preset,
-                            enabled = hasSelection && !(preset.type == "freeze_frame" && freezeInProgress),
+                            enabled = hasSelection && isSupportedPreset && !(preset.type == "freeze_frame" && freezeInProgress),
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 when (preset.type) {
@@ -292,7 +295,6 @@ fun EditPackPanel(
                                     "split_screen" -> onApplySplitScreen(preset.id, layoutFor(preset.id))
                                     "zoom" -> onApplyZoom(preset.id, zoomInFor(preset.id))
                                     "reverse" -> onOpenTimeActions()
-                                    else -> { /* coming soon */ }
                                 }
                             }
                         )

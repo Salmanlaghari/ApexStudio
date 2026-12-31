@@ -2,6 +2,7 @@ package com.apexstudio.app.data.script
 
 import com.apexstudio.app.data.captions.CaptionStyles
 import com.apexstudio.app.data.stock.StockItem
+import com.apexstudio.app.domain.model.GpuFilterConfig
 import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.CaptionWord
 import com.apexstudio.app.domain.model.ClipType
@@ -22,6 +23,13 @@ enum class ScriptResolution(val value: String, val label: String) {
     UHD_4K("4K", "4K")
 }
 
+enum class ScriptDurationOption(val label: String, val durationMs: Long) {
+    SECONDS_15("15 sec", 15_000L),
+    SECONDS_30("30 sec", 30_000L),
+    SECONDS_60("60 sec", 60_000L),
+    SECONDS_90("90 sec", 90_000L)
+}
+
 data class ScriptSubtitleStyle(
     val fontFamily: String = "sans",
     val textColorArgb: Long = 0xFFFFFFFFL,
@@ -29,7 +37,11 @@ data class ScriptSubtitleStyle(
     /** Normalized vertical anchor inside the video frame (0.15 = top .. 0.88 = bottom). */
     val verticalPositionY: Float = 0.78f,
     val animationType: String = "POP_SPRING",
-    val sizeScale: Float = 1.0f
+    val sizeScale: Float = 1.0f,
+    /** Null until a caption template is explicitly chosen by the user. */
+    val captionStyleId: String? = null,
+    val customColorsEnabled: Boolean = false,
+    val customPositionEnabled: Boolean = false
 )
 
 data class ScriptScene(
@@ -218,6 +230,38 @@ object ScriptToVideoEngine {
     }
 
     /**
+     * Allocates a requested total duration across scenes without cutting off
+     * estimated narration or an already-generated voice track. Any extra time
+     * is distributed by word count, so scene estimates sum to the target when
+     * that target is feasible.
+     */
+    fun distributeSceneDurations(
+        scenes: List<ScriptScene>,
+        targetDurationMs: Long
+    ): List<ScriptScene> {
+        if (scenes.isEmpty() || targetDurationMs <= 0L) return scenes
+        val minimums = scenes.map { scene ->
+            maxOf(MIN_SCENE_DURATION_MS, scene.estimatedDurationMs, scene.voiceoverDurationMs)
+        }
+        val minimumTotal = minimums.sum()
+        var remaining = maxOf(targetDurationMs, minimumTotal) - minimumTotal
+        var remainingWeight = scenes.sumOf { scene ->
+            scene.text.trim().split(Regex("\\s+")).count { it.isNotBlank() }.coerceAtLeast(1)
+        }
+        return scenes.mapIndexed { index, scene ->
+            val weight = scene.text.trim().split(Regex("\\s+")).count { it.isNotBlank() }.coerceAtLeast(1)
+            val extra = if (index == scenes.lastIndex) {
+                remaining
+            } else {
+                ((remaining.toDouble() * weight) / remainingWeight).toLong().coerceIn(0L, remaining)
+            }
+            remaining -= extra
+            remainingWeight -= weight
+            scene.copy(estimatedDurationMs = minimums[index] + extra)
+        }
+    }
+
+    /**
      * Splits a pasted script into editable scenes on paragraph/sentence
      * boundaries, keeping each scene readable and balanced for narration.
      */
@@ -315,7 +359,7 @@ object ScriptToVideoEngine {
             val range = matches[idx].range
             val endExclusive = word.endMs
             if (endExclusive <= word.startMs) return@mapIndexedNotNull null
-            TextOverlay(
+            val overlay = TextOverlay(
                 id = "s2v_cap_${idPrefix}_$idx",
                 text = phrase,
                 x = 0.5f,
@@ -341,6 +385,14 @@ object ScriptToVideoEngine {
                 staggerMode = "WHOLE",
                 karaokePhraseGroupId = groupId
             )
+            val template = style.captionStyleId?.let { CaptionStyles.find(it) }
+            template?.applyTo(overlay)?.copy(
+                fontFamily = style.fontFamily,
+                colorArgb = if (style.customColorsEnabled) style.textColorArgb else template.textColorArgb,
+                highlightColorArgb = if (style.customColorsEnabled) style.highlightColorArgb else template.highlightColorArgb,
+                y = if (style.customPositionEnabled) safeY else template.positionY,
+                animationType = style.animationType
+            ) ?: overlay
         }
     }
 
@@ -365,13 +417,16 @@ object ScriptToVideoEngine {
         scenes: List<ScriptScene>,
         subtitleStyle: ScriptSubtitleStyle,
         aspectRatio: ScriptAspectRatio,
-        resolution: ScriptResolution
+        resolution: ScriptResolution,
+        targetDurationMs: Long? = null,
+        filterConfig: GpuFilterConfig = GpuFilterConfig()
     ): ScriptCompositionBuild {
         val clips = mutableListOf<MediaClip>()
         val audioTracks = mutableListOf<AudioTrack>()
         var cursorMs = 0L
+        val timedScenes = targetDurationMs?.let { distributeSceneDurations(scenes, it) } ?: scenes
 
-        scenes.forEachIndexed { idx, scene ->
+        timedScenes.forEachIndexed { idx, scene ->
             val clipPath = scene.downloadedClipPath
                 ?: error("Scene ${idx + 1} (${scene.text}) has no downloaded clip path — it cannot be composed into the video.")
             val durMs = maxOf(
@@ -399,7 +454,8 @@ object ScriptToVideoEngine {
                     type = if (scene.matchedClip?.isVideo == false) ClipType.IMAGE else ClipType.VIDEO,
                     timelineOffsetMs = cursorMs,
                     videoFitMode = VideoFitMode.COVER,
-                    textOverlays = captionOverlays
+                    textOverlays = captionOverlays,
+                    gpuFilterConfig = filterConfig
                 )
             )
             val voPath = scene.voiceoverPath

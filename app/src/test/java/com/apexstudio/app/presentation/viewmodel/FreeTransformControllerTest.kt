@@ -56,7 +56,7 @@ class FreeTransformControllerTest {
 
     @Test
     fun freeTransformOfOverlayClipIsIdentityAtBase() {
-        val free = freeTransformOfClip(overlayClip(0.5f, 0.5f, 0.35f, 0f))
+        val free = EditorViewModel().freeTransformOfClip(overlayClip(0.5f, 0.5f, 0.35f, 0f))
         assertEquals(0.5f, free.centerX, 1e-6f)
         assertEquals(0.5f, free.centerY, 1e-6f)
         assertEquals(1f, free.zoom, 1e-6f)
@@ -66,7 +66,7 @@ class FreeTransformControllerTest {
     @Test
     fun overlayFreeIdentityRoundTripsToTheSamePersistedBase() {
         val clip = overlayClip(0.3f, 0.6f, 0.3f, 0f)
-        val applied = persistFreeTransformToClip(clip, freeTransformOfClip(clip), playheadMs = 0L)
+        val applied = persistFreeTransformToClip(clip, EditorViewModel().freeTransformOfClip(clip), playheadMs = 0L)
         assertEquals(clip.pipX, applied.pipX, 1e-5f)
         assertEquals(clip.pipY, applied.pipY, 1e-5f)
         assertEquals(clip.pipScale, applied.pipScale, 1e-5f)
@@ -78,7 +78,7 @@ class FreeTransformControllerTest {
         val clip = overlayClip(0.5f, 0.5f, 0.3f, 0f)
         val applied = persistFreeTransformToClip(
             clip,
-            freeTransformOfClip(clip).zoom(2f).rotate(90f),
+            EditorViewModel().freeTransformOfClip(clip).zoom(2f).rotate(90f),
             playheadMs = 0L
         )
         assertEquals(0.5f, applied.pipX, 1e-5f)
@@ -92,7 +92,7 @@ class FreeTransformControllerTest {
         val clip = overlayClip(0.25f, 0.75f, 0.4f, 120f)
         val applied = persistFreeTransformToClip(
             clip,
-            freeTransformOfClip(clip).resetTransform(keepPosition = false),
+            EditorViewModel().freeTransformOfClip(clip).resetTransform(keepPosition = false),
             playheadMs = 0L
         )
         assertEquals(0.5f, applied.pipX, 1e-5f)
@@ -104,7 +104,7 @@ class FreeTransformControllerTest {
     @Test
     fun resetKeepingPositionKeepsThePan() {
         val clip = overlayClip(0.25f, 0.75f, 0.4f, 120f)
-        val reset = freeTransformOfClip(clip).resetTransform(keepPosition = true)
+        val reset = EditorViewModel().freeTransformOfClip(clip).resetTransform(keepPosition = true)
         assertEquals(0.25f, reset.centerX, 1e-6f)
         assertEquals(0.75f, reset.centerY, 1e-6f)
         assertEquals(1f, reset.zoom, 1e-6f)
@@ -122,7 +122,7 @@ class FreeTransformControllerTest {
     @Test
     fun mainClipUsesKeyframeTrackBaseAndWritesBack() {
         val main = mainClipWithKeyframe()
-        val free = freeTransformOfClip(main)
+        val free = EditorViewModel().freeTransformOfClip(main)
         assertEquals(2f, free.zoom, 1e-6f) // base scale is the persisted zoom
         val applied = persistFreeTransformToClip(
             main,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Text
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -338,6 +339,7 @@ private fun EditorScreenContent(
         activeMediaPickerRequest = req
     }
     var showRoyaltyFreeSheet by remember { mutableStateOf(false) }
+    var showEffectsBottomSheet by remember(projectId) { mutableStateOf(false) }
     var activeEditorPanel by remember(projectId) { mutableStateOf<EditorPanelKey?>(null) }
     val activateLocalEditorPanel: (EditorPanelKey) -> Unit = { panel ->
         activeEditorPanel = panel
@@ -3324,6 +3326,48 @@ private fun EditorScreenContent(
         overlayIsVideo = effectiveOverlayIsVideo,
         onOpenClipWorkspace = { workspaceIsFilters = false; openEffectsWorkspace(false) }
     )
+
+    // Effects bottom-sheet grid: opens over the live preview, scoped to the
+    // currently selected clip. None removes all effects; Confirm persists
+    // per-clip; Cancel restores the previous effect.
+    if (showEffectsBottomSheet && currentSelectedClip != null) {
+        Box(
+            modifier = Modifier.fillMaxSize().clickable { showEffectsBottomSheet = false },
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}
+            ) {
+                EffectsBottomSheet(
+                    originalClip = currentSelectedClip,
+                    onConfirm = { updatedClip ->
+                        vm.applyWorkspaceEffects(
+                            projectId,
+                            currentSelectedClip,
+                            updatedClip.workspaceEffects
+                        )
+                        showEffectsBottomSheet = false
+                    },
+                    onCancel = { showEffectsBottomSheet = false }
+                )
+            }
+        }
+    }
+
+    // Trigger for the effects bottom-sheet grid (floating button, bottom-right).
+    IconButton(
+        onClick = { showEffectsBottomSheet = true },
+        modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .padding(16.dp)
+            .testTag("open-effects-bottom-sheet")
+    ) {
+        Icon(
+            imageVector = androidx.compose.material.icons.Icons.Default.FilterList,
+            contentDescription = "Open effects grid",
+            tint = EditorPalette.TextPrimary
+        )
+    }
     if (activeEditorPanel == EditorPanelKey.TRANSMISSION) {
         TransmissionTemplatesOverlay(state = state, vm = vm, templates = transmissionTemplates)
     }

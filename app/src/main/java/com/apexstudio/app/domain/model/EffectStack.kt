@@ -61,6 +61,34 @@ object EffectStack {
             WorkspaceEffectPresets.DASH_MAGNIFIER, GROUP_LENS,
             "Animated dashed lens that magnifies inside and blurs outside"
         )
+        entry(
+            WorkspaceEffectPresets.FX_1994, GROUP_GLOW,
+            "Vintage 90s camcorder look: warm crush, soft grain, muted highlights"
+        )
+        entry(
+            WorkspaceEffectPresets.FX_3D_GLASSES, GROUP_GLOW,
+            "Anaglyph chromatic split — red/cyan edge separation like 3D glasses"
+        )
+        entry(
+            WorkspaceEffectPresets.FX_ACID_BLOTTER, GROUP_GLOW,
+            "Psychedelic neon saturation with magenta-cyan edge bloom"
+        )
+        entry(
+            WorkspaceEffectPresets.FX_APP_WINDOW, GROUP_FUN,
+            "Windowed frame: clip shown in side-by-side tiles like an app preview"
+        )
+        entry(
+            WorkspaceEffectPresets.FX_AURA, GROUP_GLOW,
+            "Edge glow around shapes with soft bloom, keeps centre sharp"
+        )
+        entry(
+            WorkspaceEffectPresets.FX_BLURRED, GROUP_GLOW,
+            "Animated layered fog, thicker toward the bottom — soft atmospheric blur"
+        )
+        entry(
+            WorkspaceEffectPresets.FX_CAMERA_SHAKE, GROUP_GLOW,
+            "Broken-screen glitch lines with displaced color channels"
+        )
     ) + WorkspaceFilterPresets.all.map {
         CatalogEntry(it.id, it.label, it.description, GROUP_COLOUR)
     }

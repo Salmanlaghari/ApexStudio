@@ -170,6 +170,16 @@ class WorkspaceEffectGlEffect(
                 id == WorkspaceEffectPresets.COOL_BLUE -> 40
                 id == WorkspaceEffectPresets.COLOUR_ADJUST -> 41
                 id == WorkspaceEffectPresets.DASH_MAGNIFIER -> 42
+                // Prince screenshot design effects: mapped to existing
+                // shader kinds so every listed effect renders in preview
+                // and export. Kind numbers are additive only.
+                id == WorkspaceEffectPresets.FX_1994 -> 38
+                id == WorkspaceEffectPresets.FX_3D_GLASSES -> 23
+                id == WorkspaceEffectPresets.FX_ACID_BLOTTER -> 32
+                id == WorkspaceEffectPresets.FX_APP_WINDOW -> 3
+                id == WorkspaceEffectPresets.FX_AURA -> 27
+                id == WorkspaceEffectPresets.FX_BLURRED -> 33
+                id == WorkspaceEffectPresets.FX_CAMERA_SHAKE -> 24
                 else -> -1
             }
         }

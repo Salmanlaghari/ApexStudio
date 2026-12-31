@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.testTag as testTagModifier
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /**
@@ -67,7 +67,6 @@ fun EditorCompactBottomSheet(
             .background(Color.Transparent)
             .testTag("compact_sheet_tap_outside")
             .clickable(
-                role = Role.None,
                 onClick = onDismiss
             )
     ) {
@@ -166,7 +165,7 @@ fun EditorCompactActionButton(
                 role = Role.Button,
                 onClick = onClick
             )
-            .then(if (testTag != null) androidx.compose.ui.platform.testTag(testTag) else Modifier)
+            .then(if (testTag != null) testTagModifier(testTag) else Modifier)
             .padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
         Text(
@@ -200,7 +199,7 @@ fun PremiumActionButton(
             .background(ApexPalette.NeonPurple.copy(alpha = 0.18f))
             .border(1.dp, ApexPalette.NeonPurple.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .then(if (testTag != null) androidx.compose.ui.platform.testTag(testTag) else Modifier)
+            .then(if (testTag != null) testTagModifier(testTag) else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -243,7 +242,7 @@ fun EditorCompactGhostButton(
             .clip(RoundedCornerShape(12.dp))
             .background(ApexPalette.BgElevated.copy(alpha = 0.7f))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .then(if (testTag != null) androidx.compose.ui.platform.testTag(testTag) else Modifier)
+            .then(if (testTag != null) testTagModifier(testTag) else Modifier)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Text(

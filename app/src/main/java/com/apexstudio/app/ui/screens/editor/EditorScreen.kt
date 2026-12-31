@@ -1679,7 +1679,9 @@ private fun EditorScreenContent(
         // than stutter. Preview resolution never writes export settings.
         val previewQualityPref = com.apexstudio.app.data.preview.PreviewQualityOptions
             .canonical(videoSettingsPrefs.previewQuality, lowEndMode)
-        val size = previewQuality.resolve(
+        val size = com.apexstudio.app.data.preview.PreviewResolutionPolicy.resolve(
+            // Preview resolution never writes export settings: export keeps
+            // its own resolution/fps/quality.
             com.apexstudio.app.data.preview.PreviewPolicyInputs(
                 videoTrackCount = if (previewQualityPref == "High") 1 else previewVideoTrackCount,
                 hasActiveGlEffectOrTransition = when (previewQualityPref) {

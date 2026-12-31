@@ -50,6 +50,10 @@ import com.apexstudio.app.presentation.viewmodel.*
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.DenoiseStrength
+import com.apexstudio.app.ui.screens.editor.GroupToolsKind
+import com.apexstudio.app.ui.screens.editor.GroupToolActions
+import com.apexstudio.app.ui.screens.editor.GroupToolsSheet
+import com.apexstudio.app.ui.screens.editor.buildGroupToolOptions
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULTI, ADJUSTMENT, TRANSITION }
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
@@ -226,7 +230,6 @@ fun ContextualBottomToolbar(
     onOverlayProps: () -> Unit,
     // Free transform panel: X/Y position, zoom %, rotation degrees,
     // centre snap, reset for the selected clip's unified free transform.
-    onFreeTransform: () -> Unit = {},
     onCenterOverlay: () -> Unit = {},
     isOverlaySelected: Boolean = false,
     isLegacyAudioClipSelected: Boolean = false,
@@ -286,8 +289,7 @@ fun ContextualBottomToolbar(
     onProjectVideoTools: () -> Unit = onEditPack,
     onChallenge: () -> Unit = onText,
     onNext: () -> Unit = {},
-    onShowGroupTools: (GroupToolsKind) -> Unit = {},
-    showGroupToolsOverride: GroupToolsKind? = null,
+    onFreeTransform: () -> Unit = {},
     onMedia: () -> Unit = {},
     onOverlay: (() -> Unit)? = null,
     onColorWorkspace: () -> Unit = onAdjust,
@@ -300,15 +302,14 @@ fun ContextualBottomToolbar(
     showTransformBox: Boolean = false,
     onToggleTransformBox: () -> Unit,
     showMoreToolsOverride: Boolean? = null,
-    onMoreToolsChange: (Boolean) -> Unit = {},
-    onShowGroupTools: (GroupToolsKind) -> Unit = {},
-    showGroupToolsOverride: GroupToolsKind? = null
+    onMoreToolsChange: (Boolean) -> Unit = {}
 ) {
     var showOverlayChoices by remember { mutableStateOf(false) }
     var showToolbarNotes by remember { mutableStateOf(false) }
     var internalShowMoreTools by remember { mutableStateOf(false) }
     val showMoreTools = showMoreToolsOverride ?: internalShowMoreTools
-    val groupToolsKind = showGroupToolsOverride ?: showGroupTools
+    // The grouped-tool sheet is owned by this toolbar instance.
+    val groupToolsKind = showGroupTools
     fun setShowMoreTools(value: Boolean) {
         internalShowMoreTools = value
         onMoreToolsChange(value)
@@ -1355,8 +1356,7 @@ fun ContextualBottomToolbar(
         onEditPack = onEditPack,
         onAutoClip = onAutoClip,
         onNext = onNext,
-        onShowGroupTools = { showGroupTools = it },
-        showGroupToolsOverride = showGroupTools
+        onFreeTransform = onFreeTransform
     )
 
     groupToolsKind?.let { kind ->
@@ -1366,17 +1366,14 @@ fun ContextualBottomToolbar(
             onOptionClick = { option ->
                 onBeforeToolAction()
                 option.onClick()
-                onShowGroupTools(null)
                 showGroupTools = null
             },
             onDismiss = {
-                onShowGroupTools(null)
                 showGroupTools = null
             },
             onAddText = if (kind == GroupToolsKind.TEXT) ({
                 onBeforeToolAction()
                 onGroupAddText()
-                onShowGroupTools(null)
                 showGroupTools = null
             }) else null
         )

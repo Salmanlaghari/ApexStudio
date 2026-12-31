@@ -64,6 +64,7 @@ import com.apexstudio.app.domain.model.timeline.animationKeyframeTimes
 import com.apexstudio.app.presentation.state.ProjectSaveStatus
 import com.apexstudio.app.presentation.viewmodel.*
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import com.apexstudio.app.presentation.viewmodel.closeSadSongModal
 import com.apexstudio.app.ui.screens.editor.premium.PremiumChromeActions
 import com.apexstudio.app.ui.screens.editor.premium.PremiumChromeState
 import com.apexstudio.app.ui.screens.editor.premium.PremiumDockAction
@@ -242,6 +243,14 @@ private fun EditorScreenContent(
     val videoSettingsFlow = remember(context) { SettingsPreferences.videoSettings(context) }
     val premiumChromeFlow = remember(context) { SettingsPreferences.premiumChrome(context) }
     val premiumChrome by premiumChromeFlow.collectAsState(initial = false)
+    val premiumWatermarkFlow = remember(context) { SettingsPreferences.premiumEditorWatermark(context) }
+    val premiumWatermark by premiumWatermarkFlow.collectAsState(initial = true)
+    val premiumAiUpscaleFlow = remember(context) { SettingsPreferences.premiumEditorAiUpscale(context) }
+    val premiumAiUpscale by premiumAiUpscaleFlow.collectAsState(initial = true)
+    val premiumBeatSyncFlow = remember(context) { SettingsPreferences.premiumEditorBeatSync(context) }
+    val premiumBeatSync by premiumBeatSyncFlow.collectAsState(initial = true)
+    val premiumObjectTrackingFlow = remember(context) { SettingsPreferences.premiumEditorObjectTracking(context) }
+    val premiumObjectTracking by premiumObjectTrackingFlow.collectAsState(initial = true)
     val videoSettingsPrefs by videoSettingsFlow.collectAsStateWithLifecycle(
         initialValue = VideoSettingsPrefs()
     )
@@ -346,6 +355,11 @@ private fun EditorScreenContent(
     // the effect syncs it to the selected clip's settings.
     val denoiseProcessor = remember {
         com.apexstudio.app.data.audio.DenoiseAudioProcessor(enabled = false)
+    }
+    // Shared Audio Studio DSP chain (3-band EQ, bass boost, echo, reverb):
+    // same processor class ExportEngine uses so preview == export.
+    val voiceEffectsProcessor = remember {
+        com.apexstudio.app.data.audio.VoiceEffectsAudioProcessor()
     }
     // Dedicated muted player for the live video PiP overlay preview.
     // Bound to the active V2 video overlay clip by EditorPreviewSection.
@@ -719,9 +733,11 @@ private fun EditorScreenContent(
             // into the player's audio sink (the supported hook for custom
             // AudioProcessor instances; Player has no setAudioEffects API).
             val renderersFactory =
-                com.apexstudio.app.data.audio.DenoiseRenderersFactory(context) {
-                    denoiseProcessor
-                }
+                com.apexstudio.app.data.audio.DenoiseRenderersFactory(
+                    context = context,
+                    processorProvider = { denoiseProcessor },
+                    extraProcessorsProvider = { listOf(voiceEffectsProcessor) },
+                )
             val player = ExoPlayer.Builder(context, renderersFactory).build()
             // Wave 3: dropped-frame deltas feed the adaptive preview
             // downgrader (gap report §3).
@@ -1034,6 +1050,30 @@ private fun EditorScreenContent(
     // already sits in the player's audio chain (DenoiseRenderersFactory),
     // so toggling/sliding just flips its runtime fields — it takes effect
     // on the next queued audio buffer, no player rebuild, no seek.
+    // Sync global Audio Studio DSP settings live to the preview audio sink.
+    LaunchedEffect(
+        audioState.lowEQ,
+        audioState.midEQ,
+        audioState.highEQ,
+        audioState.reverbEnabled,
+        audioState.reverbPreset,
+        audioState.echoEnabled,
+        audioState.bassBoostEnabled,
+        audioState.bassBoostStrength,
+    ) {
+        voiceEffectsProcessor.settings =
+            com.apexstudio.app.data.audio.VoiceEffectsAudioProcessor.Settings(
+                lowEQ = audioState.lowEQ,
+                midEQ = audioState.midEQ,
+                highEQ = audioState.highEQ,
+                reverbEnabled = audioState.reverbEnabled,
+                reverbPreset = audioState.reverbPreset,
+                echoEnabled = audioState.echoEnabled,
+                bassBoostEnabled = audioState.bassBoostEnabled,
+                bassBoostStrength = audioState.bassBoostStrength,
+            )
+    }
+
     LaunchedEffect(
         mainPreviewClip?.id,
         mainPreviewClip?.denoiseEnabled,
@@ -3148,6 +3188,13 @@ private fun EditorScreenContent(
                 },
                 onDeviceAudio = importPhoneMusic,
                 onSignature = { vm.openSignaturePanel() },
+                onWatermark = { vm.openWatermarkPanel() },
+                onBeatSync = { vm.openBeatSyncPanel() },
+                onObjectTracking = { vm.openObjectTrackingPanel() },
+                premiumWatermark = premiumWatermark,
+                premiumAiUpscale = premiumAiUpscale,
+                premiumBeatSync = premiumBeatSync,
+                premiumObjectTracking = premiumObjectTracking,
                 // Move & size toggle in bottom options next to Text
                 // (Prince, 12 Dec 2026); not auto-shown on preview.
                 showTransformBox = editorLayoutPrefs.showTransformBox,
@@ -3403,7 +3450,7 @@ private fun EditorScreenContent(
             contentAlignment = Alignment.BottomCenter
         ) {
             Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
-                AutoTemplatesPanel(state = state, vm = vm, onClose = {})
+                AutoTemplatesPanel(state = state, vm = vm, onClose = { activeEditorPanel = null })
             }
         }
     }
@@ -3503,6 +3550,9 @@ private fun EditorScreenContent(
     NovaLayersOverlay(state = state, vm = vm)
     StockLibraryOverlay(state = state, vm = vm)
     ScriptToVideoOverlay(state = state, vm = vm)
+    if (state.sadSongOpen) {
+        SadSongOverlay(vm = vm, onDismiss = { vm.closeSadSongModal() })
+    }
     UpscaleSheetOverlay(state = state, vm = vm)
     AeScriptsOverlay(state = state, vm = vm)
     NovaToolsOverlay(state = state, vm = vm)
@@ -3545,6 +3595,9 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.MASK) MaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.PIN_SWAY) PinSwayPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.CAMERA_TRACKING) CameraTrackingPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.WATERMARK) WatermarkPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.BEAT_SYNC) BeatSyncPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.OBJECT_TRACKING) ObjectTrackingPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.SLICE_REVEAL) SliceRevealPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.TEXT_MASK) TextMaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.OVERLAY_PROPERTIES) OverlayPropertiesPanelOverlay(state = state, vm = vm)
@@ -3587,6 +3640,30 @@ private fun EditorScreenContent(
             )
         }
     )
+    if (activeEditorPanel == EditorPanelKey.LYRIC_BROLL && state.lyricBrollPanelOpen) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable { vm.closeLyricBrollPanel() },
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+                LyricBrollPanel(state = state, vm = vm)
+            }
+        }
+    }
+    if (activeEditorPanel == EditorPanelKey.AUTO_EDIT && state.autoEditPanelOpen) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable { vm.closeAutoEditPanel() },
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+                AutoEditPanel(state = state, vm = vm)
+            }
+        }
+    }
     if (activeEditorPanel == EditorPanelKey.AUTO_CLIP) AutoClipPanelOverlay(
         state = state,
         vm = vm,

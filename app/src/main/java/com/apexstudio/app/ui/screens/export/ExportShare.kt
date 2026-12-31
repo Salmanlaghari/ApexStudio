@@ -101,49 +101,9 @@ internal fun apexStudioLinkShareIntent(): Intent = Intent(Intent.ACTION_SEND).ap
  * Older versions keep the app-folder copy and return a clear message.
  */
 internal fun saveCompletedExportToGallery(context: Context, output: String): Result<String> =
-    runCatching {
-        val share = completedExportShareIntent(context, output)
-        val sourceUri = share.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-            ?: throw IllegalStateException("The completed export is missing. Export again before saving.")
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            throw IllegalStateException(
-                "Gallery save needs Android 10 or newer. The export is already saved in ApexStudio's export folder."
-            )
-        }
-        val mime = share.type ?: "video/mp4"
-        val isAudio = mime.startsWith("audio/", ignoreCase = true)
-        val extension = if (isAudio) "m4a" else "mp4"
-        val values = ContentValues().apply {
-            put(
-                MediaStore.MediaColumns.DISPLAY_NAME,
-                "ApexStudio_${System.currentTimeMillis()}.$extension"
-            )
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(
-                MediaStore.MediaColumns.RELATIVE_PATH,
-                (if (isAudio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES) +
-                    "/ApexStudio"
-            )
-        }
-        val collection = if (isAudio) {
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        } else {
-            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-        }
-        val destination = context.contentResolver.insert(collection, values)
-            ?: throw IllegalStateException("Could not create a gallery file. The export stays in ApexStudio's export folder.")
-        try {
-            context.contentResolver.openOutputStream(destination)?.use { out ->
-                context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                    input.copyTo(out)
-                } ?: throw IllegalStateException("Could not read the completed export.")
-            } ?: throw IllegalStateException("Could not open the gallery file.")
-            "Saved to Gallery (${if (isAudio) "Music" else "Movies"}/ApexStudio)."
-        } catch (failure: Exception) {
-            runCatching { context.contentResolver.delete(destination, null, null) }
-            throw failure
-        }
-    }
+    com.apexstudio.app.data.export.ExportGalleryPublisher
+        .publishExportToGallery(context, output)
+        .map { message -> "$message." }
 
 private val KNOWN_SHARE_PLATFORMS = listOf(
     ExportShareTarget("YouTube", "com.google.android.youtube"),

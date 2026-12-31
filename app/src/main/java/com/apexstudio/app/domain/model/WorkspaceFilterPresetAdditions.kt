@@ -12,6 +12,23 @@ object WorkspaceFilterPresetAdditions {
     // Transform order is saturation, contrast, RGB gain/offset, gamma, then strength blend.
     // Each authored recipe has its own complete transform, not just a different label.
     val entries: List<Entry> = listOf(
+        // HDR & 4K Pro Collection — placed first so new HDR looks appear at the front of the Filter panel.
+        look("hdr_ultra_4k", "HDR Ultra 4K", "HDR", "Punchy 4K clarity with deep clean blacks and vivid chroma", 0xFF38BDF8, Parameters(1.06f, 1.03f, 1.04f, -.008f, -.006f, -.004f, 1.24f, 1.28f, .96f)),
+        look("hdr_cinema_pro", "HDR Cinema Pro", "HDR", "Balanced cinema dynamic range with rich teal-amber depth", 0xFF0EA5E9, Parameters(.96f, 1.02f, 1.08f, -.014f, .002f, .016f, 1.22f, 1.06f, 1.03f)),
+        look("hdr_portrait_glow", "HDR Portrait Glow", "HDR", "Radiant skin-safe highlights with soft shadow lift", 0xFFF5B895, Parameters(1.08f, 1.02f, .95f, .018f, .012f, .008f, 1.12f, 1.08f, .93f)),
+        look("hdr_night_vision_pro", "HDR Night Pro", "HDR", "Brighter shadow recovery and crisp cool night contrast", 0xFF60A5FA, Parameters(.92f, 1.02f, 1.12f, .020f, .026f, .038f, 1.20f, 1.04f, .88f)),
+        look("hdr_vivid_sky", "HDR Vivid Sky", "HDR", "Electric cyan-blue skies and crisp sunlit contrast", 0xFF06B6D4, Parameters(.94f, 1.06f, 1.15f, -.004f, .010f, .024f, 1.18f, 1.32f, .95f)),
+        look("hdr_golden_sun", "HDR Golden Sun", "HDR", "Warm HDR sunlight with clean crisp highlight roll-off", 0xFFFBBF24, Parameters(1.14f, 1.06f, .88f, .014f, .008f, -.010f, 1.16f, 1.18f, .94f)),
+        look("hdr_cool_crisp", "HDR Cool Crisp", "HDR", "Clean commercial cool tone with sharp micro-contrast", 0xFF7DD3FC, Parameters(.92f, 1.01f, 1.10f, .004f, .010f, .018f, 1.21f, 1.02f, .97f)),
+        look("hdr_urban_punch", "HDR Urban Punch", "HDR", "Bold street-photography contrast with rich neutral shadows", 0xFF94A3B8, Parameters(1.03f, 1.00f, 1.02f, -.016f, -.014f, -.010f, 1.30f, 1.12f, 1.04f)),
+        look("hdr_nature_emerald", "HDR Nature Vivid", "HDR", "Lush emerald greens and bright clear outdoor tones", 0xFF10B981, Parameters(.95f, 1.12f, .96f, .002f, .016f, .004f, 1.17f, 1.26f, .95f)),
+        look("hdr_neon_cyber", "HDR Neon Cyber", "HDR", "Vivid cyan-magenta HDR glow for night reels", 0xFFEC4899, Parameters(1.08f, .92f, 1.16f, .010f, -.010f, .028f, 1.26f, 1.36f, .98f)),
+        look("hdr_sunset_blaze", "HDR Sunset Blaze", "HDR", "Deep amber-coral sky glow with balanced shadows", 0xFFF97316, Parameters(1.16f, 1.00f, .90f, .018f, -.002f, -.004f, 1.18f, 1.28f, .96f)),
+        look("hdr_matte_film", "HDR Matte Film", "HDR", "Filmic HDR contrast with softly lifted matte blacks", 0xFFD6B99B, Parameters(1.04f, 1.01f, .97f, .040f, .036f, .032f, 1.10f, .94f, .98f)),
+        look("hdr_mono_dramatic", "HDR Mono Drama", "HDR", "High-dynamic-range monochrome with crisp silver tones", 0xFFCBD5E1, Parameters(1.00f, 1.00f, 1.02f, -.010f, -.008f, -.004f, 1.36f, 0f, 1.02f)),
+        look("hdr_aqua_clear", "HDR Aqua Clear", "HDR", "Bright crystal aqua highlights and clean shadow detail", 0xFF2DD4BF, Parameters(.90f, 1.09f, 1.12f, .008f, .020f, .022f, 1.15f, 1.20f, .94f)),
+        look("hdr_soft_cream", "HDR Soft Cream", "HDR", "Bright airy HDR cream look for vlogs and lifestyle", 0xFFFDE68A, Parameters(1.06f, 1.03f, .96f, .032f, .026f, .020f, 1.06f, .96f, .91f)),
+        look("hdr_deep_shadow", "HDR Deep Shadow", "HDR", "Moody rich blacks paired with luminous crisp highlights", 0xFF475569, Parameters(1.02f, 1.00f, 1.04f, -.024f, -.020f, -.016f, 1.34f, 1.10f, 1.08f)),
         // Studio Filters Collection (Prince promo screenshots, 16 Dec 2026):
         // explicit registration — filter_natural_look / filter_vivid_look.
         look("natural_look", "Natural", "Studio", "Balanced true colour with a slight lift", 0xFFE8DCC8, Parameters(1.02f, 1.00f, .99f, .008f, .008f, .006f, 1.03f, 1.02f, 1.00f)),

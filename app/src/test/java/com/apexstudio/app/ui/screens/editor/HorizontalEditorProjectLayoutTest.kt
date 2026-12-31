@@ -138,7 +138,8 @@ class HorizontalEditorProjectLayoutTest {
 
     @Test
     fun horizontalCompositionKeepsPreviewAndOnlyAccessiblePrimaryToolsOnCleanTimeline() {
-        show(editor(16f / 9f))
+        val vm = editor(16f / 9f)
+        show(vm)
 
         compose.onNodeWithTag("horizontal-project-workspace").assertIsDisplayed()
         compose.onNodeWithTag("horizontal-project-preview-pane").assertIsDisplayed()
@@ -180,11 +181,25 @@ class HorizontalEditorProjectLayoutTest {
         assertTrue("The primary tool row must stay inside the screen: edit=$editTools root=$root",
             editTools.bottom <= root.bottom)
 
-        listOf("Trim", "Split", "Text", "Mega Pack", "Colour", "More").forEach { label ->
+        // Primary dock on a clean timeline: group buttons (Text, Music, Effects,
+        // Edit) and standalone tools. Trim and Split live on the clip bar, not
+        // the primary dock — they only appear once a clip is selected.
+        listOf("Text", "Mega Pack", "Colour", "More").forEach { label ->
             compose.onNodeWithText(label).assertIsDisplayed()
             compose.onNodeWithContentDescription(label).assertIsDisplayed()
         }
+        compose.onNodeWithText("Trim").assertDoesNotExist()
+        compose.onNodeWithText("Split").assertDoesNotExist()
         compose.onNodeWithTag("mobile-editor-clip-options").assertDoesNotExist()
+
+        // Selecting a clip reveals the clip bar with Trim and Split.
+        compose.runOnIdle { vm.selectClip("main-video") }
+        compose.waitForIdle()
+        compose.onNodeWithTag("mobile-editor-clip-options").assertIsDisplayed()
+        listOf("Trim", "Split").forEach { label ->
+            compose.onNodeWithText(label).assertIsDisplayed()
+            compose.onNodeWithContentDescription(label).assertIsDisplayed()
+        }
     }
 
     @Test

@@ -67,6 +67,18 @@ import kotlin.coroutines.coroutineContext
  */
 object MatteClipBaker {
 
+    /** Maps MediaExtractor sample flags to MediaCodec.BufferInfo flags explicitly. */
+    private fun extractorFlagsToCodecFlags(sampleFlags: Int): Int {
+        var flags = 0
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_KEY_FRAME
+        }
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
+        }
+        return flags
+    }
+
     private const val TAG = "MatteClipBaker"
 
     private const val VIDEO_MIME_AVC = MediaFormat.MIMETYPE_VIDEO_AVC
@@ -263,7 +275,7 @@ object MatteClipBaker {
                         audioEos = true
                         return
                     }
-                    audioInfo.set(0, n, pts, ax.sampleFlags)
+                    audioInfo.set(0, n, pts, extractorFlagsToCodecFlags(ax.sampleFlags))
                     mx.writeSampleData(audioTrackIndex, audioBuffer, audioInfo)
                     ax.advance()
                 }

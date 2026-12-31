@@ -101,7 +101,7 @@ class FrameCompositor(
                 blurSmallCanvas = null
                 blurSmallRect = null
                 solidBg = null
-                imageBg = backgroundImage?.let { coverCropToFrame(it) }
+                imageBg = backgroundImage?.takeUnless { it.isRecycled }?.let { coverCropToFrame(it) }
             }
         }
     }
@@ -134,14 +134,18 @@ class FrameCompositor(
      */
     fun composite(frame: Bitmap, mask: FloatArray, maskW: Int, maskH: Int) {
         check(!released) { "FrameCompositor is released" }
+        require(!frame.isRecycled) { "Input frame bitmap is recycled" }
         require(frame.width == width && frame.height == height) {
             "Frame ${frame.width}×${frame.height} != compositor ${width}×${height}"
         }
         require(mask.size == maskW * maskH) {
             "Mask length ${mask.size} != ${maskW}×${maskH}"
         }
-        if (maskBitmap == null || this.maskW != maskW || this.maskH != maskH) {
-            maskBitmap?.recycle()
+        val currentMask = maskBitmap
+        if (currentMask == null || currentMask.isRecycled || this.maskW != maskW || this.maskH != maskH) {
+            if (currentMask != null && !currentMask.isRecycled) {
+                currentMask.recycle()
+            }
             maskBitmap = Bitmap.createBitmap(maskW, maskH, Bitmap.Config.ALPHA_8)
             this.maskW = maskW
             this.maskH = maskH
@@ -167,14 +171,24 @@ class FrameCompositor(
         // Background + foreground.
         when (sanitized.mode) {
             BackgroundReplaceMode.BLUR -> {
-                blurSmallCanvas!!.drawBitmap(frame, null, blurSmallRect!!, filterPaint)
-                resultCanvas.drawBitmap(blurSmall!!, null, fullRect, filterPaint)
+                val blur = blurSmall
+                if (blur != null && !blur.isRecycled) {
+                    blurSmallCanvas!!.drawBitmap(frame, null, blurSmallRect!!, filterPaint)
+                    resultCanvas.drawBitmap(blur, null, fullRect, filterPaint)
+                } else {
+                    resultCanvas.drawColor(Color.BLACK)
+                }
             }
             BackgroundReplaceMode.COLOR -> {
-                resultCanvas.drawBitmap(solidBg!!, 0f, 0f, null)
+                val solid = solidBg
+                if (solid != null && !solid.isRecycled) {
+                    resultCanvas.drawBitmap(solid, 0f, 0f, null)
+                } else {
+                    resultCanvas.drawColor(sanitized.colorArgb.toInt())
+                }
             }
             BackgroundReplaceMode.IMAGE -> {
-                if (imageBg != null) {
+                if (imageBg != null && !imageBg.isRecycled) {
                     resultCanvas.drawBitmap(imageBg, 0f, 0f, null)
                 } else {
                     // Image failed to load after init (defensive):
@@ -190,13 +204,13 @@ class FrameCompositor(
     fun release() {
         if (released) return
         released = true
-        maskBitmap?.recycle()
+        maskBitmap?.takeUnless { it.isRecycled }?.recycle()
         maskBitmap = null
-        scaledMask.recycle()
-        scratch.recycle()
-        result.recycle()
-        blurSmall?.recycle()
-        solidBg?.recycle()
-        imageBg?.recycle()
+        if (!scaledMask.isRecycled) scaledMask.recycle()
+        if (!scratch.isRecycled) scratch.recycle()
+        if (!result.isRecycled) result.recycle()
+        blurSmall?.takeUnless { it.isRecycled }?.recycle()
+        solidBg?.takeUnless { it.isRecycled }?.recycle()
+        imageBg?.takeUnless { it.isRecycled }?.recycle()
     }
 }

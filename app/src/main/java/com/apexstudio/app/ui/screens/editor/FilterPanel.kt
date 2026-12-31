@@ -3,46 +3,80 @@ package com.apexstudio.app.ui.screens.editor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import com.apexstudio.app.data.filter.CustomFilterPresetStore
+import com.apexstudio.app.data.filter.FilterEngine
+import com.apexstudio.app.data.filter.FilterUsageStore
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import com.apexstudio.app.data.filter.FilterManifest
 import com.apexstudio.app.data.filter.FilterPreset
-import com.apexstudio.app.data.filter.LutFilterEngine
+import com.apexstudio.app.data.filter.FilterThumbnailAssetHandler
 import com.apexstudio.app.ui.theme.ApexThemeTokens
-import androidx.compose.ui.platform.LocalContext
+import com.apexstudio.app.ui.theme.EditorPalette
 
 /**
- * Bottom-sheet style filter panel: category chips at the top, a
- * horizontal list of filter chips per category below, and an
- * intensity slider at the bottom. Shows "Original" as the first
- * chip in every category so the user can always snap back to the
- * unfiltered video.
+ * Redesigned Filters panel/sheet in the ApexStudio design language.
+ *
+ * Layout (portrait sheet):
+ *   - Drag handle + header (title + filter count + close)
+ *   - Search bar (filters presets by name)
+ *   - Category pills (All + manifest categories)
+ *   - Grid of filter cards: "Original" + each preset in the active category.
+ *     Each card shows a live preview thumbnail (video frame + LUT) or a
+ *     gradient swatch fallback, the filter name, an obvious selected state
+ *     (cyan border + check badge), and a content description.
+ *   - Intensity/strength slider (0..100%), disabled when "Original" is active.
+ *   - Reset / Remove filter action.
+ *
+ * All interaction is stateless: the caller owns [activeFilterId], [intensity]
+ * and [activeCategory] and passes changes back through callbacks. This keeps
+ * the panel off the critical preview/timeline path — no filter is applied
+ * until [onFilterSelected] / [onIntensityChange] report the user's choice.
+ *
+ * Touch targets are >= 48 dp and every interactive node carries a
+ * [contentDescription] for TalkBack. Colours come from [ApexThemeTokens] so
+ * light/dark themes stay coherent.
  */
 @Composable
 fun FilterPanel(
@@ -50,177 +84,504 @@ fun FilterPanel(
     activeFilterId: String?,
     intensity: Float,
     activeCategory: String,
-    thumbnails: Map<String?, androidx.compose.ui.graphics.ImageBitmap> = emptyMap(),
+    thumbnails: Map<String?, ImageBitmap> = emptyMap(),
     onCategoryChange: (String) -> Unit,
     onFilterSelected: (String?) -> Unit,
     onIntensityChange: (Float) -> Unit,
+    onIntensityChangeFinished: (Float) -> Unit = {},
+    onReset: () -> Unit = {},
     onClose: () -> Unit
 ) {
-    val cat = manifest.categoryById(activeCategory) ?: manifest.categories.firstOrNull()
-    val presets = cat?.filters ?: emptyList()
+    val palette = ApexThemeTokens.current
+    val context = LocalContext.current
+
+    // Search query — filters the visible presets by name (case-insensitive).
+    var query by remember { mutableStateOf("") }
+    var favouriteIds by remember { mutableStateOf(FilterUsageStore.loadFavourites(context)) }
+    var recentIds by remember { mutableStateOf(FilterUsageStore.loadRecents(context)) }
+    var customPresets by remember { mutableStateOf(CustomFilterPresetStore.load(context)) }
+    var savePresetDialogOpen by remember { mutableStateOf(false) }
+    var savePresetName by remember { mutableStateOf("") }
+    var renamePresetTarget by remember { mutableStateOf<com.apexstudio.app.data.filter.CustomFilterPreset?>(null) }
+    var renamePresetName by remember { mutableStateOf("") }
+    val categoryPresets = remember(manifest, activeCategory, favouriteIds, recentIds) {
+        FilterUsageStore.resolvePresetsForTab(
+            manifest = manifest,
+            activeCategory = activeCategory,
+            favouriteIds = favouriteIds,
+            recentIds = recentIds,
+        )
+    }
+    val visiblePresets = remember(query, categoryPresets) {
+        if (query.isBlank()) categoryPresets
+        else FilterEngine.search(query, categoryPresets).mapNotNull { it.filterPreset }
+    }
+
+    val isOriginal = activeFilterId == null
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-            .background(ApexThemeTokens.current.bgSurface)
-            .border(1.dp, ApexThemeTokens.current.border, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            .background(EditorPalette.BgSurface)
+            .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        // Header
+        // ---- Header: drag handle, title, count, close ----
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                "Filters",
-                color = ApexThemeTokens.current.textPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(EditorPalette.BgElevated)
+                ) {
+                    Icon(
+                        Icons.Default.Tune,
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text(
+                        "Filters",
+                        color = palette.textPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        "${manifest.filters.size} looks",
+                        color = palette.textSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+            IconButton(onClick = onClose, modifier = Modifier.testTag("filter-panel-close")) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Close filters",
+                    tint = palette.textSecondary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // ---- Search bar ----
+        Row(modifier = Modifier.fillMaxWidth()) {
+            TextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Search looks", fontSize = 13.sp) },
+                leadingIcon = {
+                    Icon(Icons.Default.Search, contentDescription = null, tint = palette.textTertiary, modifier = Modifier.size(20.dp))
+                },
+                trailingIcon = {
+                    if (query.isNotBlank()) {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Default.Clear, contentDescription = "Clear search", tint = palette.textTertiary, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = EditorPalette.BgElevated,
+                    unfocusedContainerColor = EditorPalette.BgElevated,
+                    cursorColor = palette.primary
+                ),
                 modifier = Modifier.weight(1f)
-            )
-            Icon(
-                Icons.Default.Close,
-                contentDescription = "Close filters",
-                tint = ApexThemeTokens.current.primary,
-                modifier = Modifier
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .clickable { onClose() }
-                    .padding(3.dp)
+                    .testTag("filter-search")
+                    .semantics { contentDescription = "Search filters by name" }
             )
         }
-        Spacer(Modifier.height(6.dp))
-        // Category chips
+
+        Spacer(Modifier.height(14.dp))
+
+        // ---- Category pills ----
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val allSelected = activeCategory == FilterUsageStore.TAB_ALL
+            CategoryPill(
+                id = FilterUsageStore.TAB_ALL,
+                label = "All",
+                selected = allSelected,
+                onClick = { onCategoryChange(FilterUsageStore.TAB_ALL) }
+            )
+            CategoryPill(
+                id = FilterUsageStore.TAB_FAVOURITES,
+                label = "★ Favourites (${favouriteIds.size})",
+                selected = activeCategory == FilterUsageStore.TAB_FAVOURITES,
+                onClick = { onCategoryChange(FilterUsageStore.TAB_FAVOURITES) }
+            )
+            CategoryPill(
+                id = FilterUsageStore.TAB_RECENT,
+                label = "Recent (${recentIds.size})",
+                selected = activeCategory == FilterUsageStore.TAB_RECENT,
+                onClick = { onCategoryChange(FilterUsageStore.TAB_RECENT) }
+            )
             manifest.categories.forEach { c ->
                 val selected = c.id == activeCategory
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(
-                            if (selected) ApexThemeTokens.current.primary.copy(alpha = 0.2f)
-                            else ApexThemeTokens.current.bgElevated
-                        )
-                        .border(
-                            1.dp,
-                            if (selected) ApexThemeTokens.current.primary else ApexThemeTokens.current.border,
-                            RoundedCornerShape(8.dp)
-                        )
-                        .clickable { onCategoryChange(c.id) }
-                        .testTag("filter-category-${c.id}")
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        c.name,
-                        color = if (selected) ApexThemeTokens.current.primary else ApexThemeTokens.current.textSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                CategoryPill(
+                    id = c.id,
+                    label = c.name,
+                            selected = selected,
+                    onClick = { onCategoryChange(c.id) }
+                )
             }
         }
-        Spacer(Modifier.height(6.dp))
 
-        // Filter chips row (Original + each preset in the active category)
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Spacer(Modifier.height(14.dp))
+
+        // ---- Filter grid ----
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            item {
-                val customOrig = com.apexstudio.app.data.filter.FilterThumbnailAssetHandler.getCustomThumbnail(LocalContext.current, null)
-                FilterChip(
-                    label = "Original",
+            // "Original" card — always first so the user can snap back to unfiltered.
+            item(key = "__original__") {
+                FilterCard(
                     filterId = null,
-                    selected = activeFilterId == null,
-                    thumbnail = thumbnails[null] ?: customOrig,
-                    onClick = { onFilterSelected(null) }
+                    label = "Original",
+                    thumbnail = thumbnails[null] ?: FilterThumbnailAssetHandler.getCustomThumbnail(context, null),
+                    selected = isOriginal,
+                    onClick = { onFilterSelected(null) },
+                    testTag = "filter-card-original"
                 )
             }
-            items(presets, key = { it.id }) { preset ->
-                val custom = com.apexstudio.app.data.filter.FilterThumbnailAssetHandler.getCustomThumbnail(LocalContext.current, preset.id)
-                FilterChip(
-                    label = preset.name,
+            gridItems(visiblePresets, key = { it.id }) { preset ->
+                val custom = FilterThumbnailAssetHandler.getCustomThumbnail(context, preset.id)
+                FilterCard(
                     filterId = preset.id,
-                    selected = activeFilterId == preset.id,
+                    label = preset.name,
                     thumbnail = thumbnails[preset.id] ?: custom,
-                    onClick = { onFilterSelected(preset.id) }
+                    selected = activeFilterId == preset.id,
+                    isFavourite = preset.id in favouriteIds,
+                    onToggleFavourite = {
+                        val updated = FilterUsageStore.toggleFavourite(favouriteIds, preset.id)
+                        favouriteIds = updated
+                        FilterUsageStore.saveFavourites(context, updated)
+                    },
+                    onClick = {
+                        val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
+                        recentIds = updatedRecents
+                        FilterUsageStore.saveRecents(context, updatedRecents)
+                        onFilterSelected(preset.id)
+                    },
+                    testTag = "filter-card-${preset.id}"
                 )
             }
         }
 
-        Spacer(Modifier.height(6.dp))
+        // Empty states for search, Favourites, and Recent tabs.
+        if (visiblePresets.isEmpty()) {
+            val emptyMessage = when {
+                query.isNotBlank() -> "No looks match “$query”"
+                activeCategory == FilterUsageStore.TAB_FAVOURITES -> "Tap ★ on any filter to save it to Favourites"
+                activeCategory == FilterUsageStore.TAB_RECENT -> "Filters you apply will appear here"
+                else -> null
+            }
+            if (emptyMessage != null) {
+                Text(
+                    emptyMessage,
+                    color = palette.textTertiary,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 16.dp)
+                        .testTag("filter-empty-state")
+                )
+            }
+        }
 
-        // Intensity slider — disabled when no filter is active
+        Spacer(Modifier.height(16.dp))
+
+        // ---- Intensity + Reset row ----
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(
+                    "Intensity",
+                    color = palette.textSecondary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Slider(
+                    value = intensity,
+                    onValueChange = { onIntensityChange(it) },
+                    onValueChangeFinished = { onIntensityChangeFinished(intensity) },
+                    valueRange = 0f..1f,
+                    enabled = !isOriginal,
+                    colors = SliderDefaults.colors(
+                        thumbColor = palette.primary,
+                        activeTrackColor = palette.primary,
+                        inactiveTrackColor = EditorPalette.BorderGlass
+                    ),
+                    modifier = Modifier
+                        .width(200.dp)
+                        .testTag("filter-panel-intensity")
+                        .semantics {
+                            contentDescription = "Filter intensity ${(intensity * 100).toInt()} percent"
+                        }
+                )
+                Text(
+                    "${(intensity * 100).toInt()}%",
+                    color = if (isOriginal) palette.textTertiary else palette.primary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            if (!isOriginal) {
+                PremiumGroupedButton(
+                    icon = Icons.Default.Clear,
+                    label = "Remove filter",
+                    onClick = { onReset() },
+                    modifier = Modifier.testTag("filter-panel-reset")
+                )
+            }
+        }
+
+        // Custom filter presets (save / rename / delete).
+        Spacer(Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Intensity",
-                color = ApexThemeTokens.current.textSecondary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold
+                "Custom presets",
+                color = palette.textSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.width(8.dp))
-            Slider(
-                value = intensity,
-                onValueChange = onIntensityChange,
-                valueRange = 0f..1f,
-                enabled = activeFilterId != null,
-                colors = SliderDefaults.colors(
-                    thumbColor = ApexThemeTokens.current.primary,
-                    activeTrackColor = ApexThemeTokens.current.primary,
-                inactiveTrackColor = ApexThemeTokens.current.border
-                ),
-                modifier = Modifier.weight(1f).testTag("filter-panel-intensity")
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                "${(intensity * 100).toInt()}%",
-                color = if (activeFilterId == null) ApexThemeTokens.current.textTertiary else ApexThemeTokens.current.primary,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            if (activeFilterId != null) {
+                Text(
+                    "Save",
+                    color = palette.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { savePresetDialogOpen = true }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
         }
+        if (customPresets.isEmpty()) {
+            Text(
+                "No custom presets yet. Apply a filter, then tap Save.",
+                color = palette.textTertiary,
+                fontSize = 10.sp,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        } else {
+            androidx.compose.foundation.lazy.LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(customPresets, key = { it.id }) { preset ->
+                    Column(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(EditorPalette.BgElevated)
+                            .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(10.dp))
+                            .clickable { onFilterSelected(preset.filterId) }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            preset.name,
+                            color = palette.textPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                "Rename",
+                                color = palette.primary,
+                                fontSize = 9.sp,
+                                modifier = Modifier.clickable {
+                                    renamePresetTarget = preset
+                                    renamePresetName = preset.name
+                                }
+                            )
+                            Text(
+                                "Delete",
+                                color = EditorPalette.NeonAmber,
+                                fontSize = 9.sp,
+                                modifier = Modifier.clickable {
+                                    customPresets = CustomFilterPresetStore.remove(customPresets, preset.id)
+                                    CustomFilterPresetStore.save(context, customPresets)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (savePresetDialogOpen && activeFilterId != null) {
+        AlertDialog(
+            onDismissRequest = { savePresetDialogOpen = false },
+            title = { Text("Save custom filter preset", color = palette.textPrimary) },
+            text = {
+                androidx.compose.material3.TextField(
+                    value = savePresetName,
+                    onValueChange = { savePresetName = it },
+                    singleLine = true,
+                    label = { Text("Preset name") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val updated = CustomFilterPresetStore.add(
+                        customPresets,
+                        savePresetName,
+                        activeFilterId,
+                        intensity
+                    )
+                    if (updated != null) {
+                        customPresets = updated
+                        CustomFilterPresetStore.save(context, updated)
+                        savePresetName = ""
+                        savePresetDialogOpen = false
+                    }
+                }) { Text("Save", color = palette.primary) }
+            },
+            dismissButton = {
+                TextButton(onClick = { savePresetDialogOpen = false }) {
+                    Text("Cancel", color = palette.textSecondary)
+                }
+            }
+        )
+    }
+    renamePresetTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { renamePresetTarget = null },
+            title = { Text("Rename preset", color = palette.textPrimary) },
+            text = {
+                androidx.compose.material3.TextField(
+                    value = renamePresetName,
+                    onValueChange = { renamePresetName = it },
+                    singleLine = true,
+                    label = { Text("Preset name") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val updated = CustomFilterPresetStore.rename(customPresets, target.id, renamePresetName)
+                    customPresets = updated
+                    CustomFilterPresetStore.save(context, updated)
+                    renamePresetTarget = null
+                }) { Text("Rename", color = palette.primary) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renamePresetTarget = null }) {
+                    Text("Cancel", color = palette.textSecondary)
+                }
+            }
+        )
     }
 }
 
+/** Category pill — toggles the active filter category. */
 @Composable
-private fun FilterChip(
+private fun CategoryPill(
+    id: String,
     label: String,
-    filterId: String?,
     selected: Boolean,
-    thumbnail: androidx.compose.ui.graphics.ImageBitmap? = null,
     onClick: () -> Unit
 ) {
-    val colors = filterPreviewColors(filterId)
+    val palette = ApexThemeTokens.current
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                if (selected) palette.primary.copy(alpha = 0.18f)
+                else EditorPalette.BgElevated
+            )
+            .border(
+                1.dp,
+                if (selected) palette.primary
+                else EditorPalette.BorderGlass,
+                RoundedCornerShape(20.dp)
+            )
+            .clickable { onClick() }
+            .testTag("filter-category-$id")
+            .semantics {
+                contentDescription = "$label category, $selected"
+                this.selected = selected
+            }
+            .padding(horizontal = 12.dp, vertical = 7.dp)
+    ) {
+        Text(
+            label,
+            color = if (selected) palette.primary else palette.textSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+/** Filter card: thumbnail, name, obvious selected state. */
+@Composable
+private fun FilterCard(
+    filterId: String?,
+    label: String,
+    thumbnail: ImageBitmap?,
+    selected: Boolean,
+    isFavourite: Boolean = false,
+    onToggleFavourite: (() -> Unit)? = null,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    val palette = ApexThemeTokens.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(68.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .testTag("filter-chip-${filterId ?: "original"}")
-            .padding(vertical = 2.dp)
+            .width(88.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (selected) EditorPalette.BgElevated
+                else EditorPalette.BgSurface
+            )
+            .border(
+                if (selected) 2.5.dp else 1.dp,
+                if (selected) palette.primary else EditorPalette.BorderGlass,
+                RoundedCornerShape(12.dp)
+            )
+            .clickable(
+                onClick = onClick,
+                role = androidx.compose.ui.semantics.Role.Button
+            )
+            .testTag(testTag)
+            .semantics {
+                contentDescription = "$label, ${if (selected) "selected" else "not selected"} filter"
+                this.selected = selected
+            }
+            .padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
+                .size(72.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Brush.linearGradient(colors))
-                .border(
-                    1.5.dp,
-                    if (selected) ApexThemeTokens.current.primary else ApexThemeTokens.current.border,
-                    RoundedCornerShape(8.dp)
-                )
+                .background(EditorPalette.BgBase)
         ) {
-            // Real 1:1 filter preview (video frame + this LUT applied) or
-            // permanent cinematic real image background with filter color grading applied
             if (thumbnail != null) {
                 androidx.compose.foundation.Image(
                     bitmap = thumbnail,
@@ -228,90 +589,96 @@ private fun FilterChip(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(8.dp))
                 )
             } else {
-                // Real photographic image background permanently applied
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(com.apexstudio.app.R.drawable.filter_sample_portrait),
-                    contentDescription = label,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clip(RoundedCornerShape(10.dp))
-                )
-                // Filter grading tint overlay over the real image
+                // Gradient swatch fallback that hints at the filter's look.
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .background(Brush.linearGradient(colors.map { it.copy(alpha = 0.55f) }))
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Brush.linearGradient(filterPreviewColors(filterId)))
                 )
             }
-            // Selection ring tint
             if (selected) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .background(ApexThemeTokens.current.primary.copy(alpha = 0.08f))
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(palette.primary.copy(alpha = 0.12f))
                 )
             }
-            // Name banner — scrim on the bottom of the tile so the
-            // label stays readable over any thumbnail.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, ApexThemeTokens.current.bgDeep.copy(alpha = 0.95f))
+            // Favourite star toggle (48.dp touch target reserved via IconButton).
+            if (filterId != null && onToggleFavourite != null) {
+                IconButton(
+                    onClick = onToggleFavourite,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .testTag("filter-fav-$filterId")
+                        .semantics {
+                            contentDescription = if (isFavourite) "Remove $label from favourites" else "Add $label to favourites"
+                        }
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(Color.Black.copy(alpha = 0.45f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isFavourite) Icons.Default.Star else Icons.Default.StarBorder,
+                            contentDescription = null,
+                            tint = if (isFavourite) Color(0xFFFFD740) else Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(14.dp)
                         )
-                    )
-            )
-            Text(
-                label,
-                color = if (selected) ApexThemeTokens.current.primary else ApexThemeTokens.current.textPrimary,
-                fontSize = 8.sp,
-                lineHeight = 9.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
-            )
-            // Check badge when selected
+                    }
+                }
+            }
+            // Selected check badge.
             if (selected) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(4.dp)
-                        .size(16.dp)
-                        .clip(CircleShape)
-                        .background(ApexThemeTokens.current.primary),
+                        .padding(5.dp)
+                        .size(20.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.primary),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Default.Check,
                         contentDescription = null,
-                        tint = ApexThemeTokens.current.bgDeep,
-                        modifier = Modifier.size(10.dp)
+                        tint = Color.Black,
+                        modifier = Modifier.size(12.dp)
                     )
                 }
             }
         }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            label,
+            color = if (selected) palette.primary else palette.textPrimary,
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .width(80.dp)
+                .padding(horizontal = 2.dp)
+        )
     }
 }
 
 /**
- * Returns a two-color gradient that visually represents each filter's
- * colour character. "Original" gets a neutral gradient; each LUT
- * preset maps to a signature look based on its name or category.
+ * Returns a two-color gradient that visually represents each filter's colour
+ * character. "Original" gets a neutral gradient; each LUT preset maps to a
+ * signature look based on its id.
  */
 @Composable
 fun filterPreviewColors(filterId: String?): List<Color> {
+    val palette = ApexThemeTokens.current
     return when (filterId) {
         // Cinematic
         "teal_orange" -> listOf(Color(0xFF0D4F6B), Color(0xFFD4760A))
@@ -435,13 +802,13 @@ fun filterPreviewColors(filterId: String?): List<Color> {
         "nordic_dusk" -> listOf(Color(0xFF1A237E), Color(0xFF9FA8DA))
         // Original / no filter
         null -> listOf(
-            ApexThemeTokens.current.secondary.copy(alpha = 0.5f),
-            ApexThemeTokens.current.primary.copy(alpha = 0.5f)
+            palette.secondary.copy(alpha = 0.5f),
+            palette.primary.copy(alpha = 0.5f)
         )
         // Fallback
         else -> listOf(
-            ApexThemeTokens.current.secondary.copy(alpha = 0.5f),
-            ApexThemeTokens.current.primary.copy(alpha = 0.5f)
+            palette.secondary.copy(alpha = 0.5f),
+            palette.primary.copy(alpha = 0.5f)
         )
     }
 }

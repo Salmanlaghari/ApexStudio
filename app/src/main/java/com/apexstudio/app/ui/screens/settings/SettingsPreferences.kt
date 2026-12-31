@@ -75,6 +75,13 @@ object SettingsPreferences {
     private val premiumChromeKey = booleanPreferencesKey("editor_premium_chrome")
     private val lowEndPerformanceModeKey = booleanPreferencesKey("editor_low_end_performance_mode")
     private val magicStudioDesignKey = stringPreferencesKey("magic_studio_design")
+    /** Premium editor options: per-feature ON/OFF toggles that gate the editor tool entries. */
+    private val premiumWatermarkKey = booleanPreferencesKey("premium_editor_watermark")
+    private val premiumAiUpscaleKey = booleanPreferencesKey("premium_editor_ai_upscale")
+    private val premiumBeatSyncKey = booleanPreferencesKey("premium_editor_beat_sync")
+    private val premiumObjectTrackingKey = booleanPreferencesKey("premium_editor_object_tracking")
+    private val premiumEffectsKey = booleanPreferencesKey("premium_editor_effects")
+    private val premiumAnimationsKey = booleanPreferencesKey("premium_editor_animations")
 
     fun localCreatorProfile(context: Context): Flow<LocalCreatorProfile> =
         context.applicationContext.apexSettingsStore.data.catch { error ->
@@ -345,6 +352,77 @@ object SettingsPreferences {
     suspend fun setLowEndPerformanceMode(context: Context, enabled: Boolean) {
         context.applicationContext.apexSettingsStore.edit { preferences ->
             preferences[lowEndPerformanceModeKey] = enabled
+        }
+    }
+  /** Premium Editor Options: watermark tool. Default ON for new installs. */
+    fun premiumEditorWatermark(context: Context): Flow<Boolean> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { preferences -> preferences[premiumWatermarkKey] ?: true }
+
+    suspend fun setPremiumEditorWatermark(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[premiumWatermarkKey] = enabled
+        }
+    }
+
+    /** Premium Editor Options: AI upscale. Default ON. */
+    fun premiumEditorAiUpscale(context: Context): Flow<Boolean> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { preferences -> preferences[premiumAiUpscaleKey] ?: true }
+
+    suspend fun setPremiumEditorAiUpscale(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[premiumAiUpscaleKey] = enabled
+        }
+    }
+
+    /** Premium Editor Options: beat sync. Default ON. */
+    fun premiumEditorBeatSync(context: Context): Flow<Boolean> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { preferences -> preferences[premiumBeatSyncKey] ?: true }
+
+    suspend fun setPremiumEditorBeatSync(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[premiumBeatSyncKey] = enabled
+        }
+    }
+
+    /** Premium Editor Options: object tracking. Default ON. */
+    fun premiumEditorObjectTracking(context: Context): Flow<Boolean> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { preferences -> preferences[premiumObjectTrackingKey] ?: true }
+
+    suspend fun setPremiumEditorObjectTracking(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[premiumObjectTrackingKey] = enabled
+        }
+    }
+
+    /** Premium Editor Options: premium effects/filters. Default ON. */
+    fun premiumEditorEffects(context: Context): Flow<Boolean> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { preferences -> preferences[premiumEffectsKey] ?: true }
+
+    suspend fun setPremiumEditorEffects(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[premiumEffectsKey] = enabled
+        }
+    }
+
+    /** Premium Editor Options: premium animations. Default ON. */
+    fun premiumEditorAnimations(context: Context): Flow<Boolean> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { preferences -> preferences[premiumAnimationsKey] ?: true }
+
+    suspend fun setPremiumEditorAnimations(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[premiumAnimationsKey] = enabled
         }
     }
 

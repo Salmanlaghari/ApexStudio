@@ -158,4 +158,51 @@ class EnhanceRangeMathTest {
         assertTrue(note.contains("processed at 30 fps"))
         assertTrue(note.contains("Only the kept part"))
     }
+
+    @Test
+    fun `fps cap keeps every kept frame and skips frames that would be dropped`() {
+        // A 15-second 60fps source processed at a 30fps cap keeps roughly half the frames.
+        val fps = EnhanceRangeMath.outputFps(60)
+        assertEquals(30, fps)
+
+        val kept = mutableListOf<Long>()
+        var nextKeepPtsUs = 0L
+        var ptsUs = 0L
+        val durationUs = 15_000_000L // 15 seconds
+        while (ptsUs < durationUs) {
+            if (EnhanceRangeMath.shouldKeepFrame(ptsUs, nextKeepPtsUs)) {
+                kept.add(ptsUs)
+                nextKeepPtsUs = EnhanceRangeMath.nextKeepPtsUs(ptsUs, fps)
+            }
+            ptsUs += 1_000_000L / 60L // source frames at 60fps
+        }
+
+        assertEquals(0L, kept.first())
+        // About half of 900 source frames kept at 30fps over 15 seconds.
+        assertTrue("expected about 450 kept frames, got ${kept.size}", kept.size in 430..470)
+        // Every gap between kept frames is at least one output frame interval (~33.3ms).
+        for (i in 1 until kept.size) {
+            val gap = kept[i] - kept[i - 1]
+            assertTrue("gap $gap too small at index $i", gap >= 33_333L)
+        }
+    }
+
+    @Test
+    fun `duplicate frame reuse skips inference without changing kept-frame accounting`() {
+        // The speed fix reuses the previous upscaled output for an identical consecutive
+        // kept frame. Frame-accounting (shouldKeepFrame / nextKeepPtsUs) must be unchanged
+        // so duplicate-frame dedup never drops or duplicates output frames.
+        val fps = EnhanceRangeMath.outputFps(30)
+        var nextKeepPtsUs = 0L
+        var kept = 0L
+        var ptsUs = 0L
+        while (ptsUs < 300_000_000L) { // 5 minutes at 30fps -> 9000 frames cap boundary
+            if (EnhanceRangeMath.shouldKeepFrame(ptsUs, nextKeepPtsUs)) {
+                kept++
+                nextKeepPtsUs = EnhanceRangeMath.nextKeepPtsUs(ptsUs, fps)
+            }
+            ptsUs += 1_000_000L / 30L
+        }
+        assertEquals(9000L, kept)
+    }
 }

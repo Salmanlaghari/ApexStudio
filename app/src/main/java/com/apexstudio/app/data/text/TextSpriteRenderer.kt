@@ -313,7 +313,9 @@ object TextSpriteRenderer {
                 overlay, (timeMs - overlay.startMs).coerceAtLeast(0L)
             )
         } else null
-        val effFontFamily = evaluatedStyle?.fontFamily ?: overlay.fontFamily
+        val effFontFamily = if (evaluatedStyle?.fontFamily != null) evaluatedStyle.fontFamily
+            else if (CaptionRtl.isRtl(overlay) && (overlay.fontFamily == "sans" || overlay.fontFamily.isBlank())) "urdu_nastaliq"
+            else overlay.fontFamily
         val effIsBold = evaluatedStyle?.isBold ?: overlay.isBold
         val effIsItalic = evaluatedStyle?.isItalic ?: overlay.isItalic
         val effColorArgb = evaluatedStyle?.colorArgb ?: overlay.colorArgb
@@ -355,20 +357,31 @@ object TextSpriteRenderer {
             paint.maskFilter = BlurMaskFilter(state.blurFrac * height, BlurMaskFilter.Blur.NORMAL)
         }
 
-        // Auto-fit long captions: start at the requested size and
-        // shrink until the string fits the safe width.
-        // Multi-line titles: draw each line (Canvas.drawText does
-        // not break on \n, so multi-line text used to bake as one
-        // broken line while the preview showed two).
-        val lines = text.split("\n")
-        // Same growing auto-fit cap as the preview: pinching the
-        // text bigger grows it past the frame edges (clipped by
-        // the frame) instead of shrinking back to 90% width.
-        val maxW = width * TextBoxTransformMath.maxTextWidthFraction(overlay.sizeScale)
-        val widestLine = lines.maxOfOrNull { paint.measureText(it) } ?: 0f
-        if (widestLine > maxW) {
-            paint.textSize *= maxW / widestLine
-        }
+        // Auto-fit (shared rules with the Compose preview, TextAutoFit):
+        // words wrap ONLY at spaces / explicit newlines, a single word
+        // wider than the frame shrinks the font instead of breaking, and
+        // the whole block shrinks to stay inside the frame width and
+        // height. The fitted font follows the text and the pinch size.
+        val maxW = width * TextAutoFit.MAX_WIDTH_FRACTION
+        val maxH = height * TextAutoFit.MAX_HEIGHT_FRACTION
+        val baseTextSize = paint.textSize
+        val baseMetrics = paint.fontMetrics
+        val lineHeightScale = overlay.lineHeightScale.coerceIn(0.7f, 2f)
+        val baseLineHeightFactor = if (baseTextSize > 0f) {
+            ((baseMetrics.descent - baseMetrics.ascent) / baseTextSize) *
+                1.12f * lineHeightScale
+        } else 1.12f * lineHeightScale
+        val fit = TextAutoFit.fit(
+            text = text,
+            baseFontPx = baseTextSize,
+            maxWidthPx = maxW,
+            maxHeightPx = maxH,
+            lineHeightFactor = baseLineHeightFactor,
+            spaceWidth = paint.measureText(" ").coerceAtLeast(baseTextSize * 0.2f),
+            measure = { word -> paint.measureText(word) }
+        )
+        paint.textSize = fit.fontPx
+        val lines = fit.lines
 
         // Vertical centering: align the text block's middle (between
         // ascent and descent) to the requested centre point.
@@ -505,53 +518,113 @@ object TextSpriteRenderer {
                 Paint.Align.RIGHT -> centerX - paint.measureText(text)
                 else -> centerX - paint.measureText(text) / 2f
             }
-            val prefixWidth = karaokeRange?.let {
-                paint.getRunAdvance(text, 0, text.length, 0, text.length, false, it.startUtf16)
-            }
-            val endAdvance = karaokeRange?.let {
-                paint.getRunAdvance(text, 0, text.length, 0, text.length, false, it.endUtf16Exclusive)
+            var charCursor = 0
+            val lineRanges = lines.map { line ->
+                val idx = text.indexOf(line, charCursor)
+                val start = if (idx >= 0) idx else charCursor
+                val end = start + line.length
+                charCursor = end
+                start until end
             }
             if (lines.size > 1) {
                 lines.forEachIndexed { i, line ->
                     val y = textTop + lineHeightPx * i
                     strokePaint?.let { drawBidiText(canvas, line, centerX, y, rtl, it) }
                     drawBidiText(canvas, line, centerX, y, rtl, paint)
+                    if (karaokeRange != null && i < lineRanges.size) {
+                        val lineRange = lineRanges[i]
+                        if (karaokeRange.startUtf16 < lineRange.last + 1 && karaokeRange.endUtf16Exclusive > lineRange.first) {
+                            val localStart = (karaokeRange.startUtf16 - lineRange.first).coerceIn(0, line.length)
+                            val localEnd = (karaokeRange.endUtf16Exclusive - lineRange.first).coerceIn(0, line.length)
+                            if (localEnd > localStart) {
+                                val lineWidth = paint.measureText(line)
+                                val lineLeft = when (paint.textAlign) {
+                                    Paint.Align.LEFT -> centerX
+                                    Paint.Align.RIGHT -> centerX - lineWidth
+                                    else -> centerX - lineWidth / 2f
+                                }
+                                val lineRight = lineLeft + lineWidth
+                                val (wLeft, wRight) = if (!rtl) {
+                                    val adv1 = paint.getRunAdvance(line, 0, line.length, 0, line.length, false, localStart)
+                                    val adv2 = paint.getRunAdvance(line, 0, line.length, 0, line.length, false, localEnd)
+                                    (lineLeft + minOf(adv1, adv2)) to (lineLeft + maxOf(adv1, adv2))
+                                } else {
+                                    val adv1 = paint.getRunAdvance(line, 0, line.length, 0, line.length, true, localStart)
+                                    val adv2 = paint.getRunAdvance(line, 0, line.length, 0, line.length, true, localEnd)
+                                    val x1 = lineRight - adv1
+                                    val x2 = lineRight - adv2
+                                    minOf(x1, x2) to maxOf(x1, x2)
+                                }
+                                val highlightPaint = Paint(paint).apply {
+                                    shader = null
+                                    color = withAlpha(overlay.highlightColorArgb, visualAlpha)
+                                }
+                                val wordCenterX = (wLeft + wRight) / 2f
+                                val wordCenterY = y + (metrics.ascent + metrics.descent) / 2f
+                                canvas.save()
+                                canvas.clipRect(wLeft - 1f, y + metrics.ascent - 2f, wRight + 1f, y + metrics.descent + 2f)
+                                if (captionStyle?.wordAnimation == com.apexstudio.app.data.captions.CaptionWordAnimation.WORD_POP) {
+                                    canvas.scale(captionFrame.scale, captionFrame.scale, wordCenterX, wordCenterY)
+                                } else if (captionStyle?.wordAnimation == com.apexstudio.app.data.captions.CaptionWordAnimation.BOUNCE) {
+                                    canvas.translate(0f, captionFrame.verticalOffsetFraction * height)
+                                }
+                                strokePaint?.let { sp ->
+                                    val hsp = Paint(sp).apply {
+                                        clearShadowLayer()
+                                        maskFilter = null
+                                        color = withAlpha(overlay.strokeColorArgb ?: 0L, visualAlpha)
+                                    }
+                                    drawBidiText(canvas, line, centerX, y, rtl, hsp)
+                                }
+                                drawBidiText(canvas, line, centerX, y, rtl, highlightPaint)
+                                canvas.restore()
+                            }
+                        }
+                    }
                 }
             } else if (karaokeRange != null && wordLocalMotion) {
-                // Keep the full source as shaping context for every piece. The cloned
-                // paints preserve the line's shader and shadow while its word moves.
-                fun drawRun(start: Int, end: Int, x: Float, runPaint: Paint) {
-                    if (end > start) canvas.drawTextRun(
-                        text, start, end, 0, text.length, x, textTop, rtl, runPaint
-                    )
+                val lineWidth = paint.measureText(text)
+                val lineLeft = when (paint.textAlign) {
+                    Paint.Align.LEFT -> centerX
+                    Paint.Align.RIGHT -> centerX - lineWidth
+                    else -> centerX - lineWidth / 2f
                 }
-                val baseRunPaint = Paint(paint).apply { textAlign = Paint.Align.LEFT }
-                val baseStrokePaint = strokePaint?.let { Paint(it).apply { textAlign = Paint.Align.LEFT } }
-                if (karaokeRange.startUtf16 > 0) {
-                    baseStrokePaint?.let { drawRun(0, karaokeRange.startUtf16, fullTextLeft, it) }
-                    drawRun(0, karaokeRange.startUtf16, fullTextLeft, baseRunPaint)
+                val lineRight = lineLeft + lineWidth
+                val (wLeft, wRight) = if (!rtl) {
+                    val adv1 = paint.getRunAdvance(text, 0, text.length, 0, text.length, false, karaokeRange.startUtf16)
+                    val adv2 = paint.getRunAdvance(text, 0, text.length, 0, text.length, false, karaokeRange.endUtf16Exclusive)
+                    (lineLeft + minOf(adv1, adv2)) to (lineLeft + maxOf(adv1, adv2))
+                } else {
+                    val adv1 = paint.getRunAdvance(text, 0, text.length, 0, text.length, true, karaokeRange.startUtf16)
+                    val adv2 = paint.getRunAdvance(text, 0, text.length, 0, text.length, true, karaokeRange.endUtf16Exclusive)
+                    val x1 = lineRight - adv1
+                    val x2 = lineRight - adv2
+                    minOf(x1, x2) to maxOf(x1, x2)
                 }
-                if (karaokeRange.endUtf16Exclusive < text.length) {
-                    val afterX = fullTextLeft + requireNotNull(endAdvance)
-                    baseStrokePaint?.let { drawRun(karaokeRange.endUtf16Exclusive, text.length, afterX, it) }
-                    drawRun(karaokeRange.endUtf16Exclusive, text.length, afterX, baseRunPaint)
-                }
+                strokePaint?.let { drawBidiText(canvas, text, centerX, textTop, rtl, it) }
+                drawBidiText(canvas, text, centerX, textTop, rtl, paint)
                 val highlightPaint = Paint(paint).apply {
                     shader = null
                     color = withAlpha(overlay.highlightColorArgb, visualAlpha)
-                    textAlign = Paint.Align.LEFT
                 }
-                val wordCenterX = fullTextLeft + (requireNotNull(prefixWidth) + requireNotNull(endAdvance)) / 2f
-                val highlightStrokePaint = strokePaint?.let { Paint(it).apply { textAlign = Paint.Align.LEFT } }
+                val wordCenterX = (wLeft + wRight) / 2f
+                val wordCenterY = textTop + (metrics.ascent + metrics.descent) / 2f
                 canvas.save()
+                canvas.clipRect(wLeft - 1f, textTop + metrics.ascent - 2f, wRight + 1f, textTop + metrics.descent + 2f)
                 if (captionStyle?.wordAnimation == com.apexstudio.app.data.captions.CaptionWordAnimation.WORD_POP) {
-                    canvas.scale(captionFrame.scale, captionFrame.scale, wordCenterX, centerY)
-                } else {
+                    canvas.scale(captionFrame.scale, captionFrame.scale, wordCenterX, wordCenterY)
+                } else if (captionStyle?.wordAnimation == com.apexstudio.app.data.captions.CaptionWordAnimation.BOUNCE) {
                     canvas.translate(0f, captionFrame.verticalOffsetFraction * height)
                 }
-                val wordX = fullTextLeft + requireNotNull(prefixWidth)
-                highlightStrokePaint?.let { drawRun(karaokeRange.startUtf16, karaokeRange.endUtf16Exclusive, wordX, it) }
-                drawRun(karaokeRange.startUtf16, karaokeRange.endUtf16Exclusive, wordX, highlightPaint)
+                strokePaint?.let { sp ->
+                    val hsp = Paint(sp).apply {
+                        clearShadowLayer()
+                        maskFilter = null
+                        color = withAlpha(overlay.strokeColorArgb ?: 0L, visualAlpha)
+                    }
+                    drawBidiText(canvas, text, centerX, textTop, rtl, hsp)
+                }
+                drawBidiText(canvas, text, centerX, textTop, rtl, highlightPaint)
                 canvas.restore()
             } else if (state.staggerProgress != null && state.staggerProgress < 1f &&
                 karaokeRange == null && !((overlay.waveEnabled || overlay.curveAmount != 0f) && waveAppliesTo(text))) {
@@ -624,13 +697,40 @@ object TextSpriteRenderer {
                     drawBidiText(canvas, text, centerX, textTop, rtl, paint)
                 }
                 if (karaokeRange != null) {
+                    val lineWidth = paint.measureText(text)
+                    val lineLeft = when (paint.textAlign) {
+                        Paint.Align.LEFT -> centerX
+                        Paint.Align.RIGHT -> centerX - lineWidth
+                        else -> centerX - lineWidth / 2f
+                    }
+                    val lineRight = lineLeft + lineWidth
+                    val (wLeft, wRight) = if (!rtl) {
+                        val adv1 = paint.getRunAdvance(text, 0, text.length, 0, text.length, false, karaokeRange.startUtf16)
+                        val adv2 = paint.getRunAdvance(text, 0, text.length, 0, text.length, false, karaokeRange.endUtf16Exclusive)
+                        (lineLeft + minOf(adv1, adv2)) to (lineLeft + maxOf(adv1, adv2))
+                    } else {
+                        val adv1 = paint.getRunAdvance(text, 0, text.length, 0, text.length, true, karaokeRange.startUtf16)
+                        val adv2 = paint.getRunAdvance(text, 0, text.length, 0, text.length, true, karaokeRange.endUtf16Exclusive)
+                        val x1 = lineRight - adv1
+                        val x2 = lineRight - adv2
+                        minOf(x1, x2) to maxOf(x1, x2)
+                    }
                     val highlightPaint = Paint(paint).apply {
                         shader = null
                         color = withAlpha(overlay.highlightColorArgb, visualAlpha)
-                        textAlign = Paint.Align.LEFT
                     }
-                    canvas.drawTextRun(text, karaokeRange.startUtf16, karaokeRange.endUtf16Exclusive,
-                        0, text.length, fullTextLeft + requireNotNull(prefixWidth), textTop, rtl, highlightPaint)
+                    canvas.save()
+                    canvas.clipRect(wLeft - 1f, textTop + metrics.ascent - 2f, wRight + 1f, textTop + metrics.descent + 2f)
+                    strokePaint?.let { sp ->
+                        val hsp = Paint(sp).apply {
+                            clearShadowLayer()
+                            maskFilter = null
+                            color = withAlpha(overlay.strokeColorArgb ?: 0L, visualAlpha)
+                        }
+                        drawBidiText(canvas, text, centerX, textTop, rtl, hsp)
+                    }
+                    drawBidiText(canvas, text, centerX, textTop, rtl, highlightPaint)
+                    canvas.restore()
                 }
             }
 

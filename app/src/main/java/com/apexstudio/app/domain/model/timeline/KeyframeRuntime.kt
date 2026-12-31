@@ -35,7 +35,7 @@ import kotlin.math.abs
  * makes migration idempotent.
  */
 
-/** The 7 CapCut-style curve presets, mapped onto the real [KeyframeCurve]. */
+/** The 8 CapCut-style curve presets, mapped onto the real [KeyframeCurve]. */
 enum class KeyframeCurvePreset(val label: String, val curve: KeyframeCurve) {
     LINEAR("Linear", KeyframeCurve.LINEAR),
     EASE_IN("Ease In", KeyframeCurve.EASE_IN),
@@ -43,7 +43,47 @@ enum class KeyframeCurvePreset(val label: String, val curve: KeyframeCurve) {
     EASE_IN_OUT("Ease In Out", KeyframeCurve.EASE_IN_OUT),
     SMOOTH_BEZIER("Smooth (Bezier)", KeyframeCurve.BEZIER),
     SPRING("Spring", KeyframeCurve.SPRING),
+    BOUNCE("Bounce", KeyframeCurve.BOUNCE),
     HOLD("Hold", KeyframeCurve.HOLD)
+}
+
+/**
+ * Plain-language manual easing/speed presets shared by preview, export, and UI.
+ * Every preset maps directly to a real [KeyframeCurve] (and Bezier handles where
+ * applicable) evaluated by [com.apexstudio.app.domain.model.KeyframeCurveMath].
+ */
+enum class KeyframeSpeedPreset(
+    val label: String,
+    val curve: KeyframeCurve,
+    val cp1X: Float? = null,
+    val cp1Y: Float? = null,
+    val cp2X: Float? = null,
+    val cp2Y: Float? = null
+) {
+    SLOW("Slow", KeyframeCurve.BEZIER, 0.80f, 0.0f, 0.90f, 0.40f),
+    NORMAL("Normal", KeyframeCurve.LINEAR),
+    FAST("Fast", KeyframeCurve.BEZIER, 0.10f, 0.90f, 0.20f, 1.0f),
+    SMOOTH("Smooth", KeyframeCurve.BEZIER, 0.42f, 0.0f, 0.58f, 1.0f),
+    BOUNCE("Bounce", KeyframeCurve.BOUNCE);
+
+    /** Apply this preset to [keyframe] so preview and export use the exact same curve. */
+    fun applyTo(keyframe: Keyframe): Keyframe = keyframe.copy(
+        curve = curve,
+        bezierCp1X = cp1X,
+        bezierCp1Y = cp1Y,
+        bezierCp2X = cp2X,
+        bezierCp2Y = cp2Y
+    )
+
+    /** True when [keyframe] currently uses this preset's exact curve and handles. */
+    fun matches(keyframe: Keyframe): Boolean {
+        if (keyframe.curve != curve) return false
+        if (curve != KeyframeCurve.BEZIER) return true
+        return abs((keyframe.bezierCp1X ?: Float.NaN) - (cp1X ?: Float.NaN)) < 0.001f &&
+            abs((keyframe.bezierCp1Y ?: Float.NaN) - (cp1Y ?: Float.NaN)) < 0.001f &&
+            abs((keyframe.bezierCp2X ?: Float.NaN) - (cp2X ?: Float.NaN)) < 0.001f &&
+            abs((keyframe.bezierCp2Y ?: Float.NaN) - (cp2Y ?: Float.NaN)) < 0.001f
+    }
 }
 
 object KeyframeRuntime {

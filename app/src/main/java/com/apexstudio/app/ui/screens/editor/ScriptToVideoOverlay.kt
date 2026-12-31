@@ -67,6 +67,7 @@ import com.apexstudio.app.data.script.ScriptResolution
 import com.apexstudio.app.data.script.ScriptScene
 import com.apexstudio.app.data.script.ScriptSubtitleStyle
 import com.apexstudio.app.data.script.ScriptToVideoEngine
+import com.apexstudio.app.data.script.ApexAiScriptProvider
 import com.apexstudio.app.data.stock.StockItem
 import com.apexstudio.app.data.stock.StockMediaApi
 import com.apexstudio.app.data.tts.TtsAvailability
@@ -440,6 +441,56 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                         text = "Free stock clips come from Wikimedia Commons (CC / Public Domain). Creator & license appear on every scene.",
                         style = MaterialTheme.typography.labelSmall,
                         color = ApexPalette.TextSecondary
+                    )
+                }
+            }
+
+            // Apex AI Script Topic Generator (with clear not-configured fallback notice)
+            var topicInput by remember { mutableStateOf("") }
+            var topicGenerating by remember { mutableStateOf(false) }
+            var topicNotice by remember { mutableStateOf<String?>(null) }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                OutlinedTextField(
+                    value = topicInput,
+                    onValueChange = { topicInput = it },
+                    label = { Text("Generate Script from Topic (Apex AI)") },
+                    placeholder = { Text("e.g. Majestic waterfalls of the world") },
+                    singleLine = true,
+                    enabled = !busy && !topicGenerating,
+                    modifier = Modifier.fillMaxWidth().testTag("s2v_topic_input")
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            if (topicInput.isBlank()) return@Button
+                            topicGenerating = true
+                            topicNotice = null
+                            scope.launch {
+                                try {
+                                    val res = ApexAiScriptProvider.generateScriptForTopic(topicInput)
+                                    if (res.success) {
+                                        scriptText = res.scriptText
+                                    } else {
+                                        topicNotice = res.errorMessage
+                                    }
+                                } finally {
+                                    topicGenerating = false
+                                }
+                            }
+                        },
+                        enabled = !busy && !topicGenerating && topicInput.isNotBlank(),
+                        modifier = Modifier.weight(1f).testTag("s2v_generate_topic_button"),
+                        colors = ButtonDefaults.buttonColors(containerColor = ApexPalette.Accent)
+                    ) {
+                        Text(if (topicGenerating) "Generating…" else "Generate Script", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                if (topicNotice != null) {
+                    Text(
+                        text = topicNotice ?: "",
+                        color = ApexPalette.Accent,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.testTag("s2v_topic_notice")
                     )
                 }
             }

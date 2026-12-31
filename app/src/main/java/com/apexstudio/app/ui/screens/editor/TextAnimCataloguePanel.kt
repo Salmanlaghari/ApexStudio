@@ -235,6 +235,7 @@ fun TextAnimCataloguePanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(2.dp)
+            ) {
                 items(filtered, key = { it.id }) { preset ->
                     PresetCard(
                         preset = preset,
@@ -497,6 +498,7 @@ fun TextAnimCataloguePanel(
             }
         }
     }
+}
 
 @Composable
 private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) {

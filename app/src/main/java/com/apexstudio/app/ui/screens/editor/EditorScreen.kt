@@ -3666,6 +3666,11 @@ private fun EditorScreenContent(
     )
     if (activeEditorPanel == EditorPanelKey.MARKER_DIALOG) MarkerDialogOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.KEYFRAME) KeyframePanelOverlay(state = state, vm = vm)
+    if (state.opacityPanelOpen) OpacityPanelOverlay(
+        state = state,
+        vm = vm,
+        onClose = { vm.closeOpacityPanel() }
+    )
 
     // ---- Phase 3 overlays ----
     // Compound clips: nest render progress (with cancel) + result message.

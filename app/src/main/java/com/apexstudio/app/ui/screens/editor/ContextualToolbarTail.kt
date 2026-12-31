@@ -849,6 +849,7 @@ fun EditorBottomToolbarSection(
                 }
             }
         },
+        onOpacity = { vm.openOpacityPanel() },
         onVoiceIsolate = {
             if (state.selectedClipId == null && selectedAudioTrack == null) ensureMainVideoSelected()
             vm.openVoiceIsolatePanel()

@@ -4,6 +4,7 @@ import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.Keyframe as LegacyKeyframe
 import com.apexstudio.app.domain.model.KeyframeCurve
 import com.apexstudio.app.domain.model.KeyframeTrack
+import com.apexstudio.app.ui.screens.editor.KeyframePropertyFilter
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.transform.FreeClipTransform
 import com.apexstudio.app.domain.model.transform.persistFreeTransformToClip
@@ -19,6 +20,7 @@ import com.apexstudio.app.domain.model.timeline.animationKeyframeTimes
 import com.apexstudio.app.domain.model.timeline.curveAt
 import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
+import com.apexstudio.app.domain.model.timeline.updateSharedKeyframeTrack
 import com.apexstudio.app.domain.model.timeline.updateSharedVideoClip
 import com.apexstudio.app.domain.model.timeline.upsertAnimationValue
 import com.apexstudio.app.presentation.state.EditorState
@@ -315,6 +317,29 @@ internal fun hasKeyframeAtPlayheadForSelection(state: EditorState, playheadMs: L
     return clip.keyframes.keyframes.any { TimelineFrameMath.frameIndex(it.timeMs, fps) == frame }
 }
 
+/** True when the clip has any keyframe for [filter] — drives yellow dot signal in KeyframePanel. */
+internal fun EditorViewModel.clipHasKeyframesForProperty(clipId: String, filter: KeyframePropertyFilter): Boolean {
+    val project = _state.value.project ?: return false
+    val clip = project.clips.firstOrNull { it.id == clipId } ?: return false
+    return when (filter) {
+        KeyframePropertyFilter.POSITION -> clip.transform.positionKeyframes.isNotEmpty()
+        KeyframePropertyFilter.SCALE -> clip.transform.scaleKeyframes.isNotEmpty()
+        KeyframePropertyFilter.ROTATION -> clip.transform.rotationKeyframes.isNotEmpty()
+        KeyframePropertyFilter.OPACITY -> clip.opacityKeyframes.isNotEmpty()
+        KeyframePropertyFilter.VOLUME -> clip.volumeKeyframes.isNotEmpty()
+        KeyframePropertyFilter.SATURATION -> clip.saturationKeyframes.isNotEmpty()
+        KeyframePropertyFilter.EFFECT -> clip.filterKeyframes.isNotEmpty() || clip.effectIntensityKeyframes.isNotEmpty()
+        KeyframePropertyFilter.ALL -> clip.transform.positionKeyframes.isNotEmpty()
+            || clip.transform.scaleKeyframes.isNotEmpty()
+            || clip.transform.rotationKeyframes.isNotEmpty()
+            || clip.opacityKeyframes.isNotEmpty()
+            || clip.volumeKeyframes.isNotEmpty()
+            || clip.saturationKeyframes.isNotEmpty()
+            || clip.filterKeyframes.isNotEmpty()
+            || clip.effectIntensityKeyframes.isNotEmpty()
+    }
+}
+
 /**
  * Beat-sync zoom: replace the selected clip's scale animation inside its
  * timeline window with smooth zoom pulses on every beat. Uses detected beat
@@ -392,5 +417,27 @@ internal fun EditorViewModel.applyBeatZoomToClipWindow(
     val beats = BeatSyncZoom.beatTimes(state.beatMarkersMs, state.bpm, start, end)
     val pulses = BeatSyncZoom.scaleKeyframes(start, end, beats, direction, amount)
     if (pulses.isEmpty()) return false
-    return false
+    if (pushUndo) pushUndo()
+    val synced = project.syncSharedTimeline()
+    val updated = synced.updateSharedKeyframeTrack(clipId) { current ->
+        // Replace the scale animation inside the clip window; pin every
+        // property at the pulse times so the legacy mirror and the typed
+        // timeline interpolate the same smooth segments (preview = export).
+        var next = current.copy(
+            transform = current.transform.copy(
+                scaleKeyframes = current.transform.scaleKeyframes
+                    .filterNot { it.timeMs in start..end }
+            )
+        )
+        pulses.forEach { key -> next = next.addAnimationKeyframe(key.timeMs, Curve.SMOOTH) }
+        pulses.forEach { key ->
+            next = next.upsertAnimationValue(
+                VideoAnimationProperty.SCALE, key.timeMs, key.value, Curve.SMOOTH
+            )
+        }
+        next
+    }
+    _state.update { current -> if (current.project?.id == project.id) current.copy(project = updated) else current }
+    if (persist) persistProject()
+    return true
 }

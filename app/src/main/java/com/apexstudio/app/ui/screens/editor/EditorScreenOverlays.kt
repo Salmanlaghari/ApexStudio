@@ -1951,6 +1951,9 @@ fun KeyframePanelOverlay(
                         }
                     },
                     initialPropertyFilter = initialPropertyFilter ?: KeyframePropertyFilter.ALL,
+                    propertyHasKeyframes = { filter ->
+                        targetClipId?.let { vm.clipHasKeyframesForProperty(it, filter) } == true
+                    },
                     onRemove = { kfId ->
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.removeTextKeyframe(textClipId, textOverlayId, kfId)

@@ -118,7 +118,7 @@ object ChromaWallpaperCatalogue {
             )
         }
         // Chroma key friendly (green/blue screen) families
-        repeat(6) { i ->
+        repeat(16) { i ->
             add(
                 ChromaWallpaper(
                     id = "$PREFIX-key-${i + 1}",

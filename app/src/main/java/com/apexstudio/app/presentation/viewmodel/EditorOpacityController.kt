@@ -1,33 +1,29 @@
 package com.apexstudio.app.presentation.viewmodel
 
+import com.apexstudio.app.domain.model.timeline.Curve
 import com.apexstudio.app.domain.model.timeline.Keyframe
-import com.apexstudio.app.domain.model.timeline.VideoAnimationProperty
+import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
 import com.apexstudio.app.domain.model.timeline.updateSharedVideoClip
-import com.apexstudio.app.domain.model.timeline.Curve
 
 /**
  * Per-clip opacity controls for the Opacity bottom sheet.
  *
- * The sheet edits the SELECTED clip (any track, including PiP overlays)
- * at the LIVE playhead:
- *  - dragging the slider previews immediately (persist = false);
- *  - releasing the drag commits the streamed edit to disk once;
- *  - + pins the effective opacity at the playhead as a new key;
- *  - - removes the key at the playhead (nearest key when the playhead is
- *    not exactly on one), leaving every other property untouched.
+ * Edits the SELECTED clip's shared VideoClip through the canonical
+ * [updateSharedVideoClip] path, mirroring how Adjust/Volume controllers
+ * mutate the shared timeline model.
  */
 fun EditorViewModel.setClipOpacityLive(clipId: String, opacity: Float) {
     if (!opacity.isFinite()) return
-    val project = _state.value.project ?: return
-    val clip = project.sharedVideoClip(clipId) ?: return
-    val playheadMs = livePlayheadMs().coerceIn(0L, project.durationMs.coerceAtLeast(0L))
+    val original = _state.value.project ?: return
+    val synced = original.syncSharedTimeline()
+    val clip = synced.sharedVideoClip(clipId) ?: return
+    val playheadMs = livePlayheadMs().coerceIn(0L, synced.durationMs.coerceAtLeast(0L))
     val value = opacity.coerceIn(0f, 1f)
-    val synced = project.syncSharedTimeline()
     val updated = synced.updateSharedVideoClip(clipId) { current ->
         current.copy(opacity = value)
     }
-    _state.update { state -> if (state.project?.id == project.id) state.copy(project = updated) else state }
+    _state.update { state -> if (state.project?.id == original.id) state.copy(project = updated) else state }
 }
 
 /** Commit the streamed opacity drag to disk (one undo entry handled by the stream). */
@@ -40,14 +36,14 @@ fun EditorViewModel.commitClipOpacityLive(clipId: String) {
  * Other properties are untouched.
  */
 fun EditorViewModel.addClipOpacityKeyframeAt(clipId: String, timeMs: Long) {
-    val project = _state.value.project ?: return
-    val clip = project.clips.firstOrNull { it.id == clipId } ?: return
-    val clampedTime = timeMs.coerceIn(0L, project.durationMs.coerceAtLeast(0L))
-    val synced = project.syncSharedTimeline()
-    val shared = synced.sharedVideoClip(clipId) ?: return
+    val original = _state.value.project ?: return
+    val clampedTime = timeMs.coerceIn(0L, original.durationMs.coerceAtLeast(0L))
+    val project = original.syncSharedTimeline()
+    val shared = project.sharedVideoClip(clipId) ?: return
     if (shared.opacityKeyframes.any { it.timeMs == clampedTime }) return
     pushUndo()
     val effective = shared.opacityAt(clampedTime)
+    val synced = project.syncSharedTimeline(importLegacyAnimation = true)
     val updated = synced.updateSharedVideoClip(clipId) { current ->
         current.copy(
             opacityKeyframes = current.opacityKeyframes + Keyframe(
@@ -57,7 +53,7 @@ fun EditorViewModel.addClipOpacityKeyframeAt(clipId: String, timeMs: Long) {
             )
         )
     }
-    _state.update { state -> if (state.project?.id == project.id) state.copy(project = updated) else state }
+    _state.update { state -> if (state.project?.id == original.id) state.copy(project = updated) else state }
     persistProject()
 }
 
@@ -66,19 +62,21 @@ fun EditorViewModel.addClipOpacityKeyframeAt(clipId: String, timeMs: Long) {
  * on a key the nearest key is removed.
  */
 fun EditorViewModel.removeClipOpacityKeyframeAtPlayhead(clipId: String) {
-    val project = _state.value.project?.syncSharedTimeline() ?: return
+    val original = _state.value.project ?: return
+    val project = original.syncSharedTimeline()
     val clip = project.sharedVideoClip(clipId) ?: return
     val playheadMs = livePlayheadMs()
     val exact = clip.opacityKeyframes.firstOrNull { it.timeMs == playheadMs }
         ?: clip.opacityKeyframes.minByOrNull { kotlin.math.abs(it.timeMs - playheadMs) }
         ?: return
     pushUndo()
-    val updated = project.updateSharedVideoClip(clipId) { current ->
+    val synced = project.syncSharedTimeline(importLegacyAnimation = true)
+    val updated = synced.updateSharedVideoClip(clipId) { current ->
         current.copy(
             opacityKeyframes = current.opacityKeyframes.filterNot { it.timeMs == exact.timeMs }
         )
     }
-    _state.update { state -> if (state.project?.id == project.id) state.copy(project = updated) else state }
+    _state.update { state -> if (state.project?.id == original.id) state.copy(project = updated) else state }
     persistProject()
 }
 

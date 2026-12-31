@@ -166,17 +166,19 @@ class WorkspaceFilterThumbnailGeneratorTest {
     }
 
     @Test
-    fun `generate fallback thumbnails are not recycled with their base`() = runBlocking {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val result = WorkspaceFilterThumbnailGenerator.generate(
-            context = context,
-            source = null,
-            presetIds = listOf("unknown-effect-id"),
-        )
-        assertEquals(1, result.size)
-        val bitmap = result.values.first().asAndroidBitmap()
-        assertFalse("Fallback thumbnail must stay usable after base is recycled", bitmap.isRecycled)
-        bitmap.getPixel(0, 0)
+    fun `generate fallback thumbnails are not recycled with their base`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val result = WorkspaceFilterThumbnailGenerator.generate(
+                context = context,
+                source = null,
+                presetIds = listOf("unknown-effect-id"),
+            )
+            assertEquals(1, result.size)
+            val bitmap = result.values.first().asAndroidBitmap()
+            assertFalse("Fallback thumbnail must stay usable after base is recycled", bitmap.isRecycled)
+            bitmap.getPixel(0, 0)
+        }
     }
 
 }

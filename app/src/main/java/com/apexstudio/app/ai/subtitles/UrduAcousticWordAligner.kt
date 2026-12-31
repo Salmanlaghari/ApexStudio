@@ -163,9 +163,14 @@ object UrduAcousticWordAligner {
             val firstSpeechFrame = smoothed.indexOfFirst { it >= speechThreshold }.takeIf { it >= 0 } ?: 0
             val lastSpeechFrame = smoothed.indexOfLast { it >= speechThreshold }.takeIf { it >= 0 } ?: (frameCount - 1)
 
-            val activeStartMs = segStartMs + (firstSpeechFrame * HOP_SIZE_SAMPLES * 1000L / SAMPLE_RATE)
-            val activeEndMs = (segStartMs + ((lastSpeechFrame + 1) * HOP_SIZE_SAMPLES * 1000L / SAMPLE_RATE))
-                .coerceIn(activeStartMs + 100L, segEndMs)
+            val rawActiveStartMs = segStartMs + (firstSpeechFrame * HOP_SIZE_SAMPLES * 1000L / SAMPLE_RATE)
+            val activeStartMs = rawActiveStartMs.coerceIn(
+                segStartMs,
+                (segEndMs - 100L).coerceAtLeast(segStartMs)
+            )
+            val rawActiveEndMs = segStartMs + ((lastSpeechFrame + 1) * HOP_SIZE_SAMPLES * 1000L / SAMPLE_RATE)
+            val minEndMs = (activeStartMs + 100L).coerceAtMost(segEndMs)
+            val activeEndMs = rawActiveEndMs.coerceIn(activeStartMs, segEndMs).coerceAtLeast(minEndMs)
 
             // Weight words by approximate syllable length (characters/vowels)
             val weights = tokens.map { it.value.length.coerceIn(1, 12).toFloat() }
@@ -195,8 +200,12 @@ object UrduAcousticWordAligner {
                     }
                 }
 
+                val minBoundaryMs = wordBoundaries.last() + 80L
+                val maxBoundaryMs = (activeEndMs - 80L * (tokens.size - 1 - i))
+                    .coerceAtLeast(minBoundaryMs)
                 val detectedMs = (segStartMs + (bestValleyFrame * HOP_SIZE_SAMPLES * 1000L / SAMPLE_RATE))
-                    .coerceIn(wordBoundaries.last() + 80L, activeEndMs - 80L * (tokens.size - 1 - i))
+                    .coerceIn(minBoundaryMs, maxBoundaryMs)
+                    .coerceAtMost(activeEndMs)
 
                 wordBoundaries.add(detectedMs)
             }

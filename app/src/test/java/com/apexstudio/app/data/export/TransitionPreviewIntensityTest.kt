@@ -21,7 +21,7 @@ class TransitionPreviewIntensityTest {
         id = id,
         name = id,
         uri = "file:///$id.mp4",
-        durationMs = 20_000L,
+        durationMs = 30_000L,
         trimStartMs = start,
         trimEndMs = end,
         type = ClipType.VIDEO

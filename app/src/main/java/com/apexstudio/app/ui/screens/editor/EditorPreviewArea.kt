@@ -121,6 +121,8 @@ fun VideoPreviewArea(
     // Keyframe upsert for canvas gestures while the selected overlay
     // has keyframes (gesture edits the keyframe, not pip base values).
     onUpsertOverlayKeyframe: ((id: String, timeMs: Long, x: Float, y: Float, scale: Float, rotationDeg: Float, opacity: Float, persist: Boolean) -> Unit)? = null,
+    // Free transform (pinch zoom / two-finger rotate / drag) for overlays.
+    onFreeTransformOverlayClip: ((id: String, free: com.apexstudio.app.domain.model.transform.FreeClipTransform, persist: Boolean) -> Unit)? = null,
     isCoverMode: Boolean = DEFAULT_PREVIEW_COVER_MODE,
     adjustments: com.apexstudio.app.domain.model.VideoAdjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
     activeFilterId: String? = null,
@@ -1368,6 +1370,9 @@ fun VideoPreviewArea(
                     onRemoveOverlayClip = { onRemoveOverlayClip?.invoke(it) },
                     onDuplicateOverlayClip = onDuplicateOverlayClip,
                     onUpsertOverlayKeyframe = onUpsertOverlayKeyframe,
+                    onFreeTransformOverlayClip = { id, free, persist ->
+                        onFreeTransformOverlayClip?.invoke(id, free, persist)
+                    },
                     modifier = Modifier.fillMaxSize()
                 )
             }

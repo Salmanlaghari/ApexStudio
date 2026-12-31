@@ -1679,7 +1679,9 @@ private fun EditorScreenContent(
         // than stutter. Preview resolution never writes export settings.
         val previewQualityPref = com.apexstudio.app.data.preview.PreviewQualityOptions
             .canonical(videoSettingsPrefs.previewQuality, lowEndMode)
-        val size = previewQuality.resolve(
+        val size = com.apexstudio.app.data.preview.PreviewResolutionPolicy.resolve(
+            // Preview resolution never writes export settings: export keeps
+            // its own resolution/fps/quality.
             com.apexstudio.app.data.preview.PreviewPolicyInputs(
                 videoTrackCount = if (previewQualityPref == "High") 1 else previewVideoTrackCount,
                 hasActiveGlEffectOrTransition = when (previewQualityPref) {
@@ -3601,6 +3603,7 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.SLICE_REVEAL) SliceRevealPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.TEXT_MASK) TextMaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.OVERLAY_PROPERTIES) OverlayPropertiesPanelOverlay(state = state, vm = vm)
+    if (state.freeTransformOpen) FreeTransformPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.HELP) HelpDialogOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.MARKER_LIST) MarkerListPanelOverlay(
         state = state,

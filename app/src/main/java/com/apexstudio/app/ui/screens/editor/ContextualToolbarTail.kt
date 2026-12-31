@@ -364,14 +364,16 @@ fun AudioFadeSheet(
             label = "Fade in",
             valueMs = track.fadeInMs,
             maxMs = 10_000L,
-            onChange = onFadeInChange
+            onChange = onFadeInChange,
+            mutedColor = ApexPalette.TextMuted
         )
         Spacer(Modifier.height(8.dp))
         FadeSliderRow(
             label = "Fade out",
             valueMs = track.fadeOutMs,
             maxMs = 10_000L,
-            onChange = onFadeOutChange
+            onChange = onFadeOutChange,
+            mutedColor = ApexPalette.TextMuted
         )
         Spacer(Modifier.height(4.dp))
         Text(
@@ -393,10 +395,11 @@ private fun FadeSliderRow(
     label: String,
     valueMs: Long,
     maxMs: Long,
-    onChange: (Long) -> Unit
+    onChange: (Long) -> Unit,
+    mutedColor: Color
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = ApexPalette.TextMuted, fontSize = 12.sp, modifier = Modifier.width(64.dp))
+        Text(label, color = mutedColor, fontSize = 12.sp, modifier = Modifier.width(64.dp))
         Slider(
             value = valueMs.toFloat(),
             onValueChange = { onChange(it.toLong()) },
@@ -1019,7 +1022,8 @@ fun EditorBottomToolbarSection(
                 vm.removeTransition(fromId, toId)
                 vm.clearSelection()
             }
-        }
+        },
+        onFreeTransform = { vm.openFreeTransformPanel() }
     )
 }
 

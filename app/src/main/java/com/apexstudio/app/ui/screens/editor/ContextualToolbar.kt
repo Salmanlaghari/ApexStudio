@@ -50,6 +50,10 @@ import com.apexstudio.app.presentation.viewmodel.*
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.DenoiseStrength
+import com.apexstudio.app.ui.screens.editor.GroupToolsKind
+import com.apexstudio.app.ui.screens.editor.GroupToolActions
+import com.apexstudio.app.ui.screens.editor.GroupToolsSheet
+import com.apexstudio.app.ui.screens.editor.buildGroupToolOptions
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULTI, ADJUSTMENT, TRANSITION }
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
@@ -224,6 +228,8 @@ fun ContextualBottomToolbar(
     freezeEnabled: Boolean = false,
     splitEnabled: Boolean = true,
     onOverlayProps: () -> Unit,
+    // Free transform panel: X/Y position, zoom %, rotation degrees,
+    // centre snap, reset for the selected clip's unified free transform.
     onCenterOverlay: () -> Unit = {},
     isOverlaySelected: Boolean = false,
     isLegacyAudioClipSelected: Boolean = false,
@@ -283,6 +289,7 @@ fun ContextualBottomToolbar(
     onProjectVideoTools: () -> Unit = onEditPack,
     onChallenge: () -> Unit = onText,
     onNext: () -> Unit = {},
+    onFreeTransform: () -> Unit = {},
     onMedia: () -> Unit = {},
     onOverlay: (() -> Unit)? = null,
     onColorWorkspace: () -> Unit = onAdjust,
@@ -301,11 +308,13 @@ fun ContextualBottomToolbar(
     var showToolbarNotes by remember { mutableStateOf(false) }
     var internalShowMoreTools by remember { mutableStateOf(false) }
     val showMoreTools = showMoreToolsOverride ?: internalShowMoreTools
+    // The grouped-tool sheet is owned by this toolbar instance.
+    var showGroupTools by remember { mutableStateOf<GroupToolsKind?>(null) }
+    val groupToolsKind = showGroupTools
     fun setShowMoreTools(value: Boolean) {
         internalShowMoreTools = value
         onMoreToolsChange(value)
     }
-    var showGroupTools by remember { mutableStateOf<GroupToolsKind?>(null) }
     var durationDialogTarget by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(referenceToolMode) {
         if (referenceToolMode) setShowMoreTools(false)
@@ -487,6 +496,7 @@ fun ContextualBottomToolbar(
         ToolbarSelectionKind.VIDEO -> buildList {
             if (isOverlaySelected) {
                 add(CtxToolItem("Move & Transform", Icons.Default.OpenWith, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
+                add(CtxToolItem("Free Transform", Icons.Default.Scale, tint = ApexPalette.NeonCyan, onClick = onFreeTransform))
                 add(CtxToolItem("Center", Icons.Default.CenterFocusStrong, tint = ApexPalette.NeonCyan, onClick = onCenterOverlay, contentDescription = "Overlay ko centre mein bara karo"))
                 add(CtxToolItem("Opacity & Blend", Icons.Default.Opacity, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
                 add(CtxToolItem("Border & Shadow", Icons.Default.BorderStyle, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
@@ -985,8 +995,8 @@ fun ContextualBottomToolbar(
         onBanners = onBanners,
         onDraw = onDraw,
 
-
         onChallenge = onChallenge,
+        onNext = onNext,
         onArFace = onArFace,
         onScopes = onScopes,
         onBgRemover = onBgRemover,
@@ -998,11 +1008,9 @@ fun ContextualBottomToolbar(
         onLayoutPicker = onLayoutPicker,
         onEditPack = onEditPack,
         onAutoClip = onAutoClip,
-        onNext = onNext
-
     )
 
-    showGroupTools?.let { kind ->
+    groupToolsKind?.let { kind ->
         GroupToolsSheet(
             kind = kind,
             options = buildGroupToolOptions(kind, groupActions),
@@ -1011,7 +1019,9 @@ fun ContextualBottomToolbar(
                 option.onClick()
                 showGroupTools = null
             },
-            onDismiss = { showGroupTools = null },
+            onDismiss = {
+                showGroupTools = null
+            },
             onAddText = if (kind == GroupToolsKind.TEXT) ({
                 onBeforeToolAction()
                 onGroupAddText()

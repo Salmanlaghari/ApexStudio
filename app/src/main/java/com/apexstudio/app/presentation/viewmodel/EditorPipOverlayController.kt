@@ -397,6 +397,16 @@ fun EditorViewModel.closeOverlayPropsPanel() {
     _state.update { it.copy(overlayPropsOpen = false) }
 }
 
+// ---- Free transform panel open/close ----
+
+fun EditorViewModel.openFreeTransformPanel() {
+    _state.update { it.copy(freeTransformOpen = true) }
+}
+
+fun EditorViewModel.closeFreeTransformPanel() {
+    _state.update { it.copy(freeTransformOpen = false) }
+}
+
 /** PiP overlay scale limits shared by the canvas and the export config. */
 fun EditorViewModel.resetOverlayTransform(clipId: String) {
     updateOverlayProperties(clipId) { clip ->

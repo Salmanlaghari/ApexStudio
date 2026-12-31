@@ -75,6 +75,9 @@ object UrduAcousticWordAligner {
         } else {
             (trimEndMs - trimStartMs).coerceAtLeast(0L)
         }
+        val safeSpanMs = totalSpanMs.coerceAtLeast(
+            segments.maxOfOrNull { it.endMs }?.coerceAtLeast(1L) ?: 1L
+        )
 
         val allCues = mutableListOf<WordCue>()
         val totalSegments = segments.size
@@ -87,8 +90,8 @@ object UrduAcousticWordAligner {
             val tokens = RomanUrduTransliterator.findWordTokenMatches(text)
             if (tokens.isEmpty()) return@forEachIndexed
 
-            val segStartMs = segment.startMs.coerceIn(0L, totalSpanMs)
-            val segEndMs = segment.endMs.coerceIn(segStartMs + 1L, totalSpanMs)
+            val segStartMs = segment.startMs.coerceIn(0L, safeSpanMs)
+            val segEndMs = segment.endMs.coerceIn(segStartMs + 1L, safeSpanMs)
             val segDurationMs = segEndMs - segStartMs
 
             if (tokens.size == 1) {

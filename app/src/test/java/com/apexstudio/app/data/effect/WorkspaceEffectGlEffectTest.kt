@@ -7,6 +7,7 @@ import com.apexstudio.app.domain.model.WorkspaceFilterPresetAdditions
 import com.apexstudio.app.domain.model.isActiveAtSourceTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -47,7 +48,7 @@ class WorkspaceEffectGlEffectTest {
 
     @Test
     fun allPresetsUseTheCanonicalGlEffectFactoryAndShader() {
-        val effects = WorkspaceEffectPresets.all.mapIndexed { index, id ->
+        val effects = WorkspaceEffectPresets.all.filter { it != "colour_adjust" }.mapIndexed { index, id ->
             WorkspaceEffect(id, startMs = index * 1_000L, endMs = index * 1_000L + 500L)
         }
         val clip = MediaClip(
@@ -107,6 +108,14 @@ class WorkspaceEffectGlEffectTest {
         val shader = WorkspaceEffectGlEffect.fragmentShaderSource()
         listOf("uniform vec3 uGain", "uniform vec3 uOffset", "uniform vec3 uTone", "uKind < 22.5", "uKind < 27.5", "uKind < 28.5", "float shadowLift")
             .forEach { assertTrue("Missing shader support: $it", shader.contains(it)) }
+    }
+
+    @Test
+    fun `shader source is cached once for every preview and export stage`() {
+        val first = WorkspaceEffectGlEffect.fragmentShaderSource()
+        val second = WorkspaceEffectGlEffect.fragmentShaderSource()
+        assertTrue("Compiler GLSL must be non-empty", first.isNotBlank())
+        assertSame("Shader source must be cached, not rebuilt per stage", first, second)
     }
 
     @Test

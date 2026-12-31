@@ -118,13 +118,25 @@ internal fun PreviewProcessingOverlay(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = status,
-                        color = ApexPalette.TextPrimary,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = status,
+                            color = ApexPalette.TextPrimary,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        safeProgress?.let {
+                            Text(
+                                text = "${(it * 100).toInt()}%",
+                                color = ApexPalette.NeonCyan,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.testTag("preview_processing_percentage")
+                            )
+                        }
+                    }
                     if (safeProgress != null) {
                         LinearProgressIndicator(
                             progress = { safeProgress },

@@ -90,6 +90,13 @@ class ReelsSafeZoneTest {
 
     @Test
     fun `violations list only overlays that overlap a zone`() {
+        val safeTitle = overlay("Hi", 0.5f, 0.5f)
+        assertTrue(
+            ReelsSafeZone.violatedKinds(
+                ReelsSafeZone.estimateTextOverlayBounds(safeTitle),
+                ReelsSafeZonePlatform.REELS
+            ).isEmpty()
+        )
         val clip = MediaClip(
             id = "c1",
             name = "clip",
@@ -97,7 +104,7 @@ class ReelsSafeZoneTest {
             durationMs = 5000L,
             trimEndMs = 5000L,
             textOverlays = listOf(
-                overlay("Safe title", 0.5f, 0.5f),
+                safeTitle,
                 overlay("Bottom caption", 0.5f, 0.95f).copy(id = "t2")
             )
         )

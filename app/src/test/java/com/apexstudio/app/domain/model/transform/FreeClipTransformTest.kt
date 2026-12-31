@@ -92,8 +92,20 @@ class FreeClipTransformTest {
         val base = FreeClipTransform(centerX = 0.2f, zoom = 1.5f)
         val result = base.applyGesture(Float.NaN, Float.NaN, Float.POSITIVE_INFINITY, Float.NaN)
         assertEquals(base.centerX, result.centerX, 1e-5f)
+        assertEquals(base.centerY, result.centerY, 1e-5f)
+        assertTrue(result.centerX.isFinite() && result.centerY.isFinite())
         assertEquals(1.5f, result.zoom, 1e-5f)
         assertEquals(0f, result.rotationDeg, 1e-5f)
+    }
+
+    @Test
+    fun rotationFieldsStayCoherentWhileRawRotationRemainsUnwrapped() {
+        val rotated = FreeClipTransform(rotationDeg = 359f).rotate(2f)
+        assertEquals(1f, rotated.rotationDeg, 1e-5f)
+        assertEquals(361f, rotated.rawRotationDeg, 1e-5f)
+        val sanitized = FreeClipTransform(rotationDeg = 90f).sanitized()
+        assertEquals(90f, sanitized.rotationDeg, 1e-5f)
+        assertEquals(90f, sanitized.rawRotationDeg, 1e-5f)
     }
 
     @Test
@@ -228,7 +240,9 @@ class FreeClipTransformTest {
 
     @Test
     fun clampKeepsRotatedBoundingBoxInsideFrame() {
-        val zoomed = FreeClipTransform(centerX = 0.5f, centerY = 0.5f, zoom = 2f, rotationDeg = 45f)
+        // A half-scale square at 45 degrees fits; larger geometry is covered
+        // by the oversized fallback test below.
+        val zoomed = FreeClipTransform(centerX = 0.5f, centerY = 0.5f, zoom = 0.5f, rotationDeg = 45f)
         val clamped = clampFreeTransform(zoomed, 1080f, 1920f, baseAspect = 1f)
         val rad = Math.toRadians(clamped.rotationDeg.toDouble())
         val cosAbs = kotlin.math.abs(cos(rad).toFloat())
@@ -253,6 +267,15 @@ class FreeClipTransformTest {
     }
 
     @Test
+    fun clampKeepsOversizedRotatedExtentReachableWithoutInvertedBounds() {
+        val oversized = FreeClipTransform(centerX = 1.4f, centerY = -0.2f, zoom = 2f, rotationDeg = 45f)
+        val clamped = clampFreeTransform(oversized, 1080f, 1920f, baseAspect = 1f)
+        assertEquals(1f, clamped.centerX, 1e-5f)
+        assertEquals(0f, clamped.centerY, 1e-5f)
+        assertEquals(2f, clamped.zoom, 1e-5f)
+    }
+
+    @Test
     fun pointerHelpersComputeAngleAndDistance() {
         assertEquals(90f, pointerAngleDeg(0f, 0f, 0f, 10f), 1e-4f)
         assertEquals(0f, pointerAngleDeg(0f, 0f, 10f, 0f), 1e-4f)
@@ -264,7 +287,8 @@ class FreeClipTransformTest {
         assertEquals(30f, wrapDeltaRotation(30f), 1e-6f)
         assertEquals(-30f, wrapDeltaRotation(-30f), 1e-6f)
         assertEquals(0f, wrapDeltaRotation(360f), 1e-6f)
-        assertEquals(-180f, wrapDeltaRotation(180f), 1e-6f)
+        assertEquals(180f, wrapDeltaRotation(180f), 1e-6f)
+        assertEquals(180f, wrapDeltaRotation(-180f), 1e-6f)
         assertEquals(0f, wrapDeltaRotation(Float.NaN), 1e-6f)
     }
 

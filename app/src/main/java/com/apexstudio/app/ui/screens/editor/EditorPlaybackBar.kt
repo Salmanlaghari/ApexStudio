@@ -99,9 +99,8 @@ fun PlaybackControlBar(
     ) {
         val compact = maxWidth < 360.dp
         // With the frame-step buttons shown the row carries two extra
-        // controls, so every button narrows a step to keep the whole
-        // row (undo/redo, clip boundaries, play, keyframe, fullscreen)
-        // inside a 320dp phone without clipping.
+        // controls, so every button narrows a step to keep the transport
+        // and side actions inside a 320dp phone without clipping.
         val iconWidth = when {
             showFrameStepButtons && compact -> 28.dp
             showFrameStepButtons -> 32.dp
@@ -120,8 +119,6 @@ fun PlaybackControlBar(
             showFrameStepButtons -> 40.dp
             else -> 48.dp
         }
-        val sideBalanceWidth = if (showFrameStepButtons) 0.dp else 48.dp - iconWidth
-
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) {
@@ -153,20 +150,15 @@ fun PlaybackControlBar(
                 .testTag("playback-timecode")
         )
 
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 6.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width(sideBalanceWidth))
-            }
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.align(Alignment.Center),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -203,7 +195,10 @@ fun PlaybackControlBar(
                 }
                 TransportIconButton(Icons.Default.SkipNext, "Next clip boundary", canNavigate, onNext, buttonWidth = iconWidth)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 if (showInlineKeyframe) {
                     KeyframeDiamondAddButton(
                         hasKeyframeAtPlayhead = hasKeyframeAtPlayhead,

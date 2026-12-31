@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -94,6 +95,7 @@ fun FilterPanel(
 ) {
     val palette = ApexThemeTokens.current
     val context = LocalContext.current
+    val panelMaxHeight = minOf((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.78f).dp, 640.dp)
 
     // Search query — filters the visible presets by name (case-insensitive).
     var query by remember { mutableStateOf("") }
@@ -125,6 +127,8 @@ fun FilterPanel(
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(EditorPalette.BgSurface)
             .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            .heightIn(max = panelMaxHeight)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         // ---- Header: drag handle, title, count, close ----
@@ -247,7 +251,7 @@ fun FilterPanel(
             columns = GridCells.Fixed(3),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp)
         ) {
             // "Original" card — always first so the user can snap back to unfiltered.
             item(key = "__original__") {

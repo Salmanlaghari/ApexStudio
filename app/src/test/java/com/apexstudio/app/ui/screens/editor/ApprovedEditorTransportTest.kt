@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -93,20 +94,20 @@ class ApprovedEditorTransportTest {
         compose.setContent {
             Column(Modifier.width(320.dp)) {
                 PlaybackControlBar(currentTimeMs = 12000L, durationMs = 45000L,
-                    canUndo = true, canRedo = true,
                     onPrevious = { calls += "previous" }, onNext = { calls += "next" },
-                    onTogglePlay = { calls += "play" }, onUndo = { calls += "undo" },
-                    onRedo = { calls += "redo" }, onFullscreenToggle = { calls += "fullscreen" },
+                    onTogglePlay = { calls += "play" }, onFullscreenToggle = { calls += "fullscreen" },
                     onToggleKeyframe = { calls += "keyframe" }, showInlineKeyframe = true)
             }
         }
         compose.onNodeWithText("00:12 / 00:45").assertIsDisplayed()
-        listOf("Previous clip boundary", "Play playback", "Next clip boundary", "Undo", "Redo", "Toggle fullscreen",
+        compose.onNodeWithContentDescription("Undo").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Redo").assertDoesNotExist()
+        listOf("Previous clip boundary", "Play playback", "Next clip boundary", "Toggle fullscreen",
             "Add keyframe").forEach {
             compose.onNodeWithContentDescription(it).assertIsDisplayed().performClick()
         }
         compose.runOnIdle {
-            assertEquals(listOf("previous", "play", "next", "undo", "redo", "fullscreen", "keyframe"), calls)
+            assertEquals(listOf("previous", "play", "next", "fullscreen", "keyframe"), calls)
         }
     }
 

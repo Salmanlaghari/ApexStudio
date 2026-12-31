@@ -342,7 +342,7 @@ class EditorViewModel(
                 }
             }
         }
-        Log.d("ApexTrace", "EditorViewModel.init start")
+        runCatching { Log.d("ApexTrace", "EditorViewModel.init start") }
         context?.let { CrashMarker.mark(it, "EditorViewModel.init start") }
         // These catalogs are synchronous. Populate them before launching the
         // asynchronous project restore so lastTransmissionTemplateId always
@@ -387,7 +387,7 @@ class EditorViewModel(
                 }
             }
         }
-        Log.d("ApexTrace", "EditorViewModel.init end")
+        runCatching { Log.d("ApexTrace", "EditorViewModel.init end") }
         context?.let { CrashMarker.mark(it, "EditorViewModel.init completed") }
     }
 

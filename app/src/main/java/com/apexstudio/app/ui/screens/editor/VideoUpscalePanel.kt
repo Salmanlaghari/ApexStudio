@@ -99,6 +99,19 @@ internal fun VideoUpscalePanel(
                     Text("Use preview video: ${mainVideoName.orEmpty()}")
                 }
             }
+            planNote?.let { Text(it, modifier = Modifier.testTag("video_upscale_plan_note")) }
+            if (progress.outputUri != null) {
+                Card(modifier = Modifier.fillMaxWidth().testTag("video_upscale_result")) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Enhanced video ready", style = MaterialTheme.typography.titleMedium)
+                        Text("Preview the new version. Undo can restore the original.",
+                            style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().testTag("review_project_video_upscale")) {
+                            Text("Review video")
+                        }
+                    }
+                }
+            }
 
             Text("Range", style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -183,19 +196,6 @@ internal fun VideoUpscalePanel(
                 )
             }
 
-            planNote?.let { Text(it, modifier = Modifier.testTag("video_upscale_plan_note")) }
-            if (progress.outputUri != null) {
-                Card(modifier = Modifier.fillMaxWidth().testTag("video_upscale_result")) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Enhanced video ready", style = MaterialTheme.typography.titleMedium)
-                        Text("Preview the new version. Undo can restore the original.",
-                            style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().testTag("review_project_video_upscale")) {
-                            Text("Review video")
-                        }
-                    }
-                }
-            }
             Text("Create a sharper 3× version of this video. Preview and export will use it after processing; the original stays available with Undo.")
             if (effectiveOptions.output4k) {
                 Text("Works with videos up to 1280×720 (portrait up to 720×1280). Output is up to 4K (portrait equivalent). Audio must be silent or AAC.",

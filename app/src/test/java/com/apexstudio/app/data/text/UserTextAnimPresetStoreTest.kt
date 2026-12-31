@@ -14,7 +14,9 @@ class UserTextAnimPresetStoreTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
 
-    private fun newStore() = UserTextAnimPresetStore(tempFolder.newFolder("presets"))
+    private val presetDirectory by lazy { tempFolder.newFolder("presets") }
+
+    private fun newStore() = UserTextAnimPresetStore(presetDirectory)
 
     @Test
     fun `save then load round trips a custom preset`() {
@@ -66,7 +68,7 @@ class UserTextAnimPresetStoreTest {
         assertTrue(after.any { it.id == "custom_2" })
 
         // Reload from disk (fresh store) still shows the deletion.
-        val fresh = UserTextAnimPresetStore(tempFolder.newFolder("presets"))
+        val fresh = UserTextAnimPresetStore(presetDirectory)
         assertEquals(1, fresh.load().size)
     }
 
@@ -122,7 +124,7 @@ class UserTextAnimPresetStoreTest {
     @Test
     fun `corrupt store is not silently emptied (read returns null semantics)`() {
         val store = newStore()
-        val file = java.io.File(tempFolder.newFolder("presets"), "user_text_anim_presets.json")
+        val file = java.io.File(presetDirectory, "user_text_anim_presets.json")
         file.parentFile?.mkdirs()
         file.writeText("{ this is not json ][")
 

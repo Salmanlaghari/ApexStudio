@@ -32,8 +32,10 @@ class ChromaWallpaperCatalogueTest {
     fun previewAndAppliedStateAreCancelSafe() {
         // Simulate: user picks a wallpaper (preview), then cancels -> applied
         // state must remain the previously applied wallpaper.
-        val applied = ChromaWallpaperCatalogue.all.first()
-        val previewCandidate = ChromaWallpaperCatalogue.all.getOrElse(1) { ChromaWallpaperCatalogue.all.first() }
+        val applied = ChromaWallpaperCatalogue.all.first { it.kind == ChromaKind.Gradient }
+        val previewCandidate = ChromaWallpaperCatalogue.all.first { it.kind == ChromaKind.Solid }
+        assertSame(applied, ChromaWallpaperCatalogue.byId(applied.id))
+        assertSame(previewCandidate, ChromaWallpaperCatalogue.byId(previewCandidate.id))
         assertNotSame("preview and applied are different entries", previewCandidate, applied)
 
         // Cancel discards the preview.
@@ -48,8 +50,8 @@ class ChromaWallpaperCatalogueTest {
     @Test
     fun everyWallpaperHasValidColours() {
         ChromaWallpaperCatalogue.all.forEach { w ->
-            assertTrue("${w.id} color1 opaque", w.color1 ushr 24 == 0xFF)
-            assertTrue("${w.id} color2 opaque", w.color2 ushr 24 == 0xFF)
+            assertEquals("${w.id} color1 opaque", 0xFF, w.color1 ushr 24)
+            assertEquals("${w.id} color2 opaque", 0xFF, w.color2 ushr 24)
             assertTrue("${w.id} name non-blank", w.name.isNotBlank())
             assertTrue("${w.id} previewUri", w.previewUri.contains(w.id))
         }

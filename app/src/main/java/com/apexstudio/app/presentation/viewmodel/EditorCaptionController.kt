@@ -83,13 +83,21 @@ internal fun EditorViewModel.updateCaptionRequest(id: String, transform: (Captio
 fun EditorViewModel.setCaptionLanguage(code: String) {
     captionJob?.cancel()
     captionJob = null
+    val wasTranscribing = _captionUi.value.phase == CaptionPhase.TRANSCRIBING
     val currentTiming = _captionUi.value.timingMode
     val newTiming = when {
         code == "en" -> if (currentTiming == CaptionTimingMode.URDU_KARAOKE) CaptionTimingMode.PHRASE else currentTiming
         code in setOf("ur", "hi", "sd") -> if (currentTiming == CaptionTimingMode.ENGLISH_WORDS || currentTiming == CaptionTimingMode.ENGLISH_KARAOKE) CaptionTimingMode.PHRASE else currentTiming
         else -> if (currentTiming != CaptionTimingMode.PHRASE) CaptionTimingMode.PHRASE else currentTiming
     }
-    _captionUi.value = _captionUi.value.copy(language = code, timingMode = newTiming)
+    _captionUi.value = _captionUi.value.copy(
+        language = code,
+        timingMode = newTiming,
+        phase = if (wasTranscribing) CaptionPhase.IDLE else _captionUi.value.phase,
+        progress01 = if (wasTranscribing) 0f else _captionUi.value.progress01,
+        message = if (wasTranscribing) "Cancelled" else _captionUi.value.message,
+        requestId = null,
+    )
 }
 
 /** Word mode requires explicit English or Urdu/Hindi/Sindhi for Urdu Karaoke. */
@@ -98,7 +106,14 @@ fun EditorViewModel.setCaptionTimingMode(mode: CaptionTimingMode) {
     if (mode == CaptionTimingMode.URDU_KARAOKE && _captionUi.value.language !in setOf("ur", "hi", "sd", WhisperCaptionEngine.LANG_AUTO)) return
     captionJob?.cancel()
     captionJob = null
-    _captionUi.value = _captionUi.value.copy(timingMode = mode)
+    val wasTranscribing = _captionUi.value.phase == CaptionPhase.TRANSCRIBING
+    _captionUi.value = _captionUi.value.copy(
+        timingMode = mode,
+        phase = if (wasTranscribing) CaptionPhase.IDLE else _captionUi.value.phase,
+        progress01 = if (wasTranscribing) 0f else _captionUi.value.progress01,
+        message = if (wasTranscribing) "Cancelled" else _captionUi.value.message,
+        requestId = null,
+    )
 }
 
 fun EditorViewModel.cancelAutoCaptions() {

@@ -78,10 +78,11 @@ class EditorWordCaptionTest {
 
     @Test fun changingTimingModeInvalidatesLateWorkerProgress() {
         val vm = EditorViewModel()
-        vm._captionUi.value = CaptionUiState(language = "en", requestId = "old", phase = CaptionPhase.TRANSCRIBING)
+        vm._captionUi.value = CaptionUiState(language = "en", requestId = "old", phase = CaptionPhase.TRANSCRIBING, progress01 = .4f)
         vm.setCaptionTimingMode(CaptionTimingMode.ENGLISH_WORDS)
         vm.updateCaptionRequest("old") { it.copy(progress01 = .9f, phase = CaptionPhase.DONE) }
         assertEquals(CaptionPhase.IDLE, vm.captionUi.value.phase)
+        assertEquals(0f, vm.captionUi.value.progress01, 0f)
         assertNull(vm.captionUi.value.requestId)
         assertEquals(CaptionTimingMode.ENGLISH_WORDS, vm.captionUi.value.timingMode)
     }

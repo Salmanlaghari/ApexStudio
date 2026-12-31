@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.data.filter.FilterCategory
 import com.apexstudio.app.data.filter.FilterManifest
@@ -164,7 +165,9 @@ class FilterPanelTest {
         }
 
         compose.onNodeWithTag("filter-panel-intensity").performScrollTo()
-        assertEquals(0.5f, intensity, 0.001f)
+        compose.onNodeWithTag("filter-panel-intensity")
+            .performSemanticsAction(SemanticsActions.SetProgress) { setProgress -> setProgress(0.8f) }
+        compose.runOnIdle { assertEquals(0.8f, intensity, 0.02f) }
     }
 
     @Test

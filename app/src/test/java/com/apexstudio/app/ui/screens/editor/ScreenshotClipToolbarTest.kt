@@ -31,6 +31,27 @@ class ScreenshotClipToolbarTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private fun waitForToolbar(tag: String, hiddenTag: String? = null) {
+        composeRule.waitUntil(5_000L) {
+            val shown = composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().any { it.layoutInfo.isPlaced }
+            val hidden = hiddenTag == null || composeRule.onAllNodesWithTag(hiddenTag)
+                .fetchSemanticsNodes().none { it.layoutInfo.isPlaced }
+            shown && hidden
+        }
+    }
+
+    private fun scrollToolbarItemIntoView(label: String, toolbarTag: String) {
+        val target = composeRule.onNode(
+            hasText(label).and(hasAnyAncestor(hasTestTag(toolbarTag)))
+        )
+        target.performScrollTo()
+        composeRule.waitUntil(5_000L) {
+            val itemBounds = target.fetchSemanticsNode().boundsInRoot
+            val viewport = composeRule.onNodeWithTag(toolbarTag).fetchSemanticsNode().boundsInRoot
+            itemBounds.left >= viewport.left && itemBounds.right <= viewport.right
+        }
+    }
+
     @Test
     @Config(qualifiers = "w420dp-h800dp-mdpi")
     fun primaryBarFitsAllGroupAndToolButtonsWithoutHorizontalClippingAt420dp() {
@@ -131,18 +152,16 @@ class ScreenshotClipToolbarTest {
             }
         }
 
-        // The selected-clip row is intentionally horizontally scrollable. At
-        // 375dp the first priority actions are visible at rest, while later
-        // actions remain reachable rather than being displayed simultaneously.
-        // Split/Trim already live in the primary row; avoid displaying duplicate actions.
+        // The selected-clip row is intentionally horizontally scrollable.
+        // Trim/Split stay available there, not on the clean primary dock.
         val clipPriorityOrder = CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER.filterNot { it == "Split" || it == "Trim" }
         listOf("Split", "Trim").forEach { label ->
+            scrollToolbarItemIntoView(label, "mobile-editor-clip-options")
             composeRule.onNode(
-                hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-edit-tools")))
+                hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-clip-options")))
             ).assertIsDisplayed()
         }
-        // HSL Area button (Prince, 14 Dec 2026) Animation ko scroll mein le gaya;
-        // pehle Speed/Volume visible, Animation scroll se milta hai.
+        scrollToolbarItemIntoView("Speed", "mobile-editor-clip-options")
         val initiallyVisiblePriorityBounds = clipPriorityOrder.take(2).map { label ->
             composeRule.onNode(
                 hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-clip-options")))
@@ -156,21 +175,20 @@ class ScreenshotClipToolbarTest {
             initiallyVisiblePriorityBounds.zipWithNext().all { (left, right) -> left.right <= right.left }
         )
         clipPriorityOrder.drop(2).forEach { label ->
+            scrollToolbarItemIntoView(label, "mobile-editor-clip-options")
             composeRule.onNode(
                 hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-clip-options")))
             )
-                .performScrollTo()
                 .assertIsDisplayed()
         }
 
         composeRule.onNode(
             hasText("Keyframe").and(hasAnyAncestor(hasTestTag("mobile-editor-clip-options")))
         ).assertDoesNotExist()
+        scrollToolbarItemIntoView("Animation", "mobile-editor-clip-options")
         composeRule.onNode(
             hasText("Animation").and(hasAnyAncestor(hasTestTag("mobile-editor-clip-options")))
-        )
-            .performScrollTo()
-            .performClick()
+        ).performClick()
         assertEquals("Animation opens the keyframe editor", 1, calls["animation"] ?: 0)
     }
 
@@ -193,10 +211,13 @@ class ScreenshotClipToolbarTest {
         composeRule.setContent { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
 
         composeRule.onNodeWithTag("toolbar_More").performClick()
+        waitForToolbar("editor_more_toolbar", "editor_global_toolbar")
         composeRule.onNodeWithText("Camera").assertDoesNotExist()
         composeRule.onNodeWithText("Lenses").assertDoesNotExist()
-        composeRule.onNodeWithText("Transition").performScrollTo().assertExists()
-        composeRule.onNodeWithText("History").performScrollTo().assertExists()
+        scrollToolbarItemIntoView("Transition", "editor_more_toolbar")
+        composeRule.onNodeWithText("Transition").assertExists()
+        scrollToolbarItemIntoView("History", "editor_more_toolbar")
+        composeRule.onNodeWithText("History").assertExists()
     }
 
     @Test
@@ -311,6 +332,7 @@ class ScreenshotClipToolbarTest {
         composeRule.onNodeWithTag("editor_global_toolbar").assertDoesNotExist()
         composeRule.onNodeWithTag("editor_more_toolbar").assertExists()
         composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForToolbar("editor_global_toolbar", "editor_more_toolbar")
         composeRule.onNodeWithTag("editor_global_toolbar").assertExists()
         composeRule.onNodeWithText("Media").assertIsDisplayed()
     }
@@ -318,13 +340,19 @@ class ScreenshotClipToolbarTest {
     @Test fun easyModeMoreShowsSharedActionsOnceAndKeepsThemRouted() {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(calls, horizontalProjectLayout = true) }
-        listOf("Trim", "Split", "Text", "Mega Pack", "Colour", "More").forEach { label ->
+        listOf("Text", "Mega Pack", "Colour", "Quality", "More").forEach { label ->
             composeRule.onNode(
                 hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-edit-tools")))
             ).assertIsDisplayed()
         }
+        listOf("Trim", "Split").forEach { label ->
+            composeRule.onNode(
+                hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-clip-options")))
+            ).assertIsDisplayed()
+        }
         composeRule.onNodeWithText("Stickers").assertDoesNotExist()
         composeRule.onNodeWithText("More").performClick()
+        waitForToolbar("mobile-editor-more-tools", "mobile-editor-edit-tools")
 
         // Headline tools also sit on the clip bar above, so count
         // within the More bar itself: each appears exactly once there.
@@ -357,13 +385,15 @@ class ScreenshotClipToolbarTest {
             "AI" to "ai",
             "Project tools" to "project-tools"
         ).forEach { (label, action) ->
+            scrollToolbarItemIntoView(label, "mobile-editor-more-tools")
             composeRule.onNode(
                 hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-more-tools")))
-            ).performScrollTo().performClick()
+            ).performClick()
             assertEquals("$label callback", 1, calls[action] ?: 0)
         }
         // Device Music via the Music group button on the dock.
         composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForToolbar("mobile-editor-edit-tools")
         composeRule.onNodeWithText("Music").performClick()
         composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
         assertEquals("Device Music remains the easy-mode device picker", 1, calls["device-audio"] ?: 0)

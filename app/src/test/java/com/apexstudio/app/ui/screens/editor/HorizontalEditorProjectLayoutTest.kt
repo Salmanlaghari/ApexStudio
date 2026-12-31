@@ -352,6 +352,8 @@ class HorizontalEditorProjectLayoutTest {
         val compactWaveform = compose.onNodeWithContentDescription("Source audio waveform")
             .fetchSemanticsNode().boundsInRoot
         assertEquals("Collapsed timeline keeps a visible compact waveform", 20f, compactWaveform.height, 1f)
+        assertEquals("Preview starts at the saved 9:16 project aspect", 9f / 16f,
+            before.width / before.height, 0.02f)
         compose.onNodeWithTag("timeline-resize-handle").assertIsDisplayed().performTouchInput {
             val start = center
             down(start)
@@ -379,6 +381,8 @@ class HorizontalEditorProjectLayoutTest {
             before.height - after.height, 2f)
         assertTrue("The portrait frame remains tall after resizing: $after", after.height > after.width)
         assertEquals("Resizing changes available size, not source geometry", before.width / before.height,
+            after.width / after.height, 0.02f)
+        assertEquals("Resized preview preserves the saved 9:16 project aspect", 9f / 16f,
             after.width / after.height, 0.02f)
         assertTrue("The fitted source-ratio preview uses the newly available height", after.height < before.height)
     }

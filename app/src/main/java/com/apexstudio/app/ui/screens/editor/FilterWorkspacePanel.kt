@@ -806,7 +806,7 @@ private fun FilterOriginalTile(
                 if (selected) EditorPalette.NeonPurple else EditorPalette.BorderGlass,
                 RoundedCornerShape(10.dp))
             .testTag("filter-preset-original-none")
-            .clickable(enabled = enabled) { onClick() }
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button) { onClick() }
             .semantics {
                 contentDescription = "Original, no filter"
                 this.selected = selected

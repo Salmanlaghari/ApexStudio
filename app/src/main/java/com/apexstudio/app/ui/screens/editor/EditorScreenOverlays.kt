@@ -2662,7 +2662,17 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             mutableStateOf<PreviewStageSize?>(null)
         }
         val displayedStageSize = if (lockPreviewGeometry) {
-            lastUnlockedStageSize ?: stageSize
+            lastUnlockedStageSize?.let { lockedSize ->
+                // A locked preview may outlive the pane bounds (for example,
+                // while resizing the timeline). Fit the remembered size into
+                // the new constraints as a unit so Compose cannot clamp only
+                // its height and distort the source aspect ratio.
+                fittedPreviewStageSize(
+                    maxWidth = minOf(lockedSize.width, maxWidth.value),
+                    maxHeight = minOf(lockedSize.height, stageHeightLimit),
+                    aspectRatio = previewStageAspectRatio,
+                )
+            } ?: stageSize
         } else {
             stageSize
         }

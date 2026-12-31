@@ -79,7 +79,8 @@ class PremiumChromeRoutingTest {
         // render in premium too (it was missing, pane empty, 20 Dec 2026).
         assertTrue(
             "premium must render the real timeline without the classic bar",
-            src.contains("showPlaybackBar = !premiumChrome")
+            src.contains("showPlaybackBar = !premiumChrome") ||
+                src.contains("showPlaybackBar = !props.premiumChrome")
         )
         assertTrue("real toolbar stays in classic mode", src.contains("EditorBottomToolbarSection("))
         // Premium must not hide the contextual tools (Prince, 21 Dec

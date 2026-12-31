@@ -743,8 +743,6 @@ fun ContextualBottomToolbar(
         CtxToolItem("Animation", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onAnimation),
     ).map(::routed)
     val easyPrimaryItems = listOf(
-        CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onTrim),
-        CtxToolItem("Split", Icons.Default.CallSplit, tint = ApexPalette.NeonCyan, onClick = onSplit),
         CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.TEXT }),
         CtxToolItem("Music", Icons.Outlined.MusicNote, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.MUSIC }),
         CtxToolItem("Effects", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.EFFECTS }),
@@ -762,6 +760,8 @@ fun ContextualBottomToolbar(
     ).map(::routed)
     val easyClipItems = when (selectionKind) {
         ToolbarSelectionKind.VIDEO -> listOfNotNull(
+            CtxToolItem("Split", Icons.Default.CallSplit, tint = ApexPalette.NeonCyan, onClick = onSplit, enabled = splitEnabled),
+            CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onTrim),
             if (isOverlaySelected) {
                 CtxToolItem("Center", Icons.Default.CenterFocusStrong, tint = ApexPalette.NeonCyan, onClick = onCenterOverlay)
             } else null,
@@ -904,7 +904,7 @@ fun ContextualBottomToolbar(
                     surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("mobile-editor-edit-tools"),
                     itemWidth = 64.dp,
-                    fitVisibleCount = 7,
+                    fitVisibleCount = 8,
                     barHeight = 60.dp,
                     roundedSurface = true
                 )

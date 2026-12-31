@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -36,6 +37,15 @@ class ScreenshotEditorCompositionTest {
             selectedClipId = clip.id,
             durationMs = 179_000L,
         )
+    }
+
+    private fun waitForToolbar(tag: String, hiddenTag: String? = null) {
+        compose.waitUntil(5_000L) {
+            val shown = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().any { it.layoutInfo.isPlaced }
+            val hidden = hiddenTag == null || compose.onAllNodesWithTag(hiddenTag)
+                .fetchSemanticsNodes().none { it.layoutInfo.isPlaced }
+            shown && hidden
+        }
     }
 
     @Test fun playbackKeyframeToggleAndSelectedAnimationActionEditTheRealClip() {
@@ -115,13 +125,16 @@ class ScreenshotEditorCompositionTest {
 
         // T3: More sits on the primary bar — back out of the clip bar first.
         compose.onNodeWithContentDescription("Deselect").performClick()
+        waitForToolbar("editor_global_toolbar", "editor_clip_toolbar")
         compose.onNodeWithText("More").assertIsDisplayed().performClick()
+        waitForToolbar("editor_more_toolbar", "editor_global_toolbar")
         // 17 Dec 2026 dedupe: Mega Pack already sits on the primary
         // bar, so More does not repeat it.
         compose.onNodeWithText("Mega Pack").assertDoesNotExist()
         // SFX no longer lives on the More bar; it is inside the Music
         // group sub-panel opened from the Music group button.
         compose.onNodeWithContentDescription("Back").performClick()
+        waitForToolbar("editor_global_toolbar", "editor_more_toolbar")
         compose.onNodeWithText("Music").performClick()
         compose.onNodeWithTag("group-option-SFX").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("group-option-SFX").performScrollTo().performClick()

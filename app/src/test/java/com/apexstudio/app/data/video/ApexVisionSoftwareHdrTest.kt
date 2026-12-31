@@ -81,6 +81,6 @@ class ApexVisionSoftwareHdrTest {
         assertEquals("Apex Vision (Software HDR)", ApexVisionSoftwareHdr.LABEL)
         assertFalse(ApexVisionSoftwareHdr.LABEL.contains("HDR10"))
         assertFalse(ApexVisionSoftwareHdr.LABEL.contains("Dolby"))
-        assertFalse(ApexVisionSoftwareHdr.SOURCE_NOTE.contains("hardware HDR"))
+        assertTrue(ApexVisionSoftwareHdr.SOURCE_NOTE.contains("not hardware HDR"))
     }
 }

@@ -33,14 +33,11 @@ class RestoreHistoricalTimelineTest {
 
     @Test
     fun timelineKeepsHistoricalRulerV1AndSupportingLayerHeights() {
-        // 24 (was 28): preview-space rebalance ordered by Prince,
-        // 10 Dec 2026 — the preview pane gets the reclaimed height.
-        assertEquals(28, TIMELINE_RULER_HEIGHT_DP)
+        // The compact ruler preserves preview space.
+        assertEquals(24, TIMELINE_RULER_HEIGHT_DP)
         // T4 (LN-2): lane heights slimmed to the CapCut spec feel.
-        // Round-2 lane-stack redesign (Prince, 10 Dec 2026): slim
-        // CapCut proportions — overlay 40->36 (filmstrip/clip 32->28),
-        // audio row 36->32 (item 30->26), lane gap 10->4.
-        assertEquals(48, OVERLAY_LAYER_HEIGHT_DP)
+        // Current compact lane dimensions: overlay row/filmstrip/clip.
+        assertEquals(40, OVERLAY_LAYER_HEIGHT_DP)
         assertEquals(40, OVERLAY_FILMSTRIP_HEIGHT_DP)
         assertEquals(40, OVERLAY_CLIP_HEIGHT_DP) // full height, Prince 15 Dec 2026
         assertEquals(46, AUDIO_LANE_ROW_HEIGHT_DP)
@@ -64,12 +61,12 @@ class RestoreHistoricalTimelineTest {
                 clips = listOf(clip("main"), clip("overlay", ClipType.OVERLAY, trackIndex = 1)),
             ),
         )
-        // 24 ruler + 6 pan gap + 52 main = 82; reference layout adds
-        // slim Add audio/text/overlay rows (26+4 each) + 4 top gap:
-        // 82+94=176. With an overlay the overlay row expands into its
-        // 40dp lane and audio/text rows remain: 82+4+60+40=186.
-        assertEquals(216.dp, compactTimelineHeight(empty))
-        assertEquals(216.dp, compactTimelineHeight(main))
-        assertEquals(234.dp, compactTimelineHeight(withOverlay))
+        // Ruler (24) + pan gap (4) + main row (76), then the top
+        // support gap (4) and two empty add rows (30+4 each): 210dp.
+        // A populated overlay replaces its empty add row with one 40dp row,
+        // so total height is 220dp.
+        assertEquals(210.dp, compactTimelineHeight(empty))
+        assertEquals(210.dp, compactTimelineHeight(main))
+        assertEquals(220.dp, compactTimelineHeight(withOverlay))
     }
 }

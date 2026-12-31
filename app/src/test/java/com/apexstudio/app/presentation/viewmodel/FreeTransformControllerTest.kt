@@ -78,7 +78,7 @@ class FreeTransformControllerTest {
         val clip = overlayClip(0.5f, 0.5f, 0.3f, 0f)
         val applied = persistFreeTransformToClip(
             clip,
-            EditorViewModel().freeTransformOfClip(clip).zoom(2f).rotate(90f),
+            EditorViewModel().freeTransformOfClip(clip).scale(2f).rotate(90f),
             playheadMs = 0L
         )
         assertEquals(0.5f, applied.pipX, 1e-5f)
@@ -115,8 +115,8 @@ class FreeTransformControllerTest {
     fun nonOverlayClipHasNoOverlayFreeTransformPath() {
         val main = mainClipWithKeyframe()
         assertFalse(main.isOverlayLayerClip)
-        assertFalse(applyOverlayClipFreeTransform("main", FreeClipTransform(), persist = false))
-        assertFalse(applyOverlayClipFreeTransform("missing", FreeClipTransform(), persist = false))
+        assertFalse(EditorViewModel().applyOverlayClipFreeTransform("main", FreeClipTransform(), persist = false))
+        assertFalse(EditorViewModel().applyOverlayClipFreeTransform("missing", FreeClipTransform(), persist = false))
     }
 
     @Test

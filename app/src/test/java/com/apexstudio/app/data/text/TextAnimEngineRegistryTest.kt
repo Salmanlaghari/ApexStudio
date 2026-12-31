@@ -112,7 +112,7 @@ class TextAnimEngineRegistryTest {
     }
 
     @Test
-    fun `intensity is clamped to 0..1 and zero is static`() {
+    fun `intensity is clamped to 0 to 1 and zero is static`() {
         val low = TextAnimPresetRegistry.Params(intensity = -5f).clamped()
         assertEquals(0f, low.intensity, 0.001f)
         val high = TextAnimPresetRegistry.Params(intensity = 10f).clamped()
@@ -217,7 +217,7 @@ class TextAnimEngineRegistryTest {
 
     @Test
     fun `legacy animation ids map to current engine ids`() {
-        val map = TextAnimPresetRegistry.legacyMap
+        val map = TextAnimPresetRegistry::legacyMap
         assertEquals("FADE_IN", map("fade_in"))
         assertEquals("SLIDE_UP", map("fade_up"))
         assertEquals("POP_SPRING", map("pop_bounce"))
@@ -262,7 +262,7 @@ class TextAnimEngineRegistryTest {
 
     @Test
     fun `unknown animation ids pass through and remain non-crashing`() {
-        val map = TextAnimPresetRegistry.legacyMap
+        val map = TextAnimPresetRegistry::legacyMap
         // Unknown ids are returned uppercased (pass-through) not silently dropped.
         assertEquals("SOMETHING_NEW", map("something_new"))
         val overlay = TextOverlay(id = "x", text = "x", startMs = 0L, endMs = 1_000L, animationType = "something_new")

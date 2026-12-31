@@ -13,7 +13,7 @@ class TextAnimEngineRegistryTest {
     private fun overlay(text: String = "Hello Brave World"): TextOverlay =
         TextOverlay(id = "t", text = text, startMs = 0L, endMs = 5_000L, animationType = "NONE")
 
-    private fun nonzeroDelta(a: TextAnimEngine.State, b: TextAnimEngine.State): Boolean =
+    private fun nonzeroDelta(a: TextFrameState, b: TextFrameState): Boolean =
         a.alpha != b.alpha ||
             a.scaleX != b.scaleX || a.scaleY != b.scaleY ||
             a.transXFrac != b.transXFrac || a.transYFrac != b.transYFrac ||
@@ -276,7 +276,7 @@ class TextAnimEngineRegistryTest {
     // ------------------------------------------------------------------
 
     @Test
-    fun `legacy text overlay JSON without intensity/direction loads with defaults`() {
+    fun `legacy text overlay JSON without intensity or direction loads with defaults`() {
         val json = Json { ignoreUnknownKeys = true }
         val legacy = """{"id":"t","text":"hi","startMs":0,"endMs":1000,"animationType":"FADE_IN","animationDurationMs":800}"""
         val decoded = json.decodeFromString(TextOverlay.serializer(), legacy)

@@ -1859,6 +1859,31 @@ fun KeyframePanelOverlay(
                         }
                     },
                     initialPropertyFilter = initialPropertyFilter ?: KeyframePropertyFilter.ALL,
+                    // Yellow dot signal: which properties carry keyframes on the edited clip.
+                    propertyHasKeyframes = { filter ->
+                        val clip = sharedClip ?: return@propertyHasKeyframes false
+                        when (filter) {
+                            KeyframePropertyFilter.ALL ->
+                                clip.transform.positionKeyframes.isNotEmpty() ||
+                                    clip.transform.scaleKeyframes.isNotEmpty() ||
+                                    clip.transform.rotationKeyframes.isNotEmpty() ||
+                                    clip.opacityKeyframes.isNotEmpty() ||
+                                    clip.volumeKeyframes.isNotEmpty() ||
+                                    clip.panKeyframes.isNotEmpty() ||
+                                    clip.filterKeyframes.isNotEmpty() ||
+                                    clip.effectIntensityKeyframes.isNotEmpty() ||
+                                    clip.lutKeyframes.isNotEmpty() ||
+                                    clip.saturationKeyframes.isNotEmpty()
+                            KeyframePropertyFilter.POSITION -> clip.transform.positionKeyframes.isNotEmpty()
+                            KeyframePropertyFilter.SCALE -> clip.transform.scaleKeyframes.isNotEmpty()
+                            KeyframePropertyFilter.ROTATION -> clip.transform.rotationKeyframes.isNotEmpty()
+                            KeyframePropertyFilter.OPACITY -> clip.opacityKeyframes.isNotEmpty()
+                            KeyframePropertyFilter.VOLUME -> clip.volumeKeyframes.isNotEmpty()
+                            KeyframePropertyFilter.EFFECT ->
+                                clip.effectIntensityKeyframes.isNotEmpty() || clip.filterKeyframes.isNotEmpty()
+                            KeyframePropertyFilter.SATURATION -> clip.saturationKeyframes.isNotEmpty()
+                        }
+                    },
                     onRemove = { kfId ->
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.removeTextKeyframe(textClipId, textOverlayId, kfId)
@@ -1898,6 +1923,51 @@ fun KeyframePanelOverlay(
                     onClose = { vm.setKeyframePanelOpen(false) }
                 )
             }
+        }
+    }
+}
+
+/** Opacity panel overlay (Prince mockup 1): large 0-100% slider, live value,
+ * live preview, tick confirm, yellow keyframe-dot signal. */
+@Composable
+fun OpacityPanelOverlay(
+    state: EditorState,
+    vm: EditorViewModel,
+    onClose: () -> Unit
+) {
+    if (!state.opacityPanelOpen) return
+    val clipId = state.selectedClipId ?: return
+    val project = state.project ?: return
+    val clip = project.sharedVideoClip(clipId) ?: return
+    var opacity by remember(clip.id) { mutableStateOf(clip.opacity) }
+    LaunchedEffect(clip.id) { opacity = clip.opacity }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+            .clickable { vm.setOpacityPanelOpen(false) }
+            .testTag("opacity-panel-overlay"),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            OpacityPanel(
+                opacity = opacity,
+                onChange = { vm.setClipOpacityPreview(clipId, it); opacity = it },
+                onConfirm = { vm.setClipOpacity(clipId, opacity) },
+                hasKeyframes = clip.opacityKeyframes.isNotEmpty(),
+                keyframeCount = clip.opacityKeyframes.size,
+                onAddKeyframe = {
+                    vm.addKeyframe(
+                        clipId,
+                        state.playerPositionMs,
+                        AnimatedTransform.Identity.copy(opacity = opacity)
+                    )
+                },
+                onRemoveKeyframe = {
+                    vm.removeClipOpacityKeyframeAt(clipId, state.playerPositionMs)
+                },
+                onClose = onClose
+            )
         }
     }
 }

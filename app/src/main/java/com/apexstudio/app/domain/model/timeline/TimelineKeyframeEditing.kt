@@ -112,6 +112,10 @@ private fun DrawingLayer.addAnimationKeyframe(timeMs: Long, curve: Curve): Drawi
     }
 )
 
+/** Remove only the opacity keyframe at [timeMs]; other property keys stay untouched. */
+fun VideoClip.removeOpacityKeyframeAt(timeMs: Long): VideoClip =
+    copy(opacityKeyframes = opacityKeyframes.removeKeyframeAt(timeMs))
+
 /** Remove only keys at [timeMs] from every property; keys on either side remain unchanged. */
 fun VideoClip.removeAnimationKeyframeAt(timeMs: Long): VideoClip = copy(
     transform = transform.copy(

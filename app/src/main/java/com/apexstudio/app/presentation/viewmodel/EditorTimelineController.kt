@@ -24,8 +24,10 @@ import com.apexstudio.app.domain.model.timeline.sharedKeyframeTrackFor
 import com.apexstudio.app.domain.model.timeline.sharedTextItem
 import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.domain.model.timeline.moveVideoClipsWithKeyframes
+import com.apexstudio.app.domain.model.timeline.removeOpacityKeyframeAt
 import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
 import com.apexstudio.app.domain.model.timeline.updateSharedKeyframeTrack
+import com.apexstudio.app.domain.model.timeline.updateSharedVideoClip
 import com.apexstudio.app.domain.model.timeline.updateSharedTextItem
 import com.apexstudio.app.domain.model.timeline.animationTransformAt
 import com.apexstudio.app.ui.components.hasSyntheticDuration
@@ -411,7 +413,8 @@ private fun KeyframeCurve.toTimelineCurve(): Curve = when (this) {
     KeyframeCurve.EASE_IN -> Curve.EASE_IN
     KeyframeCurve.EASE_OUT -> Curve.EASE_OUT
     KeyframeCurve.BEZIER, KeyframeCurve.EASE_IN_OUT, KeyframeCurve.SPRING, KeyframeCurve.OVERSHOOT,
-    KeyframeCurve.BOUNCE, KeyframeCurve.ELASTIC -> Curve.SMOOTH
+    KeyframeCurve.BOUNCE, KeyframeCurve.ELASTIC, KeyframeCurve.CUBE_IN, KeyframeCurve.CUBE_OUT,
+    KeyframeCurve.CUBE_IN_OUT -> Curve.SMOOTH
     KeyframeCurve.HOLD -> Curve.LINEAR
 }
 
@@ -612,6 +615,32 @@ fun EditorViewModel.setKeyframePanelOpen(open: Boolean) =
             keyframeCurveEditorOpen = if (open) it.keyframeCurveEditorOpen else false
         )
     }
+
+fun EditorViewModel.setOpacityPanelOpen(open: Boolean) =
+    _state.update { it.copy(opacityPanelOpen = open) }
+
+/** Live-preview opacity on the selected clip's shared video track (no persist). */
+fun EditorViewModel.setClipOpacityPreview(clipId: String, opacity: Float) {
+    val project = _state.value.project ?: return
+    val updated = project.updateSharedVideoClip(clipId) { it.copy(opacity = opacity.coerceIn(0f, 1f)) }
+    _state.update { s -> if (s.project?.id == project.id) s.copy(project = updated) else s }
+}
+
+/** Commit opacity and persist the project (preview = export sampling reads the same track). */
+fun EditorViewModel.setClipOpacity(clipId: String, opacity: Float) {
+    setClipOpacityPreview(clipId, opacity)
+    persistProject()
+}
+
+/** Remove only the opacity keyframe at [timeMs] on the clip's shared video track. */
+fun EditorViewModel.removeClipOpacityKeyframeAt(clipId: String, timeMs: Long) {
+    val project = _state.value.project ?: return
+    val updated = project.updateSharedVideoClip(clipId) { clip ->
+        clip.removeOpacityKeyframeAt(timeMs)
+    }
+    _state.update { s -> if (s.project?.id == project.id) s.copy(project = updated) else s }
+    persistProject()
+}
 
 /** Opens the actual horizontally-scrolling manual keyframe editor on one property. */
 fun EditorViewModel.openKeyframePropertyPanel(property: String) {

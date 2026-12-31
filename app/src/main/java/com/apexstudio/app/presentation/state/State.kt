@@ -130,6 +130,9 @@ data class EditorState(
     val speedPanelOpen: Boolean = false,
     // Set to true while the Keyframe Animation bottom sheet is open.
     val keyframePanelOpen: Boolean = false,
+    // Set to true while the Opacity panel is open (Prince mockup 1:
+    // large 0-100% slider, live preview, tick confirm).
+    val opacityPanelOpen: Boolean = false,
     // Ephemeral editor UI context: opens the manual keyframe panel at a
     // selected video property. This is intentionally not part of Project.
     val keyframePropertyFilter: String? = null,

@@ -316,7 +316,7 @@ internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
     TRIM, GPU_FILTER, COLOR_GRADING, ADJUSTMENTS, QUALITY_ENHANCE, FX, TRANSMISSION, AUTO_TEMPLATES, TRANSITION,
     TEXT, TEXT_HUB, AUDIO_MIXER, CLIP_VOLUME, AUDIO_FADE, ROYALTY_MUSIC_DIALOG, SPEED, STICKER,
     SIGNATURE, VOICE_RECORDER, TTS_VOICEOVER, AR_FILTER, COVER, CHROMA_KEY, MASK,
-    TEXT_MASK, PIN_SWAY, SLICE_REVEAL, CAMERA_TRACKING, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, MEGA_PACK, ADJUST_PACK,
+    TEXT_MASK, PIN_SWAY, SLICE_REVEAL, CAMERA_TRACKING, OVERLAY_PROPERTIES, HELP, KEYFRAME, OPACITY, PHOTO_EDIT, EDIT_PACK, MEGA_PACK, ADJUST_PACK,
     COLOR_SCOPES, BG_REMOVER, BACKGROUND_REPLACE, BACKGROUND_REMOVAL, AUTO_CLIP, MUSIC_LIBRARY, SFX_LIBRARY,
     HISTORY_DRAFTS, MARKER_DIALOG, MARKER_LIST,
     VOICE_ISOLATE, AI_TOOLS(false), VIDEO_PRESETS(false), VIDEO_UPSCALE(false), LOCAL_ANALYSIS(false),
@@ -358,6 +358,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (overlayPropsOpen) add(EditorPanelKey.OVERLAY_PROPERTIES)
     if (helpDialogOpen) add(EditorPanelKey.HELP)
     if (keyframePanelOpen) add(EditorPanelKey.KEYFRAME)
+    if (opacityPanelOpen) add(EditorPanelKey.OPACITY)
     if (photoEditPanelOpen) add(EditorPanelKey.PHOTO_EDIT)
     if (editPackPanelOpen) add(EditorPanelKey.EDIT_PACK)
     if (megaPackPanelOpen) add(EditorPanelKey.MEGA_PACK)
@@ -434,6 +435,7 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             overlayPropsOpen = active == EditorPanelKey.OVERLAY_PROPERTIES && state.overlayPropsOpen,
             helpDialogOpen = active == EditorPanelKey.HELP && state.helpDialogOpen,
             keyframePanelOpen = active == EditorPanelKey.KEYFRAME && state.keyframePanelOpen,
+            opacityPanelOpen = active == EditorPanelKey.OPACITY && state.opacityPanelOpen,
             photoEditPanelOpen = active == EditorPanelKey.PHOTO_EDIT && state.photoEditPanelOpen,
             editPackPanelOpen = active == EditorPanelKey.EDIT_PACK && state.editPackPanelOpen,
             megaPackPanelOpen = active == EditorPanelKey.MEGA_PACK && state.megaPackPanelOpen,

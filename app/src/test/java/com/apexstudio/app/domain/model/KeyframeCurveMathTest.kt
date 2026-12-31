@@ -78,7 +78,10 @@ class KeyframeCurveMathTest {
             KeyframeCurve.SPRING to listOf(1.2062397f, 0.9647174f, 1.0042853f),
             KeyframeCurve.OVERSHOOT to listOf(0.8174097f, 1.0876975f, 1.0641366f),
             KeyframeCurve.BOUNCE to listOf(0.47265625f, 0.765625f, 0.97265625f),
-            KeyframeCurve.ELASTIC to listOf(0.9116117f, 1.015625f, 1.0055243f)
+            KeyframeCurve.ELASTIC to listOf(0.9116117f, 1.015625f, 1.0055243f),
+            KeyframeCurve.CUBE_IN to listOf(0.015625f, 0.125f, 0.421875f),
+            KeyframeCurve.CUBE_OUT to listOf(0.578125f, 0.875f, 0.984375f),
+            KeyframeCurve.CUBE_IN_OUT to listOf(0.0625f, 0.5f, 0.9375f)
         )
         val samples = listOf(0.25f, 0.5f, 0.75f)
         KeyframeCurve.values().forEach { curve ->

@@ -248,6 +248,7 @@ fun ContextualBottomToolbar(
     onAddOverlayVideo: () -> Unit,
     // Video-clip tools
     onAdjust: () -> Unit,
+    onOpacity: () -> Unit = {},
     onReplace: () -> Unit,
     onSpeed: () -> Unit,
     onVolume: () -> Unit,
@@ -686,6 +687,7 @@ fun ContextualBottomToolbar(
             add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects))
             add(CtxToolItem("Crop", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop))
             add(CtxToolItem("Adjust", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onAdjust))
+            add(CtxToolItem("Opacity", Icons.Default.Opacity, tint = ApexPalette.NeonCyan, onClick = onOpacity))
             add(CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask))
             // Pin & Sway edits main-track video only in this version;
             // overlays do not get a button that would open a dead panel.
@@ -1829,6 +1831,7 @@ fun EditorBottomToolbarSection(
         onMagic = { vm.openMagicPanel() },
         onQualityEnhance = onQualityEnhance,
         onAdjust = { vm.openAdjustmentsPanel() },
+        onOpacity = { vm.setOpacityPanelOpen(true) },
         // Overlay: system photo/video picker → overlay (PiP) clip at
         // the playhead. Same picker path as the V2-track "+" button.
         // P4: same overlay (PiP) route and pending flags as before —

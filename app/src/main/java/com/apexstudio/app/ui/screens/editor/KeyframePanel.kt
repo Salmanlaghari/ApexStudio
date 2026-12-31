@@ -138,6 +138,8 @@ fun KeyframePanel(
     openCurveEditorOnOpen: Boolean = false,
     onCurveEditorDismiss: () -> Unit = {},
     initialPropertyFilter: KeyframePropertyFilter = KeyframePropertyFilter.ALL,
+    /** True when the filter's property carries keyframes on the edited clip — renders the yellow dot signal. */
+    propertyHasKeyframes: (KeyframePropertyFilter) -> Boolean = { false },
     onPreviewCurve: (Keyframe) -> Unit = {},
     onCommitCurve: ((Keyframe, Keyframe) -> Unit)? = null,
     onDragStart: () -> Unit = {},
@@ -217,6 +219,7 @@ fun KeyframePanel(
         ) {
             KeyframePropertyFilter.values().forEach { filter ->
                 val active = propertyFilter == filter
+                val hasDots = propertyHasKeyframes(filter)
                 Box(
                     modifier = Modifier.clip(RoundedCornerShape(7.dp))
                         .background(if (active) filter.color().copy(alpha = 0.22f) else ApexPalette.BgBase)
@@ -224,8 +227,15 @@ fun KeyframePanel(
                         .clickable { propertyFilter = filter }
                         .padding(horizontal = 9.dp, vertical = 4.dp)
                 ) {
-                    Text(filter.label, color = if (active) filter.color() else ApexPalette.TextSecondary,
-                        fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(filter.label, color = if (active) filter.color() else ApexPalette.TextSecondary,
+                            fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                        if (hasDots) {
+                            Box(
+                                modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFFBBF24))
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -783,6 +793,9 @@ private fun curveLabel(curve: KeyframeCurve): String = when (curve) {
     KeyframeCurve.OVERSHOOT -> "Overshoot"
     KeyframeCurve.BOUNCE -> "Bounce"
     KeyframeCurve.ELASTIC -> "Elastic"
+    KeyframeCurve.CUBE_IN -> "Cube In"
+    KeyframeCurve.CUBE_OUT -> "Cube Out"
+    KeyframeCurve.CUBE_IN_OUT -> "Cube In-Out"
 }
 
 private fun curveProgress(keyframe: Keyframe, fraction: Float): Float = KeyframeCurveMath.evaluate(

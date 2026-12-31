@@ -1825,6 +1825,12 @@ enum class KeyframeCurve {
     BOUNCE,
     /** Canonical easeOutElastic: springy oscillation around 1.0 with growing overshoot decay — CapCut "Elastic" graph preset. */
     ELASTIC,
+    /** Ease-in cubed (t^3): slow start, accelerating finish — real cubic interpolation. */
+    CUBE_IN,
+    /** Ease-out cubed (1 - (1-t)^3): fast start, decelerating finish — real cubic interpolation. */
+    CUBE_OUT,
+    /** Ease-in-out cubed: zero slope at both ends, fast middle — real cubic interpolation. */
+    CUBE_IN_OUT,
 }
 
 /** Shared easing math for playback, export, and the curve editor graph. */
@@ -1884,6 +1890,9 @@ object KeyframeCurveMath {
             }
             KeyframeCurve.BOUNCE -> easeOutBounce(t)
             KeyframeCurve.ELASTIC -> easeOutElastic(t)
+            KeyframeCurve.CUBE_IN -> t * t * t
+            KeyframeCurve.CUBE_OUT -> 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)
+            KeyframeCurve.CUBE_IN_OUT -> if (t < 0.5) 4.0 * t * t * t else 1.0 - (-2.0 * t + 2.0).pow(3.0) / 2.0
         }
     }
 

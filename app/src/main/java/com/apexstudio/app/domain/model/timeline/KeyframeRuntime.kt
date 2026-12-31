@@ -43,7 +43,10 @@ enum class KeyframeCurvePreset(val label: String, val curve: KeyframeCurve) {
     EASE_IN_OUT("Ease In Out", KeyframeCurve.EASE_IN_OUT),
     SMOOTH_BEZIER("Smooth (Bezier)", KeyframeCurve.BEZIER),
     SPRING("Spring", KeyframeCurve.SPRING),
-    HOLD("Hold", KeyframeCurve.HOLD)
+    HOLD("Hold", KeyframeCurve.HOLD),
+    CUBE_IN("Cube In", KeyframeCurve.CUBE_IN),
+    CUBE_OUT("Cube Out", KeyframeCurve.CUBE_OUT),
+    CUBE_IN_OUT("Cube In-Out", KeyframeCurve.CUBE_IN_OUT)
 }
 
 object KeyframeRuntime {
@@ -65,7 +68,10 @@ object KeyframeRuntime {
         KeyframeCurve.SPRING,
         KeyframeCurve.OVERSHOOT,
         KeyframeCurve.BOUNCE,
-        KeyframeCurve.ELASTIC -> true
+        KeyframeCurve.ELASTIC,
+        KeyframeCurve.CUBE_IN,
+        KeyframeCurve.CUBE_OUT,
+        KeyframeCurve.CUBE_IN_OUT -> true
     }
 
     fun trackRequiresLegacyCurvePath(track: KeyframeTrack): Boolean =

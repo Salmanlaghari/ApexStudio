@@ -22,13 +22,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -44,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import com.apexstudio.app.data.background.InstalledWallpaper
 import com.apexstudio.app.data.background.WallpaperCatalogRepository
 import com.apexstudio.app.data.packs.download.PackManager
@@ -220,29 +218,33 @@ fun WallpaperChromaPanel(
                 Spacer(Modifier.height(6.dp))
             }
 
-            Button(
+            PremiumGroupedButton(
+                icon = null,
+                label = "Apply key & wallpaper",
                 onClick = { onApply(settings.copy(backgroundType = selectedWallpaper?.asset?.id ?: settings.backgroundType)) },
                 enabled = targetAvailable && !busy && settings.enabled && selectedWallpaper != null,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = ApexPalette.NeonCyan, contentColor = MaterialTheme.colorScheme.onPrimary)
-            ) {
-                Text("Apply key & wallpaper", fontWeight = FontWeight.Bold)
-            }
+                modifier = Modifier.fillMaxWidth()
+            )
             if (isApplied) {
                 Spacer(Modifier.height(6.dp))
-                Button(
+                PremiumGroupedButton(
+                    icon = null,
+                    label = "Restore original clip",
                     onClick = onRestoreOriginal,
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = ApexPalette.BgElevated, contentColor = ApexPalette.TextPrimary)
-                ) { Text("Restore original clip") }
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         } else if (isApplied) {
             Spacer(Modifier.height(10.dp))
             Text("A chroma-key version is applied to this clip.", color = ApexPalette.Success, fontSize = 11.sp)
-            Button(onClick = onRestoreOriginal, modifier = Modifier.fillMaxWidth(), enabled = !busy) {
-                Text("Restore original clip")
-            }
+            PremiumGroupedButton(
+                icon = null,
+                label = "Restore original clip",
+                onClick = onRestoreOriginal,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
@@ -269,17 +271,30 @@ private fun WallpaperPackState(
         }
         packState is PackManager.PackState.Failed -> {
             Text("Wallpaper download failed: ${packState.reason}", color = ApexPalette.Danger, fontSize = 11.sp)
-            Button(onClick = onDownload, modifier = Modifier.fillMaxWidth()) { Text("Retry download") }
+            PremiumGroupedButton(
+                icon = null,
+                label = "Retry download",
+                onClick = onDownload,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         packState is PackManager.PackState.Downloaded && installedCount < catalogItemCount -> {
             Text("Some files failed their integrity check; they are not selectable.", color = ApexPalette.Warning, fontSize = 11.sp)
-            Button(onClick = onRepair, modifier = Modifier.fillMaxWidth()) { Text("Repair wallpaper pack") }
+            PremiumGroupedButton(
+                icon = null,
+                label = "Repair wallpaper pack",
+                onClick = onRepair,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         downloadReady -> {
             Text("$catalogItemCount original backgrounds · ${PackManifestRepo.formatSize(packSizeBytes)} on demand", color = ApexPalette.TextPrimary.copy(alpha = 0.7f), fontSize = 11.sp)
-            Button(onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
-                Text(if (packState is PackManager.PackState.UpdateAvailable) "Update wallpapers" else "Download wallpapers")
-            }
+            PremiumGroupedButton(
+                icon = null,
+                label = if (packState is PackManager.PackState.UpdateAvailable) "Update wallpapers" else "Download wallpapers",
+                onClick = onDownload,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         packState == null -> {
             if (packLoading) {
@@ -290,7 +305,12 @@ private fun WallpaperPackState(
                 }
             } else {
                 Text(packError ?: "Wallpaper catalog is unavailable.", color = ApexPalette.Warning, fontSize = 11.sp)
-                Button(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) { Text("Retry catalog") }
+                PremiumGroupedButton(
+                    icon = null,
+                    label = "Retry catalog",
+                    onClick = onRefresh,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
         else -> Text("$installedCount verified wallpapers ready", color = ApexPalette.TextPrimary.copy(alpha = 0.7f), fontSize = 11.sp)

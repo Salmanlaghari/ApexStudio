@@ -7,6 +7,7 @@ import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.StylisticEffectType
 import com.apexstudio.app.domain.model.WorkspaceEffect
 import com.apexstudio.app.domain.model.WorkspaceEffectPresets
+import com.apexstudio.app.domain.model.hasValidParameters
 import com.apexstudio.app.data.effect.WorkspaceEffectGlEffect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,9 +22,7 @@ class EffectsBottomSheetTest {
         name = "clip",
         uri = "file:///$id.mp4",
         durationMs = 5_000L,
-        trimStartMs = 0L,
         trimEndMs = 5_000L,
-        type = com.apexstudio.app.domain.model.ClipType.VIDEO,
         workspaceEffects = emptyList()
     )
 
@@ -176,5 +175,43 @@ class EffectsBottomSheetTest {
         assertEquals(1, clone.workspaceEffects.size)
         assertEquals(WorkspaceEffectPresets.FX_ACID_BLOTTER, clone.workspaceEffects.single().id)
         assertEquals(0.5f, clone.workspaceEffects.single().intensity, 0.0001f)
+    }
+
+    // ---- Sheet geometry: never taller than the preview, never covers timeline/dock ----
+
+    @Test
+    fun sheetClampedToPreviewAndScreen() {
+        // Small preview: floor (220dp) but not beyond the preview.
+        assertTrue(effectsSheetMaxHeightDp(100f) <= 220f)
+        assertEquals(220f, effectsSheetMaxHeightDp(100f), 0.01f)
+        // Typical preview: 92% capped at 380dp.
+        assertTrue(effectsSheetMaxHeightDp(800f) <= 380f)
+        assertEquals(380f, effectsSheetMaxHeightDp(800f), 0.01f)
+        // Large preview: capped at 380dp, stays partial (< preview).
+        assertTrue(effectsSheetMaxHeightDp(2000f) == 380f)
+        assertTrue(effectsSheetMaxHeightDp(2000f) < 2000f)
+    }
+
+    // ---- FX entries are valid stack effects with real shader kinds ----
+
+    @Test
+    fun princeEffectsAreValidWorkspaceEffects() {
+        val fxIds = listOf(
+            WorkspaceEffectPresets.FX_1994,
+            WorkspaceEffectPresets.FX_3D_GLASSES,
+            WorkspaceEffectPresets.FX_ACID_BLOTTER,
+            WorkspaceEffectPresets.FX_APP_WINDOW,
+            WorkspaceEffectPresets.FX_AURA,
+            WorkspaceEffectPresets.FX_BLURRED,
+            WorkspaceEffectPresets.FX_CAMERA_SHAKE
+        )
+        for (id in fxIds) {
+            assertTrue("$id not a valid preset", id in WorkspaceEffectPresets.all)
+            // Valid row parameters for the full clip.
+            val row = WorkspaceEffect(id = id, startMs = 0L, endMs = 5_000L, intensity = 1f)
+            assertTrue("$id has invalid parameters", row.hasValidParameters(5_000L))
+            // Real renderer: not passthrough.
+            assertTrue("$id has no shader kind", WorkspaceEffectGlEffect.kindFor(id) >= 0)
+        }
     }
 }

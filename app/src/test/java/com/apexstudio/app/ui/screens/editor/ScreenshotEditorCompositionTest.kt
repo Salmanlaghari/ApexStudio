@@ -117,11 +117,15 @@ class ScreenshotEditorCompositionTest {
         compose.onNodeWithContentDescription("Deselect").performClick()
         compose.onNodeWithText("More").assertIsDisplayed().performClick()
         // 17 Dec 2026 dedupe: Mega Pack already sits on the primary
-        // bar, so More does not repeat it; secondary tools stay here.
+        // bar, so More does not repeat it.
         compose.onNodeWithText("Mega Pack").assertDoesNotExist()
-        compose.onNodeWithText("SFX").performScrollTo().assertIsDisplayed()
-        // Back one level: Mega Pack dispatches from the primary bar.
+        // SFX no longer lives on the More bar; it is inside the Music
+        // group sub-panel opened from the Music group button.
         compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Music").performClick()
+        compose.onNodeWithTag("group-option-SFX").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("group-option-SFX").performScrollTo().performClick()
+        // Back one level: Mega Pack dispatches from the primary bar.
         compose.onNodeWithText("Mega Pack").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(vm.state.value.megaPackPanelOpen) }
     }

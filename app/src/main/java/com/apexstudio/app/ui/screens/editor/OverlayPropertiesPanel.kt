@@ -1,4 +1,6 @@
 package com.apexstudio.app.ui.screens.editor
+import androidx.compose.foundation.layout.widthIn
+import com.apexstudio.app.domain.model.OverlayClip
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -118,6 +120,7 @@ fun OverlayPropertiesPanel(
     onAddKeyframe: () -> Unit,
     onSeekKeyframe: (Long) -> Unit,
     onRemoveKeyframe: (String) -> Unit,
+    onSpeed: (Float) -> Unit = {},
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -141,77 +144,62 @@ fun OverlayPropertiesPanel(
     // Give overlay editing enough room to feel complete on portrait phones.
     // The content scrolls vertically in one place; the 16dp outer padding on
     // each side adds 32dp to the measured sheet height.
-    val maxSheetHeight = minOf((LocalConfiguration.current.screenHeightDp * 0.58f).dp, 400.dp)
+    val maxSheetHeight = minOf((LocalConfiguration.current.screenHeightDp * 0.62f).dp, 440.dp)
 
     Column(
         modifier = modifier
+            .widthIn(max = 224.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(OverlayPropertiesDesignTokens.Surface)
             .border(
                 1.dp,
                 OverlayPropertiesDesignTokens.Border,
-                RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                RoundedCornerShape(16.dp)
             )
-            .padding(16.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
             .heightIn(max = maxSheetHeight)
             .testTag("overlay-properties-panel-root")
     ) {
-        // Header
+        // Header — matches the timeline Properties card ("Properties ⌄").
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.PictureInPicture,
-                    contentDescription = null,
-                    tint = ApexPalette.NeonCyan,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Edit Overlay",
+                    text = "Properties",
                     color = Color.White,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.width(8.dp))
-                androidx.compose.foundation.layout.Box(
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Edit Overlay",
+                    color = OverlayPropertiesDesignTokens.Accent,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(5.dp))
                         .background(OverlayPropertiesDesignTokens.Accent.copy(alpha = 0.14f))
-                        .border(1.dp, OverlayPropertiesDesignTokens.Accent.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "Properties",
-                        color = OverlayPropertiesDesignTokens.Accent,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                )
             }
-            IconButton(onClick = onClose) {
+            IconButton(onClick = onClose, modifier = Modifier.size(30.dp)) {
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "Close",
-                    tint = Color.White.copy(alpha = 0.85f)
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
         Text(
             text = clip.name,
             color = ApexPalette.TextPrimary.copy(alpha = 0.6f),
-            fontSize = 11.sp,
-            modifier = Modifier.padding(top = 0.dp, bottom = 2.dp)
-        )
-        Text(
-            text = "Scroll for transform, style, track and keyframes",
-            color = ApexPalette.TextPrimary.copy(alpha = 0.5f),
             fontSize = 10.sp,
-            modifier = Modifier.padding(bottom = 6.dp)
+            modifier = Modifier.padding(top = 0.dp, bottom = 4.dp)
         )
 
         // All edit groups live in one vertical scroll surface, so no controls
@@ -224,6 +212,61 @@ fun OverlayPropertiesPanel(
                 .testTag("overlay-properties-panel-content"),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // Quick properties card — Opacity / Scale / Speed / Volume + colour swatches.
+            PropsCard {
+                val overlayView = remember(clip) { OverlayClip.from(clip) }
+                PanelSliderRow(
+                    label = "Opacity",
+                    valueLabel = "${(clip.pipOpacity.coerceIn(0f, 1f) * 100).toInt()}%",
+                    value = clip.pipOpacity.coerceIn(0f, 1f),
+                    onValueChange = onOpacity
+                )
+                PanelSliderRow(
+                    label = "Scale",
+                    valueLabel = "${(overlayView.scale * 100).toInt()}%",
+                    value = overlayView.scale,
+                    valueRange = OverlayClip.MIN_SCALE..OverlayClip.MAX_SCALE,
+                    onValueChange = { onLayout(overlayView.x, overlayView.y, it, overlayView.rotationDeg) }
+                )
+                PanelSliderRow(
+                    label = "Speed",
+                    valueLabel = "${String.format(Locale.US, "%.2f", clip.speedMultiplier.coerceIn(0.25f, 3f))}x",
+                    value = clip.speedMultiplier.coerceIn(0.25f, 3f),
+                    valueRange = 0.25f..3f,
+                    onValueChange = onSpeed
+                )
+                if (isVideo) {
+                    PanelSliderRow(
+                        label = "Volume",
+                        valueLabel = "${(clip.overlayVolume * 100).toInt()}%",
+                        value = (clip.overlayVolume / 2f).coerceIn(0f, 1f),
+                        onValueChange = { onVolume(it * 2f) }
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OverlayPropertiesDesignTokens.QUICK_SWATCHES.forEach { argb ->
+                        val selectedSwatch = clip.overlayBorderColor == argb
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(30.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(argb))
+                                .border(
+                                    if (selectedSwatch) 2.dp else 0.dp,
+                                    if (selectedSwatch) Color.White else Color.Transparent,
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .clickable { onBorder(clip.overlayBorderWidth, argb) }
+                        )
+                    }
+                }
+            }
+
             // HDR Overlay — one-tap grade presets, right after the
             // header/clip name. The grade lands on this overlay layer;
             // Blend / Opacity / Blend strength below (and in the next
@@ -485,7 +528,8 @@ fun OverlayPropertiesPanel(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(ApexPalette.NeonCyan)
+                    .background(ApexPalette.NeonPurple.copy(alpha = 0.18f))
+                    .border(1.dp, ApexPalette.NeonPurple.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                     .clickable { onAddKeyframe() }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -493,13 +537,13 @@ fun OverlayPropertiesPanel(
                 Icon(
                     Icons.Default.Add,
                     contentDescription = null,
-                    tint = Color.Black,
+                    tint = ApexPalette.NeonPurple,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = "Add at ${formatOverlayKfTime(playheadMs)}",
-                    color = Color.Black,
+                    color = ApexPalette.NeonPurple,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -627,6 +671,7 @@ private fun PanelSliderRow(
     label: String,
     valueLabel: String,
     value: Float,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     onValueChange: (Float) -> Unit
 ) {
     Row(
@@ -640,14 +685,15 @@ private fun PanelSliderRow(
         Text(text = valueLabel, color = OverlayPropertiesDesignTokens.Accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
     Slider(
-        value = value.coerceIn(0f, 1f),
+        value = value.coerceIn(valueRange.start, valueRange.endInclusive),
+        valueRange = valueRange,
         onValueChange = onValueChange,
         colors = SliderDefaults.colors(
             thumbColor = Color.White,
             activeTrackColor = OverlayPropertiesDesignTokens.Accent,
             inactiveTrackColor = Color(0xFF24333C)
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().height(28.dp)
     )
 }
 

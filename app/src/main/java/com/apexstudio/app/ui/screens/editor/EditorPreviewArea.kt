@@ -117,9 +117,12 @@ fun VideoPreviewArea(
     onRotateOverlayClip: ((id: String, deltaDeg: Float, persist: Boolean) -> Unit)? = null,
     onOverlayGestureEnd: ((String) -> Unit)? = null,
     onRemoveOverlayClip: ((String) -> Unit)? = null,
+    onDuplicateOverlayClip: ((String) -> Unit)? = null,
     // Keyframe upsert for canvas gestures while the selected overlay
     // has keyframes (gesture edits the keyframe, not pip base values).
     onUpsertOverlayKeyframe: ((id: String, timeMs: Long, x: Float, y: Float, scale: Float, rotationDeg: Float, opacity: Float, persist: Boolean) -> Unit)? = null,
+    // Free transform (pinch zoom / two-finger rotate / drag) for overlays.
+    onFreeTransformOverlayClip: ((id: String, free: com.apexstudio.app.domain.model.transform.FreeClipTransform, persist: Boolean) -> Unit)? = null,
     isCoverMode: Boolean = DEFAULT_PREVIEW_COVER_MODE,
     adjustments: com.apexstudio.app.domain.model.VideoAdjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
     activeFilterId: String? = null,
@@ -230,6 +233,11 @@ fun VideoPreviewArea(
     // underneath.
     backgroundRemovalClip: MediaClip? = null,
     backgroundRemovalClips: List<MediaClip> = emptyList(),
+    // When ON (Low-End Performance Mode) the preview omits the background
+    // removal/body-effect matte compositing: preview is lightened, export
+    // still bakes the user's saved settings. The saved clip settings are
+    // never modified.
+    lowEndPerformanceMode: Boolean = false,
     onBackgroundRemovalError: (String) -> Unit = {},
     photoCropActive: Boolean = false,
     onPhotoCropRectChange: ((com.apexstudio.app.domain.model.PhotoCropRect) -> Unit)? = null,
@@ -891,7 +899,7 @@ fun VideoPreviewArea(
             // Background removal matte (PR-A): cutout over checkerboard,
             // directly above the video layer and below the grade/FX
             // overlays so their relative order is unchanged.
-            if (photoClip == null && backgroundRemovalClip != null) {
+            if (photoClip == null && backgroundRemovalClip != null && !lowEndPerformanceMode) {
                 BackgroundRemovalMatteOverlay(
                     clip = backgroundRemovalClip,
                     clips = backgroundRemovalClips,
@@ -1360,7 +1368,11 @@ fun VideoPreviewArea(
                     },
                     onOverlayGestureEnd = { onOverlayGestureEnd?.invoke(it) },
                     onRemoveOverlayClip = { onRemoveOverlayClip?.invoke(it) },
+                    onDuplicateOverlayClip = onDuplicateOverlayClip,
                     onUpsertOverlayKeyframe = onUpsertOverlayKeyframe,
+                    onFreeTransformOverlayClip = { id, free, persist ->
+                        onFreeTransformOverlayClip?.invoke(id, free, persist)
+                    },
                     modifier = Modifier.fillMaxSize()
                 )
             }

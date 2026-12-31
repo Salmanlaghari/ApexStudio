@@ -16,6 +16,7 @@ import com.apexstudio.app.ui.theme.ApexTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestHighestRefreshRate()
         enableEdgeToEdge()
         setContent {
             ApexTheme {
@@ -26,6 +27,36 @@ class MainActivity : ComponentActivity() {
                     ApexRoot()
                 }
             }
+        }
+    }
+
+    /**
+     * Ask the display for its highest refresh-rate mode (up to 120Hz) at the
+     * current resolution so editor scrolling, dragging and sheet animations
+     * run at the panel's real refresh rate instead of the default 60Hz. Safe
+     * no-op when the device exposes only one mode or the call is rejected.
+     */
+    private fun requestHighestRefreshRate() {
+        try {
+            val display: android.view.Display? =
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) display
+                else @Suppress("DEPRECATION") windowManager.defaultDisplay
+            val modes = display?.supportedModes ?: return
+            val current = display.mode ?: return
+            val sameResolution = modes.filter {
+                it.physicalWidth == current.physicalWidth &&
+                    it.physicalHeight == current.physicalHeight
+            }
+            val candidates = sameResolution.ifEmpty { modes.toList() }
+            val upTo120 = candidates.filter { it.refreshRate <= 120.5f }
+            val best = (upTo120.ifEmpty { candidates }).maxByOrNull { it.refreshRate } ?: return
+            if (best.modeId != current.modeId) {
+                window.attributes = window.attributes.apply {
+                    preferredDisplayModeId = best.modeId
+                }
+            }
+        } catch (_: Exception) {
+            // Keep the system default mode; never crash over a display hint.
         }
     }
 }

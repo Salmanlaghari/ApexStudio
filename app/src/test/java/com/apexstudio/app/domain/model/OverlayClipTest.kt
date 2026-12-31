@@ -58,17 +58,25 @@ class OverlayClipTest {
         val jagged = overlay().copy(
             trimStartMs = -5_000L,   // below source zero
             trimEndMs = 999_999L,    // past the end of the media
-            pipScale = 3.5f,         // pre-normalisation bug
-            pipX = -2f,
+            pipScale = 15.0f,        // past 1000% max zoom
+            pipX = -20f,
             pipOpacity = 4f
         )
         val view = OverlayClip.from(jagged)
         assertEquals(0L, view.startMs)
         assertEquals(30_000L, view.endMs)
         assertEquals(OverlayClip.MAX_SCALE, view.scale, 0.0001f)
-        assertEquals(0f, view.x, 0.0001f)
+        assertEquals(-4.0f, view.x, 0.0001f)
         assertEquals(1f, view.opacity, 0.0001f)
         assertTrue("window must never invert", view.endMs > view.startMs)
+
+        // Unzoomed overlay (<= 100%) keeps centre inside 0..1.
+        val unzoomed = OverlayClip.from(overlay().copy(pipScale = 0.5f, pipX = -2f))
+        assertEquals(0f, unzoomed.x, 0.0001f)
+        // 350% zoom is preserved within the 1000% cap.
+        val zoomed = OverlayClip.from(overlay().copy(pipScale = 3.5f, pipX = -1.0f))
+        assertEquals(3.5f, zoomed.scale, 0.0001f)
+        assertEquals(-1.0f, zoomed.x, 0.0001f)
     }
 
     @Test
@@ -207,6 +215,39 @@ class OverlayClipTest {
         assertFalse("lane 0 is the video lane, overlays need their own", mainLane.isOnOwnTrack)
         val valid = own.copy(layer = 9)
         assertTrue(valid.isOnOwnTrack)
+    }
+
+    @Test
+    fun `end handle extends overlay to full source duration but not beyond`() {
+        val view = OverlayClip.from(overlay()) // source 30s, window 2s..10s
+        val full = view.withEnd(view.sourceDurationMs)
+        assertEquals(view.sourceDurationMs, full.endMs)
+        assertEquals(view.startMs, full.startMs)
+        // Extending past the source is clamped to the source end.
+        val beyond = view.withEnd(view.sourceDurationMs + 1_000_000L)
+        assertEquals(view.sourceDurationMs, beyond.endMs)
+        // Minimum duration is 1 ms: end cannot go to/before start.
+        val min = view.withEnd(view.startMs)
+        assertEquals(view.startMs + 1L, min.endMs)
+        assertTrue(min.endMs > min.startMs)
+    }
+
+    @Test
+    fun `trimmed extends to full duration and never beyond or below minimum`() {
+        val view = OverlayClip.from(overlay())
+        // Full-span request clamps exactly to the source (full duration).
+        val full = view.trimmed(0L, view.sourceDurationMs)
+        assertEquals(0L, full.startMs)
+        assertEquals(view.sourceDurationMs, full.endMs)
+        assertEquals(view.sourceDurationMs, full.durationMs)
+        // Requested end beyond source clamps to source end.
+        val beyond = view.trimmed(0L, Long.MAX_VALUE)
+        assertEquals(view.sourceDurationMs, beyond.endMs)
+        // Zero-length request collapses to the minimum 1 ms span.
+        val min = view.trimmed(5_000L, 5_000L)
+        assertEquals(5_000L, min.startMs)
+        assertEquals(5_001L, min.endMs)
+        assertEquals(1L, min.durationMs)
     }
 
     @Test

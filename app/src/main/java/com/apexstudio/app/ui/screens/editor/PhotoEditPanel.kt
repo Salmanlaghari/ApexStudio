@@ -226,14 +226,15 @@ fun PhotoEditPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(ApexPalette.NeonCyan)
+                .background(ApexPalette.NeonPurple.copy(alpha = 0.18f))
+                .border(1.dp, ApexPalette.NeonPurple.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
                 .clickable { onClose() }
                 .padding(vertical = 12.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 "Done — lag gaya",
-                color = Color.Black,
+                color = ApexPalette.NeonPurple,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )

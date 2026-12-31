@@ -792,6 +792,16 @@ data class TextMaskKeyframe(
 
 const val APEX_WATERMARK_OVERLAY_ID = "apexstudio-watermark"
 
+/**
+ * Default visible copy of the baked ApexStudio corner watermark. It used to read
+ * "A ApexStudio 4K" (with the legacy "A " prefix and the output-resolution
+ * suffix baked into the artwork); device users reported the preview and export
+ * showing a stray "A " and a 4K tag on 1080p/720p exports, so the default is
+ * now simply "ApexStudio". Keep this as the single source of truth for both
+ * the live preview and the export.
+ */
+const val APEX_WATERMARK_DEFAULT_TEXT = "ApexStudio"
+
 /** UI-only placeholder for empty text overlays; never persisted or rendered on export. */
 const val TEXT_OVERLAY_PLACEHOLDER = "TEXT"
 
@@ -821,6 +831,11 @@ data class TextOverlay(
     // (FADE_OUT, SLIDE_DOWN, SHRINK, or NONE).
     val outroAnimationType: String = "NONE",
     val outroAnimationDurationMs: Long = 600L,
+    // Manual text animation options, edited per text and persisted with
+    // the project. Intensity scales the preset's motion (0 = static, 1 =
+    // full strength); direction flips travel where the preset supports it.
+    val animationIntensity: Float = 1f,
+    val animationDirection: String? = null,
     val rotationDeg: Float = 0f,
     val opacity: Float = 1f,
     // Text block alignment relative to the (x, y) anchor:
@@ -1522,6 +1537,8 @@ data class Project(
     val lastTransitionType: String? = null,
     val lastTransitionDurationMs: Long = 500L,
     val transitions: List<ClipTransition> = emptyList(),
+    /** User-created transition presets (base preset + duration/strength/direction). */
+    val customTransitions: List<CustomTransitionPreset> = emptyList(),
     val stickers: List<StickerOverlay> = emptyList(),
     /** Freehand artwork over video; default-empty for legacy project JSON. */
     val videoDrawings: List<VideoDrawingLayer> = emptyList(),
@@ -1598,7 +1615,16 @@ data class Project(
     /** Adjustment layer ids locked against move/trim/delete/reorder (still apply normally). */
     val lockedAdjustmentLayers: Set<String> = emptySet(),
     /** Whether the original video audio is muted; missing legacy JSON defaults to unmuted. */
-    val originalVideoMuted: Boolean = false
+    val originalVideoMuted: Boolean = false,
+    /**
+     * User watermark applied as a project-level layer. Preview and export both
+     * resolve it from this single source of truth, so what the user positions
+     * in the editor is exactly what bakes into the MP4. Default = off, so
+     * legacy project JSON without this field deserialises unchanged.
+     */
+    val watermark: WatermarkSettings = WatermarkSettings(),
+    /** Global Audio Studio DSP settings (EQ, pitch, reverb, echo, bass boost); defaults keep legacy JSON valid. */
+    val audioEffects: ProjectAudioEffects = ProjectAudioEffects()
 ) {
     /** Conservative warning predicate for legacy projects affected by speed-based duration. */
     fun hasLegacyAbsolutePlacementTimingRisk(): Boolean {
@@ -1620,6 +1646,20 @@ data class Project(
         const val CURRENT_TIMELINE_AUTHORITY_VERSION: Int = 1
     }
 }
+
+@Serializable
+data class ProjectAudioEffects(
+    val volume: Float = 0.75f,
+    val lowEQ: Short = 0,
+    val midEQ: Short = 0,
+    val highEQ: Short = 0,
+    val pitchSemitones: Float = 0f,
+    val reverbEnabled: Boolean = false,
+    val reverbPreset: Short = 0,
+    val echoEnabled: Boolean = false,
+    val bassBoostEnabled: Boolean = false,
+    val bassBoostStrength: Short = 0
+)
 
 /**
  * One volume keyframe on an [AudioTrack]: an absolute volume value

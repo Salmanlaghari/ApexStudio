@@ -22,6 +22,15 @@ data class PreviewPolicyInputs(
     val sourceWidth: Int,
     val sourceHeight: Int,
     val sourceFps: Float?,
+    // User-facing preview quality from Settings. "Auto" keeps the device
+    // policy; "High"/"720P" request the 720p tier; "Balanced"/"540P"
+    // request the 540p tier. These values never touch export settings:
+    // export keeps its own resolution/fps/quality.
+    val previewQuality: String = "Auto",
+    // Low-End Performance Mode (Kamzor Phone Mode). Manual ON only. Its
+    // Auto baseline is 540p so a 4 GB phone is not sent to 720p just
+    // because the project happens to be simple.
+    val lowEndMode: Boolean = false,
 )
 
 /** Resolved preview cap: pixel size plus an optional frame-rate cap. */
@@ -51,7 +60,14 @@ object PreviewResolutionPolicy {
     const val SCRUB_MAX_FPS = 60f
 
     fun baseTier(inputs: PreviewPolicyInputs): PreviewTier = when {
+        // Thermal throttling is an environmental signal: it always wins,
+        // even for an explicit manual preview quality.
         inputs.isThermalThrottling -> PreviewTier.TIER_360
+        inputs.previewQuality == "720P" || inputs.previewQuality == "High" -> PreviewTier.TIER_720
+        inputs.previewQuality == "540P" || inputs.previewQuality == "Balanced" -> PreviewTier.TIER_540
+        // Low-end Auto is deliberately a 540p baseline; explicit 720P is
+        // still available when the user asks for it.
+        inputs.lowEndMode -> PreviewTier.TIER_540
         inputs.videoTrackCount >= 2 || inputs.hasActiveGlEffectOrTransition -> PreviewTier.TIER_540
         else -> PreviewTier.TIER_720
     }

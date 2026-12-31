@@ -37,6 +37,18 @@ import kotlin.coroutines.coroutineContext
 
 /** Bounded, offline x3 ESPCN video renderer. This is learned upscaling, not 4K restoration. */
 object VideoUpscaleEngine {
+    /** Maps MediaExtractor sample flags to MediaCodec.BufferInfo flags explicitly. */
+    private fun extractorFlagsToCodecFlags(sampleFlags: Int): Int {
+        var flags = 0
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_KEY_FRAME
+        }
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
+        }
+        return flags
+    }
+
     const val MAX_INPUT_WIDTH = 640
     const val MAX_INPUT_HEIGHT = 360
     const val MAX_DURATION_MS = 5 * 60_000L
@@ -335,7 +347,7 @@ object VideoUpscaleEngine {
                     val size = audioExt.readSampleData(audioBuffer, 0)
                     if (size < 0) { audioEos = true; return }
                     check(size <= audioBuffer.capacity()) { "Audio packet exceeds its declared passthrough buffer size." }
-                    val flags = audioExt.sampleFlags
+                    val flags = extractorFlagsToCodecFlags(audioExt.sampleFlags)
                     val advanced = audioExt.advance()
                     val nextPts = if (advanced) audioExt.sampleTime else -1L
                     // MediaMuxer cannot represent a partial AAC frame. Use the next packet boundary

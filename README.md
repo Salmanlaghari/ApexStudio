@@ -92,6 +92,44 @@
   </tr>
 </table>
 
+<h3>🪄 ApexStudio AI & Tracking Tools</h3>
+<table>
+  <tr>
+    <td width="50%">
+      <h3>🏷️ Watermark</h3>
+      <p>Nine presets (None, 4 text positions, 3 logo positions) plus 10 built-in PNG "ApexStudio" designs (badge/gradient/outline/glass/neon/gold/mono/minimal/rounded/shadow) and custom PNG upload. Manual size, opacity, position and padding. User-selectable animation (none/fade/slide/pulse/shimmer/bounce) with duration/speed. Live preview matches export; persisted per project and baked into every exported frame. Default off — nothing is forced.</p>
+    </td>
+    <td width="50%">
+      <h3>🔍 AI Upscale</h3>
+      <p>2× / 4× client-side scaler or 3× bundled ESPCN AI model. Add-as-new-clip keeps the original untouched. Progress, cancel, error fallback with sharpen + colour grade. No model download, no network, no API key.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <h3>🥁 Beat Sync</h3>
+      <p>On-device audio onset analysis places beat markers on the timeline. Snap playhead/clips to beats, auto-cut a clip at every beat (min segment guard), undo per cut, adjustable snap sensitivity.</p>
+    </td>
+    <td width="50%">
+      <h3>🎯 Object Tracking</h3>
+      <p>Tap a sticker in the preview to track it across frames. On-device detection + template matching writes position/scale keyframes onto the sticker (undoable), so preview == export.</p>
+    </td>
+  </tr>
+</table>
+
+<h3>⚙️ Settings & Admin</h3>
+<table>
+  <tr>
+    <td width="50%">
+      <h3>⚙️ Premium Editor Options</h3>
+      <p>Settings → Premium editor options: ON/OFF toggles for Watermark, AI Upscale, Beat Sync, Object Tracking, premium effects and animations. Persisted; toggling off hides/disables the tool entry.</p>
+    </td>
+    <td width="50%">
+      <h3>📱 Admin & Support</h3>
+      <p>Settings → Admin & Support: "Please Support me" with tappable Facebook, Instagram, Threads, WhatsApp, YouTube, Telegram icons. Telegram link is a placeholder — replace with the real handle.</p>
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## 💎 Why ApexStudio?

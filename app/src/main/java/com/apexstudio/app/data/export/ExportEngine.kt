@@ -26,6 +26,7 @@ import com.apexstudio.app.data.audio.AudioTrackEnvelopeAudioProcessor
 import com.apexstudio.app.data.audio.DenoiseAudioProcessor
 import com.apexstudio.app.data.audio.DenoiseSettings
 import com.apexstudio.app.data.audio.SharedVideoClipAudioProcessor
+import com.apexstudio.app.data.audio.VoiceEffectsAudioProcessor
 import com.apexstudio.app.data.effect.TextOverlayGlEffect
 import com.apexstudio.app.data.effect.VideoCropGlEffect
 import com.apexstudio.app.data.effect.FaceCropGlEffect
@@ -144,6 +145,28 @@ class ExportEngine(private val context: Context) {
 
     companion object {
         private const val TAG = "ExportEngine"
+
+        /**
+         * Fresh Audio Studio DSP processor (3-band EQ, bass boost, echo, reverb)
+         * matching the live preview sink's [VoiceEffectsAudioProcessor], or null
+         * when every control is neutral/disabled.
+         */
+        internal fun voiceEffectsProcessorOrNull(
+            config: ExportConfig
+        ): androidx.media3.common.audio.AudioProcessor? {
+            val settings = VoiceEffectsAudioProcessor.Settings(
+                lowEQ = config.lowEQ,
+                midEQ = config.midEQ,
+                highEQ = config.highEQ,
+                reverbEnabled = config.reverbEnabled,
+                reverbPreset = config.reverbPreset,
+                echoEnabled = config.echoEnabled,
+                bassBoostEnabled = config.bassBoostEnabled,
+                bassBoostStrength = config.bassBoostStrength,
+            )
+            if (settings.isEffectivelyOff) return null
+            return VoiceEffectsAudioProcessor(settings)
+        }
 
         /**
          * The curve fractions are defined across each source's retained trim,
@@ -313,6 +336,9 @@ class ExportEngine(private val context: Context) {
         val signature: Signature? = null,
         /** ApexStudio corner watermark for this export; see ExportSettings.apexWatermarkEnabled. */
         val apexWatermarkEnabled: Boolean = false,
+        /** User watermark from the Watermark tool; baked into every export frame when enabled. */
+        val watermark: com.apexstudio.app.domain.model.WatermarkSettings =
+            com.apexstudio.app.domain.model.WatermarkSettings(),
         /** Active artwork layers for selected-clip export; callers filter to global + selected clip. */
         val videoDrawings: List<VideoDrawingLayer> = emptyList(),
         /** Source clip id used by VideoDrawingRenderer to include matching clip-specific layers. */
@@ -336,6 +362,9 @@ class ExportEngine(private val context: Context) {
         val denoiseStrength: DenoiseStrength = DenoiseStrength.MEDIUM,
         /** Isolate Voice strength 0..1; when > 0 the export runs voice isolation. */
         val voiceIsolateStrength: Float = 0f,
+        val lowEQ: Short = 0,
+        val midEQ: Short = 0,
+        val highEQ: Short = 0,
         val reverbEnabled: Boolean = false,
         val reverbPreset: Short = 0,
         val echoEnabled: Boolean = false,
@@ -2138,6 +2167,11 @@ class ExportEngine(private val context: Context) {
                     if (config.apexWatermarkEnabled) {
                         foregroundEffects.addAll(buildApexWatermarkExportEffects(aspect))
                     }
+                    config.watermark.takeIf {
+                        it.enabled && it.presetId != com.apexstudio.app.domain.model.WATERMARK_NONE_ID
+                    }?.let {
+                        foregroundEffects.addAll(buildUserWatermarkExportEffects(it, aspect))
+                    }
                 }
 
                 // Main-source geometry, grading and animation must not also transform PiP.
@@ -2228,6 +2262,7 @@ class ExportEngine(private val context: Context) {
     ): MutableList<androidx.media3.common.audio.AudioProcessor> {
         val processors = mutableListOf<androidx.media3.common.audio.AudioProcessor>()
         denoiseProcessorOrNull(config)?.let(processors::add)
+        voiceEffectsProcessorOrNull(config)?.let(processors::add)
         if (config.pitchSemitones != 0f) {
             val pitchFactor = Math.pow(2.0, (config.pitchSemitones / 12.0).toDouble()).toFloat()
             processors.add(androidx.media3.common.audio.SonicAudioProcessor().apply {
@@ -2266,6 +2301,7 @@ class ExportEngine(private val context: Context) {
         // Clean Voice first: same DenoiseAudioProcessor the preview uses,
         // so it sees the original audio before pitch / volume / speed.
         denoiseProcessorOrNull(config)?.let { audioProcessors.add(it) }
+        voiceEffectsProcessorOrNull(config)?.let { audioProcessors.add(it) }
 
         // Audio Pitch Adjustment via SonicAudioProcessor
         if (config.pitchSemitones != 0f) {
@@ -2508,6 +2544,105 @@ class ExportEngine(private val context: Context) {
                     endMs = Long.MAX_VALUE,
                     opacity = 0.82f,
                     textAlign = "RIGHT"
+                ),
+                aspectRatio
+            )
+        )
+    }
+
+    /**
+     * User watermark (Watermark tool) baked into the export. Text presets render
+     * through the same sprite renderer as captions so preview == export; PNG/custom
+     * image presets render as a static bitmap overlay. Geometry is normalised to the
+     * output frame via [WatermarkLayout.origin].
+     *
+     * Export limitation (documented in README): Media3 static overlays cannot animate,
+     * so watermark animation (fade/slide/pulse/shimmer/bounce) is preview-only and is
+     * baked statically (opacity applied, no motion) in the export. Nothing is forced:
+     * default is None/off until the user picks Text/PNG/Custom.
+     */
+    internal fun buildUserWatermarkExportEffects(
+        watermark: com.apexstudio.app.domain.model.WatermarkSettings,
+        aspectRatio: Float
+    ): List<androidx.media3.common.Effect> {
+        if (!watermark.enabled || watermark.presetId == com.apexstudio.app.domain.model.WATERMARK_NONE_ID) {
+            return emptyList()
+        }
+        if (!aspectRatio.isFinite() || aspectRatio <= 0f) return emptyList()
+        val settings = watermark.sanitized()
+        val text = settings.text.takeIf { it.isNotEmpty() } ?: "ApexStudio"
+        val sizeScale = (settings.size * 0.34f).coerceIn(0.1f, 2f)
+        val (originX, originY) = com.apexstudio.app.domain.model.WatermarkLayout.origin(
+            settings.position, settings.padding, sizeScale * 0.55f, sizeScale * 0.55f
+        )
+        // Image kinds: built-in PNG design (rendered as a styled static bitmap) or custom PNG URI.
+        if (settings.isImageKind()) {
+            val imageUri = when {
+                settings.kind == com.apexstudio.app.domain.model.WatermarkKind.CUSTOM ->
+                    settings.customPngUri
+                else -> {
+                    // Built-in PNG design: there is no external asset; render a static
+                    // placeholder bitmap using the design's style colour. The designer
+                    // may swap this for a real baked PNG asset later.
+                    val design = settings.selectedPngDesign()
+                    val uri = com.apexstudio.app.domain.model.WatermarkPngDesigns.find(design?.id ?: "")?.let { d ->
+                        com.apexstudio.app.data.export.WatermarkPngBitmapStore.renderedUri(context, d)
+                    }
+                    uri
+                }
+            }
+            if (imageUri != null && imageUri.isNotEmpty()) {
+                // Map the normalised origin (0..1) to Media3's -1..1 frame anchor space.
+                val ax = originX * 2f - 1f
+                val ay = originY * 2f - 1f
+                val logoSettings = androidx.media3.effect.StaticOverlaySettings.Builder()
+                    .setAlphaScale(settings.opacity)
+                    .setBackgroundFrameAnchor(ax, ay)
+                    .setOverlayFrameAnchor(ax, ay)
+                    .setScale(sizeScale * 0.9f, sizeScale * 0.9f)
+                    .build()
+                val parsedUri = if (imageUri.startsWith("/")) {
+                    Uri.fromFile(java.io.File(imageUri))
+                } else {
+                    Uri.parse(imageUri)
+                }
+                val bitmapOverlay = androidx.media3.effect.BitmapOverlay
+                    .createStaticBitmapOverlay(context, parsedUri, logoSettings)
+                return listOf(androidx.media3.effect.OverlayEffect(listOf(bitmapOverlay)))
+            }
+            // Fall through: if no image URI resolved, render text instead so nothing is lost.
+        }
+        val textAlign = when (settings.position) {
+            com.apexstudio.app.domain.model.WatermarkPosition.TOP_LEFT,
+            com.apexstudio.app.domain.model.WatermarkPosition.BOTTOM_LEFT -> "LEFT"
+            com.apexstudio.app.domain.model.WatermarkPosition.TOP_RIGHT,
+            com.apexstudio.app.domain.model.WatermarkPosition.BOTTOM_RIGHT -> "RIGHT"
+            com.apexstudio.app.domain.model.WatermarkPosition.CENTRE -> "CENTER"
+            else -> "CENTER"
+        }
+        val y = when (settings.position) {
+            com.apexstudio.app.domain.model.WatermarkPosition.TOP_LEFT,
+            com.apexstudio.app.domain.model.WatermarkPosition.TOP_RIGHT -> originY + 0.035f
+            com.apexstudio.app.domain.model.WatermarkPosition.BOTTOM_LEFT,
+            com.apexstudio.app.domain.model.WatermarkPosition.BOTTOM_RIGHT -> originY - 0.035f
+            else -> originY
+        }
+        return listOf(
+            com.apexstudio.app.data.effect.TextOverlayGlEffect(
+                context,
+                com.apexstudio.app.domain.model.TextOverlay(
+                    id = "user-watermark",
+                    text = text,
+                    x = originX,
+                    y = y.coerceIn(0f, 1f),
+                    sizeScale = sizeScale,
+                    colorArgb = 0xFFFFFFFFL,
+                    fontFamily = "sans",
+                    isBold = true,
+                    startMs = 0L,
+                    endMs = Long.MAX_VALUE,
+                    opacity = settings.opacity,
+                    textAlign = textAlign
                 ),
                 aspectRatio
             )

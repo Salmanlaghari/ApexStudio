@@ -635,22 +635,23 @@ class TimelineWorkspaceLayoutTest {
                 })
         }
         composeRule.waitForIdle()
-        // Overlay rows scroll in their own area above the pinned Main
-        // lane (V5 frontmost on top); Main stays visible at all times
-        // and the bottom of the overlay scroll shows V2, the lowest
-        // overlay row, directly above Main.
-        val rail = composeRule.onNodeWithContentDescription("V5 overlay").fetchSemanticsNode().boundsInRoot
-        val chip = composeRule.onNodeWithTag("timeline-overlay-clip-overlay-4", useUnmergedTree = true)
+        // Overlay rows scroll in their own area BELOW the pinned Main
+        // lane (V2 directly below Main; V5 lowest in timeline = frontmost
+        // in preview/export). Main stays visible at all times.
+        val mainBounds = composeRule.onNodeWithContentDescription("Main video track")
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val rail = composeRule.onNodeWithContentDescription("V2 overlay").fetchSemanticsNode().boundsInRoot
+        val chip = composeRule.onNodeWithTag("timeline-overlay-clip-overlay-1", useUnmergedTree = true)
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("V2 overlay row must sit below Main: main=$mainBounds chip=$chip", chip.top >= mainBounds.bottom - 2f)
         assertTrue("Lane identity follows its clip: rail=$rail chip=$chip", kotlin.math.abs(rail.center.y - chip.center.y) < 12f * composeRule.density.density)
-        composeRule.onNodeWithContentDescription("Main video track").assertIsDisplayed()
         composeRule.runOnIdle {
             assertTrue("Compact timeline must retain a vertical scroll range", vertical.maxValue > 0)
             vertical.dispatchRawDelta(vertical.maxValue.toFloat())
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Main video track").assertIsDisplayed()
-        composeRule.onNodeWithTag("timeline-overlay-clip-overlay-1", useUnmergedTree = true)
+        composeRule.onNodeWithTag("timeline-overlay-clip-overlay-4", useUnmergedTree = true)
             .assertIsDisplayed()
     }
 

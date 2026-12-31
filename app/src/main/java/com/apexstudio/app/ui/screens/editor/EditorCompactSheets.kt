@@ -146,7 +146,7 @@ fun EditorCompactActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     selected: Boolean = false,
-    tag: String? = null
+    testTag: String? = null
 ) {
     Box(
         modifier = modifier
@@ -166,7 +166,7 @@ fun EditorCompactActionButton(
                 role = Role.Button,
                 onClick = onClick
             )
-            .then(if (tag != null) testTag(tag) else Modifier)
+            .then(if (testTag != null) androidx.compose.ui.platform.testTag(testTag) else Modifier)
             .padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
         Text(
@@ -190,7 +190,7 @@ fun PremiumActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    tag: String? = null
+    testTag: String? = null
 ) {
     Box(
         modifier = modifier
@@ -200,7 +200,7 @@ fun PremiumActionButton(
             .background(ApexPalette.NeonPurple.copy(alpha = 0.18f))
             .border(1.dp, ApexPalette.NeonPurple.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .then(if (tag != null) testTag(tag) else Modifier)
+            .then(if (testTag != null) androidx.compose.ui.platform.testTag(testTag) else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -235,7 +235,7 @@ fun EditorCompactGhostButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     tint: Color = ApexPalette.TextSecondary,
-    tag: String? = null
+    testTag: String? = null
 ) {
     Box(
         modifier = modifier
@@ -243,7 +243,7 @@ fun EditorCompactGhostButton(
             .clip(RoundedCornerShape(12.dp))
             .background(ApexPalette.BgElevated.copy(alpha = 0.7f))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .then(if (tag != null) testTag(tag) else Modifier)
+            .then(if (testTag != null) androidx.compose.ui.platform.testTag(testTag) else Modifier)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Text(

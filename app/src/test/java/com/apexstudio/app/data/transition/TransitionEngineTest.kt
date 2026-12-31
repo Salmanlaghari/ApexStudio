@@ -3,8 +3,10 @@ package com.apexstudio.app.data.transition
 import com.apexstudio.app.data.gl.GlTransitionInfo
 import com.apexstudio.app.data.gl.PackedTransitionGlEffect
 import com.apexstudio.app.domain.model.ClipTransition
+import com.apexstudio.app.domain.model.CustomTransitionPreset
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

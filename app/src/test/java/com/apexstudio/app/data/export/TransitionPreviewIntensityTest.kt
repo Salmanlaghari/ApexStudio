@@ -94,7 +94,7 @@ class TransitionPreviewIntensityTest {
         assertEquals(500L, planned.durationMs)
         assertEquals("cross_dissolve", planned.type)
         @Suppress("unused")
-private val previewIntensityUnused = ClipTransition(
+        val previewIntensityUnused = ClipTransition(
     fromClipId = "",
     toClipId = "",
     type = "none",

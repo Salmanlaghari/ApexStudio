@@ -489,7 +489,7 @@ fun SettingsScreen(
             cornerRadius = 22.dp
         ) {
             Column {
-                SettingsSectionTitle("Premium Editor Options")
+                SettingsSectionTitle("Performance")
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Low-End Performance Mode (Kamzor Phone Mode) lightens preview rendering, " +

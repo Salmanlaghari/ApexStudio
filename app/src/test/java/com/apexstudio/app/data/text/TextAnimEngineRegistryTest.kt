@@ -14,12 +14,19 @@ class TextAnimEngineRegistryTest {
     private fun overlay(text: String = "Hello Brave World"): TextOverlay =
         TextOverlay(id = "t", text = text, startMs = 0L, endMs = 5_000L, animationType = "NONE")
 
+    private fun nonzeroDelta(a: TextAnimEngine.State, b: TextAnimEngine.State): Boolean =
+        a.alpha != b.alpha ||
+            a.scaleX != b.scaleX || a.scaleY != b.scaleY ||
+            a.transXFrac != b.transXFrac || a.transYFrac != b.transYFrac ||
+            a.rotXDeg != b.rotXDeg || a.rotYDeg != b.rotYDeg || a.rotZDeg != b.rotZDeg ||
+            a.blurFrac != b.blurFrac || (a.charsToShow ?: -1) != (b.charsToShow ?: -1)
+
     private fun nonzeroDelta(a: TextFrameState, b: TextFrameState): Boolean =
         a.alpha != b.alpha ||
             a.scaleX != b.scaleX || a.scaleY != b.scaleY ||
             a.dxFrac != b.dxFrac || a.dyFrac != b.dyFrac ||
             a.rotationDeg != b.rotationDeg ||
-            a.blurFrac != b.blurFrac || (a.charsToShow ?: -1) != (b.charsToShow ?: -1)
+            a.blurFrac != b.blurFrac
 
     // ------------------------------------------------------------------
     // Preset integrity: every registered preset really animates.

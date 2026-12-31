@@ -1,7 +1,6 @@
 package com.apexstudio.app.ui.screens.editor
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.aspectRatio
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,10 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.effect.WorkspaceFilterThumbnailGenerator
 import com.apexstudio.app.domain.model.ClipCategoryIsolation
-import com.apexstudio.app.domain.model.ClipEffectsSelection
 import com.apexstudio.app.domain.model.EffectStack
 import com.apexstudio.app.domain.model.MediaClip
-import com.apexstudio.app.domain.model.StylisticEffectType
 import com.apexstudio.app.domain.model.WorkspaceEffect
 import com.apexstudio.app.domain.model.WorkspaceEffectPresets
 import com.apexstudio.app.ui.theme.EditorPalette
@@ -143,8 +141,8 @@ fun EffectsBottomSheet(
                     thumbnails = rendered
                     generating = false
                 }
-            } catch (_: CancellationException) {
-                throw _
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 withContext(Dispatchers.Main) { generating = false }
             }
@@ -161,8 +159,12 @@ fun EffectsBottomSheet(
             return
         }
         val index = draft.indexOfFirst { it.id == id }
-        val currentIntensity = if (index >= 0) draft[index].intensity else intensity
-        val clamped = currentIntensity.coerceIn(0f, 1f)
+        // Re-selecting an existing row shows/uses its stored intensity.
+        // A BRAND-NEW effect defaults to full strength (1f), never a stale
+        // slider value from a previously selected effect.
+        val newEffect = index < 0
+        val baseIntensity = if (newEffect) 1f else draft[index].intensity
+        val clamped = baseIntensity.coerceIn(0f, 1f)
         intensity = clamped
         selectedEffectId = id
         draft = if (index >= 0) {
@@ -195,16 +197,14 @@ fun EffectsBottomSheet(
     }
 
     fun confirm() {
+        // Preserve the clip's existing stylistic/colour-adjust fields; this
+        // sheet owns ONLY the workspace effect stack. Reading the current
+        // selection and overriding just workspaceEffects prevents clobbering
+        // a stylistic effect / intensity / param the user set elsewhere.
+        val current = ClipCategoryIsolation.readEffects(originalClip)
         val written = ClipCategoryIsolation.writeEffects(
             originalClip,
-            ClipEffectsSelection(
-                stylisticEffect = StylisticEffectType.NONE,
-                stylisticIntensity = 1f,
-                effectParam = 0.5f,
-                workspaceEffects = draft.toList(),
-                bodyEffect = originalClip.bodyEffect,
-                projectVideoEffectId = originalClip.projectVideoEffectId
-            )
+            current.copy(workspaceEffects = draft.toList())
         )
         onConfirm(written)
     }
@@ -355,7 +355,7 @@ fun EffectsBottomSheet(
                 ) { Text("Cancel", fontSize = 14.sp) }
                 Spacer(Modifier.weight(1f))
                 Button(
-                    onClick = confirm,
+                    onClick = { confirm() },
                     modifier = Modifier
                         .testTag("effects-confirm")
                         .background(
@@ -476,11 +476,12 @@ private fun EffectTile(
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(8.dp))
-                .background(
-                    if (thumb != null) Color.Transparent
-                    else Brush.linearGradient(
-                        colors = listOf(Color(0xFF49E0C0), EditorPalette.NeonPurple)
-                    )
+                .then(
+                    if (thumb == null) Modifier.background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFF49E0C0), EditorPalette.NeonPurple)
+                        )
+                    ) else Modifier
                 )
         ) {
             if (thumb != null) {

@@ -12,6 +12,7 @@ import com.apexstudio.app.data.effect.WorkspaceEffectGlEffect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -213,5 +214,101 @@ class EffectsBottomSheetTest {
             // Real renderer: not passthrough.
             assertTrue("$id has no shader kind", WorkspaceEffectGlEffect.kindFor(id) >= 0)
         }
+    }
+
+    // ---- Shader-kind collisions: every preset maps to a UNIQUE kind ----
+
+    @Test
+    fun noTwoEffectsShareAShaderKind() {
+        // No preset id may resolve to the same shader kind as another id.
+        // The FX_* looks previously aliased existing kinds (RETRO_35MM=38,
+        // VFX_CHROMATIC_SPLIT=23, CYBERPUNK_GLOW=32, SPLIT_2=3,
+        // VFX_EDGE_GLOW=27, SMOKE_FOG=33, VFX_SCAN_GLITCH=24), which made
+        // them render as the wrong effect. Each FX id must have a unique
+        // kind (43-49) that no other preset uses.
+        val kindOwners = HashMap<Int, String>()
+        for (id in WorkspaceEffectPresets.all) {
+            val kind = WorkspaceEffectGlEffect.kindFor(id)
+            if (kind < 0) continue // passthrough/unmapped ids are not rendered
+            val prev = kindOwners[kind]
+            assertNull(
+                "Shader-kind collision: '$id' and '$prev' both use kind $kind",
+                prev
+            )
+            kindOwners[kind] = id
+        }
+    }
+
+    @Test
+    fun princeEffectsHaveDedicatedUniqueKinds() {
+        val expectedKinds = mapOf(
+            WorkspaceEffectPresets.FX_1994 to 43,
+            WorkspaceEffectPresets.FX_3D_GLASSES to 44,
+            WorkspaceEffectPresets.FX_ACID_BLOTTER to 45,
+            WorkspaceEffectPresets.FX_APP_WINDOW to 46,
+            WorkspaceEffectPresets.FX_AURA to 47,
+            WorkspaceEffectPresets.FX_BLURRED to 48,
+            WorkspaceEffectPresets.FX_CAMERA_SHAKE to 49
+        )
+        for ((id, kind) in expectedKinds) {
+            assertEquals(
+                "$id must use its dedicated kind $kind",
+                kind,
+                WorkspaceEffectGlEffect.kindFor(id)
+            )
+        }
+        // And those kinds must not collide with any legacy preset kind.
+        val legacyKinds = WorkspaceEffectPresets.all
+            .filter { it !in expectedKinds.keys }
+            .map { WorkspaceEffectGlEffect.kindFor(it) }
+            .filter { it >= 0 }
+        for ((id, kind) in expectedKinds) {
+            assertFalse(
+                "$id kind $kind collides with a legacy effect",
+                kind in legacyKinds
+            )
+        }
+    }
+
+    // ---- Confirm() preserves the clip's stylistic effect ----
+
+    @Test
+    fun confirmPreservesStylisticEffect() {
+        // Mirrors EffectsBottomSheet.confirm(): read the clip's current
+        // selection, override ONLY workspaceEffects, write back. A stylistic
+        // effect set elsewhere must survive (previously hardcoded to NONE).
+        val clip = sampleClip("styled").copy(
+            workspaceEffects = listOf(
+                WorkspaceEffect(id = WorkspaceEffectPresets.MONO, startMs = 0L, endMs = 5_000L, intensity = 0.8f)
+            )
+        )
+        // Simulate a pre-existing stylistic effect on the clip.
+        val styled = ClipCategoryIsolation.writeEffects(
+            clip,
+            ClipEffectsSelection(
+                stylisticEffect = StylisticEffectType.VIGNETTE,
+                stylisticIntensity = 0.75f,
+                effectParam = 0.4f,
+                workspaceEffects = clip.workspaceEffects,
+                bodyEffect = clip.bodyEffect,
+                projectVideoEffectId = clip.projectVideoEffectId
+            )
+        )
+        val current = ClipCategoryIsolation.readEffects(styled)
+        val draft = listOf(
+            WorkspaceEffect(id = WorkspaceEffectPresets.FX_1994, startMs = 0L, endMs = 5_000L, intensity = 0.5f)
+        )
+        val written = ClipCategoryIsolation.writeEffects(
+            styled,
+            current.copy(workspaceEffects = draft)
+        )
+        assertEquals(
+            "stylisticEffect must be preserved",
+            StylisticEffectType.VIGNETTE,
+            written.gpuFilterConfig.stylisticEffect
+        )
+        assertEquals(0.75f, written.gpuFilterConfig.stylisticIntensity, 0.0001f)
+        assertEquals(0.4f, written.gpuFilterConfig.effectParam, 0.0001f)
+        assertEquals(draft, written.workspaceEffects)
     }
 }

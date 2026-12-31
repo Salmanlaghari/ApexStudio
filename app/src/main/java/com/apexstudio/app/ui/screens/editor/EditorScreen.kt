@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
@@ -2968,9 +2969,10 @@ private fun EditorScreenContent(
             },
             showVideoPropertiesAction = showWideWindowPropertiesAction,
             preview = {
+        val previewColumnScope = this
         Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalEditorPreviewEffects provides currentEffects) {
-        EditorPreviewSection(
+        previewColumnScope.EditorPreviewSection(
             state = state,
             vm = vm,
             exoPlayer = exoPlayer,

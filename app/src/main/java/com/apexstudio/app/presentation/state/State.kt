@@ -341,6 +341,8 @@ data class EditorState(
     // live preview + keyframe pins at the playhead. Separate from overlayPropsOpen
     // so the PiP Properties panel's own opacity slider is never confused with it.
     val opacityPanelOpen: Boolean = false,
+    val ttsPreviewingVoiceId: String? = null,
+    val ttsPreviewError: String? = null,
     val royaltyMusicDialogOpen: Boolean = false,
     val arFilterPanelOpen: Boolean = false,
     val activeArFilterId: String? = null,

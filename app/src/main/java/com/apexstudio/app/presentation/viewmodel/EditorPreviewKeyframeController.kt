@@ -19,6 +19,7 @@ import com.apexstudio.app.domain.model.timeline.animationKeyframeTimes
 import com.apexstudio.app.domain.model.timeline.curveAt
 import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
+import com.apexstudio.app.domain.model.timeline.updateSharedVideoClip
 import com.apexstudio.app.domain.model.timeline.upsertAnimationValue
 import com.apexstudio.app.presentation.state.EditorState
 import kotlinx.coroutines.flow.update

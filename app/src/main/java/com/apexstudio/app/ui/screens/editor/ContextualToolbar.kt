@@ -995,9 +995,19 @@ fun ContextualBottomToolbar(
         onBanners = onBanners,
         onDraw = onDraw,
 
-
         onChallenge = onChallenge,
         onNext = onNext,
+        onArFace = onArFace,
+        onScopes = onScopes,
+        onBgRemover = onBgRemover,
+        onNovaLayers = onNovaLayers,
+        onAeScripts = onAeScripts,
+        onNovaTools = onNovaTools,
+        onCanvas = onCrop,
+        onPinSway = onPinSway,
+        onLayoutPicker = onLayoutPicker,
+        onEditPack = onEditPack,
+        onAutoClip = onAutoClip,
     )
 
     groupToolsKind?.let { kind ->

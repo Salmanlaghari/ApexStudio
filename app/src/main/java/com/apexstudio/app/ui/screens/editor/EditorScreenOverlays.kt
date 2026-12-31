@@ -1750,7 +1750,7 @@ fun FreeTransformPanelOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(com.apexstudio.app.ui.theme.EditorPalette.Surface.copy(alpha = 0.9f))
+            .background(ApexPalette.BgSurface.copy(alpha = 0.9f))
             .clickable { vm.closeFreeTransformPanel() },
         contentAlignment = Alignment.BottomCenter
     ) {

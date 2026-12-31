@@ -15,6 +15,7 @@ import com.apexstudio.app.domain.model.timeline.addAnimationKeyframeAt
 import com.apexstudio.app.domain.model.timeline.copyAnimationKeyframe
 import com.apexstudio.app.domain.model.timeline.moveAnimationKeyframe
 import com.apexstudio.app.domain.model.timeline.removeAnimationKeyframeAt
+import com.apexstudio.app.domain.model.timeline.removeOpacityKeyframeAt
 import com.apexstudio.app.domain.model.timeline.setAnimationCurveAt
 import com.apexstudio.app.domain.model.timeline.upsertAnimationValue
 

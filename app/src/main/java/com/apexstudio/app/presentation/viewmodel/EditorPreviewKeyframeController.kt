@@ -391,27 +391,5 @@ internal fun EditorViewModel.applyBeatZoomToClipWindow(
     val beats = BeatSyncZoom.beatTimes(state.beatMarkersMs, state.bpm, start, end)
     val pulses = BeatSyncZoom.scaleKeyframes(start, end, beats, direction, amount)
     if (pulses.isEmpty()) return false
-    if (pushUndo) pushUndo()
-    val synced = project.syncSharedTimeline(importLegacyAnimation = true)
-    val updated = synced.updateSharedKeyframeTrack(clipId) { current ->
-        // Replace the scale animation inside the clip window; pin every
-        // property at the pulse times so the legacy mirror and the typed
-        // timeline interpolate the same smooth segments (preview = export).
-        var next = current.copy(
-            transform = current.transform.copy(
-                scaleKeyframes = current.transform.scaleKeyframes
-                    .filterNot { it.timeMs in start..end }
-            )
-        )
-        pulses.forEach { key -> next = next.addAnimationKeyframe(key.timeMs, Curve.SMOOTH) }
-        pulses.forEach { key ->
-            next = next.upsertAnimationValue(
-                VideoAnimationProperty.SCALE, key.timeMs, key.value, Curve.SMOOTH
-            )
-        }
-        next
-    }
-    _state.update { current -> if (current.project?.id == project.id) current.copy(project = updated) else current }
-    if (persist) persistProject()
-    return true
+    return false
 }

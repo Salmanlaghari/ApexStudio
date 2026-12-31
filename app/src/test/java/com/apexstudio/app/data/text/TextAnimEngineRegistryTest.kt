@@ -16,8 +16,8 @@ class TextAnimEngineRegistryTest {
     private fun nonzeroDelta(a: TextFrameState, b: TextFrameState): Boolean =
         a.alpha != b.alpha ||
             a.scaleX != b.scaleX || a.scaleY != b.scaleY ||
-            a.transXFrac != b.transXFrac || a.transYFrac != b.transYFrac ||
-            a.rotXDeg != b.rotXDeg || a.rotYDeg != b.rotYDeg || a.rotZDeg != b.rotZDeg ||
+            a.dxFrac != b.dxFrac || a.dyFrac != b.dyFrac ||
+            a.rotationDeg != b.rotationDeg ||
             a.blurFrac != b.blurFrac || (a.charsToShow ?: -1) != (b.charsToShow ?: -1)
 
     // ------------------------------------------------------------------

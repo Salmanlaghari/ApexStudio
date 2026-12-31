@@ -496,6 +496,21 @@ private fun PngDesignThumbnail(
     onClick: () -> Unit
 ) {
     val textMeasurer = rememberTextMeasurer()
+    // Resolve the design base colour in composable context (ApexPalette getters
+    // are @Composable) and pass the plain Color into the DrawScope lambda.
+    val baseColor: Color = when (design.style) {
+        "badge" -> ApexPalette.NeonPurple
+        "gradient" -> Color(0xFFBC6C25)
+        "outline" -> Color.Transparent
+        "glass" -> ApexPalette.NeonPurple.copy(alpha = 0.45f)
+        "neon" -> Color(0xFF00F0FF)
+        "gold" -> Color(0xFFFFD700)
+        "mono" -> Color.White
+        "minimal" -> ApexPalette.NeonPurple.copy(alpha = 0.25f)
+        "rounded" -> ApexPalette.NeonPurple
+        "shadow" -> ApexPalette.NeonPurple
+        else -> ApexPalette.NeonPurple
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -520,7 +535,7 @@ private fun PngDesignThumbnail(
                 val h = size.height
                 val cx = w / 2f
                 val cy = h / 2f
-                val base = watermarkDesignBaseColor(design.style)
+                val base = baseColor
                 // Drop shadow hint for shadow style.
                 if (design.style == "shadow") {
                     drawRoundRect(
@@ -576,23 +591,6 @@ private fun PngDesignThumbnail(
             )
         }
     }
-}
-
-/**
- * Resolve the base colour for a PNG design's visual style (pure, no composables).
- */
-private fun watermarkDesignBaseColor(style: String): Color = when (style) {
-    "badge" -> ApexPalette.NeonPurple
-    "gradient" -> Color(0xFFBC6C25)
-    "outline" -> Color.Transparent
-    "glass" -> ApexPalette.NeonPurple.copy(alpha = 0.45f)
-    "neon" -> Color(0xFF00F0FF)
-    "gold" -> Color(0xFFFFD700)
-    "mono" -> Color.White
-    "minimal" -> ApexPalette.NeonPurple.copy(alpha = 0.25f)
-    "rounded" -> ApexPalette.NeonPurple
-    "shadow" -> ApexPalette.NeonPurple
-    else -> ApexPalette.NeonPurple
 }
 
 /**

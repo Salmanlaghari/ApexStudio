@@ -103,6 +103,12 @@ fun EditorCompactBottomSheet(
     }
 }
 
+/**
+ * Applies a test tag when non-null, resolving the [testTag] modifier extension
+ * in a plain extension scope (avoids ambiguous resolution inside `.then` lambdas).
+ */
+private fun Modifier.withTestTag(tag: String?): Modifier = if (tag != null) testTag(tag) else this
+
 /** Sheet header with the compact, readable title and a normal-size Close button. */
 @Composable
 fun EditorCompactSheetHeader(
@@ -165,7 +171,7 @@ fun EditorCompactActionButton(
                 role = Role.Button,
                 onClick = onClick
             )
-            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
+            .withTestTag(tag)
             .padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
         Text(
@@ -199,7 +205,7 @@ fun PremiumActionButton(
             .background(ApexPalette.NeonPurple.copy(alpha = 0.18f))
             .border(1.dp, ApexPalette.NeonPurple.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
+            .withTestTag(tag)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -242,7 +248,7 @@ fun EditorCompactGhostButton(
             .clip(RoundedCornerShape(12.dp))
             .background(ApexPalette.BgElevated.copy(alpha = 0.7f))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
+            .withTestTag(tag)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Text(

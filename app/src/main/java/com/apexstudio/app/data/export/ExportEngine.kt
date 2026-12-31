@@ -2527,6 +2527,7 @@ class ExportEngine(private val context: Context) {
      * plain text overlay (same sprite renderer as captions), not an AI effect.
      * The default copy is the short [APEX_WATERMARK_DEFAULT_TEXT] ("ApexStudio");
      * the previous "A ApexStudio 4K" baked-in spelling was removed.
+     */
     internal fun buildApexWatermarkExportEffects(
         aspectRatio: Float
     ): List<androidx.media3.common.Effect> {
@@ -2536,7 +2537,7 @@ class ExportEngine(private val context: Context) {
                 context,
                 TextOverlay(
                     id = APEX_WATERMARK_OVERLAY_ID,
-                    text = com.apexstudio.app.domain.model.APEX_WATERMARK_DEFAULT_TEXT,
+                    text = APEX_WATERMARK_DEFAULT_TEXT,
                     x = 0.97f,
                     y = 0.048f,
                     sizeScale = 0.36f,

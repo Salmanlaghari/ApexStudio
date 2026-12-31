@@ -755,7 +755,9 @@ private fun CurveEditorBottomSheet(
                     Text("Reset curve", color = ApexPalette.TextSecondary, fontSize = 12.sp)
                 }
                 Box(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(ApexPalette.NeonCyan)
+                    Modifier.clip(RoundedCornerShape(8.dp))
+                        .background(ApexPalette.NeonPurple.copy(alpha = 0.18f))
+                        .border(1.dp, ApexPalette.NeonPurple.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                         .clickable {
                             if (editing != original) onCommit(original, editing)
                             onDismiss()
@@ -763,7 +765,7 @@ private fun CurveEditorBottomSheet(
                         .testTag("curve-done"),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Done", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Done", color = ApexPalette.NeonPurple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

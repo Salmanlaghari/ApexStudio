@@ -528,7 +528,8 @@ fun OverlayPropertiesPanel(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(ApexPalette.NeonCyan)
+                    .background(ApexPalette.NeonPurple.copy(alpha = 0.18f))
+                    .border(1.dp, ApexPalette.NeonPurple.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                     .clickable { onAddKeyframe() }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -536,13 +537,13 @@ fun OverlayPropertiesPanel(
                 Icon(
                     Icons.Default.Add,
                     contentDescription = null,
-                    tint = Color.Black,
+                    tint = ApexPalette.NeonPurple,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = "Add at ${formatOverlayKfTime(playheadMs)}",
-                    color = Color.Black,
+                    color = ApexPalette.NeonPurple,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )

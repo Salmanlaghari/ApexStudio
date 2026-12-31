@@ -77,7 +77,7 @@ class CompactPanelAndWatermarkTest {
         // Tapping in the empty area ABOVE the compact card dismisses it
         // (tap-outside path) while leaving the preview/timeline reachable.
         compose.onNodeWithTag("compact_sheet_tap_outside").performTouchInput {
-            click(offset = Offset(180f, 40f))
+            click(Offset(180f, 40f))
         }
         compose.runOnIdle { assertTrue(dismissed) }
     }

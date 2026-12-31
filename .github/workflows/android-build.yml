@@ -103,12 +103,10 @@ jobs:
           emulator-boot-timeout: 600
           disable-animations: true
           script: |
-            failed=0
-            bash scripts/ci-gradle-plugin-resolution-retry.sh :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.apexstudio.app.data.export.ExportTimestampParityInstrumentedTest || { echo "::error::VFR_FAILED=ExportTimestampParityInstrumentedTest"; failed=1; }
-            bash scripts/ci-gradle-plugin-resolution-retry.sh :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.apexstudio.app.data.effect.StickerGlLifecycleTest || { echo "::error::VFR_FAILED=StickerGlLifecycleTest"; failed=1; }
-            bash scripts/ci-gradle-plugin-resolution-retry.sh :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.apexstudio.app.data.adjust.AdjustmentsGlEffectShaderTest || { echo "::error::VFR_FAILED=AdjustmentsGlEffectShaderTest"; failed=1; }
-            bash scripts/ci-gradle-plugin-resolution-retry.sh :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.apexstudio.app.ui.screens.editor.EditorPortraitLockInstrumentedTest || { echo "::error::VFR_FAILED=EditorPortraitLockInstrumentedTest"; failed=1; }
-            exit $failed
+            bash scripts/ci-gradle-plugin-resolution-retry.sh :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.apexstudio.app.data.export.ExportTimestampParityInstrumentedTest
+            bash scripts/ci-gradle-plugin-resolution-retry.sh :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.apexstudio.app.data.effect.StickerGlLifecycleTest
+            bash scripts/ci-gradle-plugin-resolution-retry.sh :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.apexstudio.app.data.adjust.AdjustmentsGlEffectShaderTest
+            bash scripts/ci-gradle-plugin-resolution-retry.sh :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.apexstudio.app.ui.screens.editor.EditorPortraitLockInstrumentedTest
 
       - name: Upload instrumentation test results
         if: always()

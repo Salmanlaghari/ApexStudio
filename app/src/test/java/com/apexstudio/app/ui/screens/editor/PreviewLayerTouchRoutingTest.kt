@@ -38,6 +38,7 @@ class PreviewLayerTouchRoutingTest {
                     onMoveOverlayClip = { _, dx, dy, _ -> current = current.copy(pipX = current.pipX + dx, pipY = current.pipY + dy) },
                     onScaleOverlayClip = { _, _, _ -> }, onRotateOverlayClip = { _, _, _ -> },
                     onOverlayGestureEnd = { completed++ }, onRemoveOverlayClip = {},
+                    onFreeTransformOverlayClip = { _, _, _ -> },
                     modifier = Modifier.fillMaxSize()
                 )
                 ScreenWordingObjects(

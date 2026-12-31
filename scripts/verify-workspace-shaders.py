@@ -28,7 +28,7 @@ def run():
         added_filters.append(("filter_" + bare_id, values))
     assert len(added_filters) == 68, f"expected 68 additional presets, found {len(added_filters)}"
     vertex = textwrap.dedent(re.search(r'private val VERTEX_SHADER = """(.*?)"""', source, re.S).group(1)).strip()
-    fragment = textwrap.dedent(re.search(r'fun fragmentShaderSource\(\): String = """(.*?)"""', source, re.S).group(1)).strip()
+    fragment = textwrap.dedent(re.search(r'fun fragmentShaderSource\(\): String \{.*?val source = """(.*?)"""', source, re.S).group(1)).strip()
     display = egl.eglGetDisplay(egl.EGL_DEFAULT_DISPLAY)
     major, minor = egl.EGLint(), egl.EGLint()
     assert egl.eglInitialize(display, major, minor), "EGL initialization failed"

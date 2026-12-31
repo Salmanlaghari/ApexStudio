@@ -37,37 +37,59 @@ class GlslShaderGlEffect(
         private val frameEffectProvider: ((Long) -> WorkspaceEffect?)?,
         useHdr: Boolean,
     ) : BaseGlShaderProgram(useHdr, 4) {
-        private val program = try {
-            GlProgram(VERTEX_SHADER, ShaderPackAdapter.wrapPack(shaderSource))
-        } catch (e: Exception) {
-            throw VideoFrameProcessingException("Failed to compile downloaded filter shader", e)
-        }
+        private val texelUniform = FloatArray(2)
+        private val fallbackProgram: Boolean
+        private val program: GlProgram
+        private val active: Set<String>
         private var width = 1
         private var height = 1
-        private val active: Set<String> = (
-            listOf(
-                "u_strength", "u_time", "u_texel", "u_brightness", "u_contrast",
-                "u_saturation", "u_bypass", "u_size", "u_angle", "u_tint", "u_temp",
-                "u_tintShift", "u_sharpness", "u_vignette", "u_grain", "u_blend",
-            )
-            ).filter { program.getUniformLocation(it) >= 0 }.toSet()
 
         init {
-            program.setBufferAttribute(
-                "aFramePosition",
-                GlUtil.getNormalizedCoordinateBounds(),
-                GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE,
-            )
-            program.setFloatsUniform("uTransformationMatrix", GlUtil.create4x4IdentityMatrix())
-            program.setFloatsUniform(
-                "uTexTransformationMatrix",
-                floatArrayOf(
-                    0.5f, 0f, 0f, 0f,
-                    0f, 0.5f, 0f, 0f,
-                    0f, 0f, 1f, 0f,
-                    0.5f, 0.5f, 0f, 1f,
-                ),
-            )
+            val compiled = runCatching { GlProgram(VERTEX_SHADER, ShaderPackAdapter.wrapPack(shaderSource)) }
+            if (compiled.isSuccess) {
+                program = compiled.getOrThrow()
+                fallbackProgram = false
+                active = (
+                    listOf(
+                        "u_strength", "u_time", "u_texel", "u_brightness", "u_contrast",
+                        "u_saturation", "u_bypass", "u_size", "u_angle", "u_tint", "u_temp",
+                        "u_tintShift", "u_sharpness", "u_vignette", "u_grain", "u_blend",
+                    )
+                    ).filter { program.getUniformLocation(it) >= 0 }.toSet()
+                program.setBufferAttribute(
+                    "aFramePosition",
+                    GlUtil.getNormalizedCoordinateBounds(),
+                    GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE,
+                )
+                program.setFloatsUniform("uTransformationMatrix", GlUtil.create4x4IdentityMatrix())
+                program.setFloatsUniform(
+                    "uTexTransformationMatrix",
+                    floatArrayOf(
+                        0.5f, 0f, 0f, 0f,
+                        0f, 0.5f, 0f, 0f,
+                        0f, 0f, 1f, 0f,
+                        0.5f, 0.5f, 0f, 1f,
+                    ),
+                )
+            } else {
+                // Graceful fallback: a broken downloaded shader leaves the
+                // source frame untouched instead of failing playback/export.
+                program = try {
+                    GlProgram(PASSTHROUGH_VERTEX_SHADER, PASSTHROUGH_FRAGMENT_SHADER)
+                } catch (e: Exception) {
+                    throw VideoFrameProcessingException(
+                        "Failed to compile downloaded filter shader",
+                        compiled.exceptionOrNull() ?: e,
+                    )
+                }
+                fallbackProgram = true
+                active = emptySet()
+                program.setBufferAttribute(
+                    "aFramePosition",
+                    GlUtil.getNormalizedCoordinateBounds(),
+                    GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE,
+                )
+            }
         }
 
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
@@ -78,6 +100,13 @@ class GlslShaderGlEffect(
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             try {
+                if (fallbackProgram) {
+                    program.use()
+                    program.setSamplerTexIdUniform("u_tex", inputTexId, 0)
+                    program.bindAttributesAndUniforms()
+                    GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+                    return
+                }
                 val settings = ShaderSettingsStore.get(effect.id)
                 val live = frameEffectProvider?.invoke(presentationTimeUs)?.takeIf { it.id == effect.id } ?: effect
                 val sourceTimeMs = WorkspaceEffectGlEffect.sourceTimeMs(presentationTimeUs, sourceTimeOffsetMs)
@@ -105,7 +134,11 @@ class GlslShaderGlEffect(
                 f("u_vignette", settings.vignette)
                 f("u_grain", settings.grain)
                 f("u_blend", settings.blendMode.toFloat())
-                if ("u_texel" in active) program.setFloatsUniform("u_texel", floatArrayOf(1f / width, 1f / height))
+                if ("u_texel" in active) {
+                    texelUniform[0] = 1f / width
+                    texelUniform[1] = 1f / height
+                    program.setFloatsUniform("u_texel", texelUniform)
+                }
                 if ("u_tint" in active) program.setFloatsUniform("u_tint", settings.tintRgb)
                 program.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -130,6 +163,24 @@ class GlslShaderGlEffect(
             void main() {
                 gl_Position = uTransformationMatrix * aFramePosition;
                 v_uv = (uTexTransformationMatrix * aFramePosition).xy;
+            }
+        """.trimIndent()
+
+        private val PASSTHROUGH_VERTEX_SHADER = """
+            attribute vec4 aFramePosition;
+            varying vec2 v_uv;
+            void main() {
+                gl_Position = aFramePosition;
+                v_uv = aFramePosition.xy * 0.5 + 0.5;
+            }
+        """.trimIndent()
+
+        private val PASSTHROUGH_FRAGMENT_SHADER = """
+            precision mediump float;
+            varying vec2 v_uv;
+            uniform sampler2D u_tex;
+            void main() {
+                gl_FragColor = texture2D(u_tex, v_uv);
             }
         """.trimIndent()
     }

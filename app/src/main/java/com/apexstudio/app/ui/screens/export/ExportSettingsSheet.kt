@@ -92,6 +92,7 @@ import com.apexstudio.app.data.export.sheetResolutionLabel
 import com.apexstudio.app.data.export.sheetSupportedResolutions
 import com.apexstudio.app.data.export.watermarkAfterShareResult
 import com.apexstudio.app.data.media.VideoThumbnailExtractor
+import com.apexstudio.app.domain.model.APEX_WATERMARK_DEFAULT_TEXT
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.ExportResolution
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
@@ -1188,7 +1189,7 @@ internal fun ApexWatermarkPreviewOverlay(modifier: Modifier = Modifier) {
         val padVertical = (maxHeight.value * 0.01f).coerceAtLeast(1f)
         val fontSize = (maxHeight.value * 0.015f).coerceIn(4f, 8f).sp
         Text(
-            text = "A ApexStudio 4K",
+            text = APEX_WATERMARK_DEFAULT_TEXT,
             color = Color.White.copy(alpha = 0.86f),
             fontSize = fontSize,
             fontWeight = FontWeight.Bold,

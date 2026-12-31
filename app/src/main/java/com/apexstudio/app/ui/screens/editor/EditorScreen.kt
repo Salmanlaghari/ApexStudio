@@ -3641,16 +3641,7 @@ private fun EditorScreenContent(
         }
     )
     if (activeEditorPanel == EditorPanelKey.LYRIC_BROLL && state.lyricBrollPanelOpen) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable { vm.closeLyricBrollPanel() },
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
-                LyricBrollPanel(state = state, vm = vm)
-            }
-        }
+        LyricBrollPanel(state = state, vm = vm)
     }
     if (activeEditorPanel == EditorPanelKey.AUTO_EDIT && state.autoEditPanelOpen) {
         Box(

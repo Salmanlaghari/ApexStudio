@@ -28,7 +28,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -87,6 +86,10 @@ import kotlin.math.sin
  * (10 designs), or a custom PNG — nothing is forced. Nine positional presets plus
  * manual size, opacity, position and padding controls, and an animation selector.
  * Layout maths is shared with export via [WatermarkLayout] so preview == export.
+ *
+ * Rendered as a compact bottom sheet below the preview and above the timeline/dock,
+ * with a scrollable body and default text sizes so the panel never covers the
+ * preview or the timeline and nothing is cut off.
  */
 @Composable
 fun WatermarkPanel(
@@ -99,27 +102,15 @@ fun WatermarkPanel(
     val currentPreset = rememberUpdatedState(WatermarkPresets.find(settings.presetId))
     val design = settings.selectedPngDesign()
 
-    Column(
+    EditorCompactBottomSheet(
+        onDismiss = onClose,
         modifier = modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // ---- Header ----
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Watermark",
-                style = MaterialTheme.typography.titleMedium,
-                color = ApexPalette.TextPrimary
-            )
-            TextButton(onClick = onClose) {
-                Text(text = "Close", color = ApexPalette.TextSecondary)
-            }
-        }
+        EditorCompactSheetHeader(
+            title = "Watermark",
+            subtitle = "ApexStudio corner logo — never forced",
+            onClose = onClose
+        )
 
         // ---- Master switch ----
         Row(
@@ -136,8 +127,8 @@ fun WatermarkPanel(
                 checked = settings.enabled,
                 onCheckedChange = { vm.setWatermarkEnabled(it) },
                 colors = androidx.compose.material3.SwitchDefaults.colors(
-                    checkedThumbColor = Color(0xFF7F52FF),
-                    checkedTrackColor = Color(0xFF7F52FF).copy(alpha = 0.5f)
+                    checkedThumbColor = ApexPalette.NeonPurple,
+                    checkedTrackColor = ApexPalette.NeonPurple.copy(alpha = 0.5f)
                 )
             )
         }
@@ -175,10 +166,7 @@ fun WatermarkPanel(
             style = MaterialTheme.typography.labelMedium,
             color = ApexPalette.TextSecondary
         )
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().height(78.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 92.dp)) {
             items(
                 items = WatermarkPresets.all,
                 key = { it.id }
@@ -197,10 +185,10 @@ fun WatermarkPanel(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(if (selected) Color(0xFF7F52FF) else Color(0xFF1F2A33))
+                            .background(if (selected) ApexPalette.NeonPurple else ApexPalette.BgElevated)
                             .border(
                                 if (selected) 1.5.dp else 0.5.dp,
-                                if (selected) Color(0xFF7F52FF) else Color(0xFF3D5260),
+                                if (selected) ApexPalette.NeonPurple else ApexPalette.BorderGlass,
                                 RoundedCornerShape(6.dp)
                             )
                     )
@@ -304,9 +292,9 @@ fun WatermarkPanel(
                     onValueChange = { vm.setWatermarkSize(it) },
                     valueRange = WatermarkSettings.SIZE_MIN..WatermarkSettings.SIZE_MAX,
                     colors = androidx.compose.material3.SliderDefaults.colors(
-                        activeTrackColor = Color(0xFF7F52FF),
-                        inactiveTrackColor = Color(0xFF3D5260),
-                        thumbColor = Color(0xFF7F52FF)
+                        activeTrackColor = ApexPalette.NeonPurple,
+                        inactiveTrackColor = ApexPalette.BorderGlass,
+                        thumbColor = ApexPalette.NeonPurple
                     ),
                     modifier = Modifier.weight(1f)
                 )
@@ -318,9 +306,9 @@ fun WatermarkPanel(
                     onValueChange = { vm.setWatermarkOpacity(it) },
                     valueRange = WatermarkSettings.OPACITY_MIN..WatermarkSettings.OPACITY_MAX,
                     colors = androidx.compose.material3.SliderDefaults.colors(
-                        activeTrackColor = Color(0xFF7F52FF),
-                        inactiveTrackColor = Color(0xFF3D5260),
-                        thumbColor = Color(0xFF7F52FF)
+                        activeTrackColor = ApexPalette.NeonPurple,
+                        inactiveTrackColor = ApexPalette.BorderGlass,
+                        thumbColor = ApexPalette.NeonPurple
                     ),
                     modifier = Modifier.weight(1f)
                 )
@@ -351,10 +339,10 @@ fun WatermarkPanel(
                                 modifier = Modifier
                                     .size(24.dp)
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(if (selected) Color(0xFF7F52FF) else Color.Transparent)
+                                    .background(if (selected) ApexPalette.NeonPurple else Color.Transparent)
                                     .border(
                                         if (selected) 0.dp else 1.dp,
-                                        Color(0xFF3D5260),
+                                        ApexPalette.BorderGlass,
                                         RoundedCornerShape(6.dp)
                                     ),
                                 contentAlignment = Alignment.Center
@@ -362,7 +350,7 @@ fun WatermarkPanel(
                                 Text(
                                     text = markFor(pos),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (selected) Color.White else Color(0xFF9FB3C2),
+                                    color = if (selected) Color.White else ApexPalette.TextSecondary,
                                     fontSize = 10.sp
                                 )
                             }
@@ -384,9 +372,9 @@ fun WatermarkPanel(
                     onValueChange = { vm.setWatermarkPadding(it) },
                     valueRange = WatermarkSettings.PADDING_MIN..WatermarkSettings.PADDING_MAX,
                     colors = androidx.compose.material3.SliderDefaults.colors(
-                        activeTrackColor = Color(0xFF7F52FF),
-                        inactiveTrackColor = Color(0xFF3D5260),
-                        thumbColor = Color(0xFF7F52FF)
+                        activeTrackColor = ApexPalette.NeonPurple,
+                        inactiveTrackColor = ApexPalette.BorderGlass,
+                        thumbColor = ApexPalette.NeonPurple
                     ),
                     modifier = Modifier.weight(1f)
                 )
@@ -418,9 +406,9 @@ fun WatermarkPanel(
                         onValueChange = { vm.setWatermarkAnimationDurationMs(it.toLong()) },
                         valueRange = WatermarkSettings.ANIMATION_DURATION_MIN_MS.toFloat()..WatermarkSettings.ANIMATION_DURATION_MAX_MS.toFloat(),
                         colors = androidx.compose.material3.SliderDefaults.colors(
-                            activeTrackColor = Color(0xFF7F52FF),
-                            inactiveTrackColor = Color(0xFF3D5260),
-                            thumbColor = Color(0xFF7F52FF)
+                            activeTrackColor = ApexPalette.NeonPurple,
+                            inactiveTrackColor = ApexPalette.BorderGlass,
+                            thumbColor = ApexPalette.NeonPurple
                         ),
                         modifier = Modifier.weight(1f)
                     )
@@ -431,9 +419,9 @@ fun WatermarkPanel(
                         onValueChange = { vm.setWatermarkAnimationSpeed(it) },
                         valueRange = WatermarkSettings.ANIMATION_SPEED_MIN..WatermarkSettings.ANIMATION_SPEED_MAX,
                         colors = androidx.compose.material3.SliderDefaults.colors(
-                            activeTrackColor = Color(0xFF7F52FF),
-                            inactiveTrackColor = Color(0xFF3D5260),
-                            thumbColor = Color(0xFF7F52FF)
+                            activeTrackColor = ApexPalette.NeonPurple,
+                            inactiveTrackColor = ApexPalette.BorderGlass,
+                            thumbColor = ApexPalette.NeonPurple
                         ),
                         modifier = Modifier.weight(1f)
                     )
@@ -458,6 +446,14 @@ fun WatermarkPanel(
                 color = ApexPalette.TextSecondary
             )
         }
+
+        // ---- Done: normal-size purple/ghost button, never a huge cyan bar ----
+        EditorCompactGhostButton(
+            label = "Done",
+            onClick = onClose,
+            modifier = Modifier.fillMaxWidth(),
+            testTag = "watermark_done"
+        )
     }
 }
 
@@ -475,10 +471,10 @@ private fun WatermarkKindChip(
         modifier = Modifier
             .clickable(onClick = onClick, role = androidx.compose.ui.semantics.Role.Button)
             .padding(vertical = 6.dp, horizontal = 10.dp)
-            .background(if (selected) Color(0xFF7F52FF) else Color(0xFF1F2A33))
+            .background(if (selected) ApexPalette.NeonPurple else ApexPalette.BgElevated)
             .border(
                 if (selected) 1.dp else 0.5.dp,
-                if (selected) Color(0xFF7F52FF) else Color(0xFF3D5260),
+                if (selected) ApexPalette.NeonPurple else ApexPalette.BorderGlass,
                 RoundedCornerShape(20.dp)
             ),
         contentAlignment = Alignment.Center
@@ -506,10 +502,10 @@ private fun PngDesignThumbnail(
             .clickable(onClick = onClick, role = androidx.compose.ui.semantics.Role.Button)
             .border(
                 if (selected) 2.dp else 0.5.dp,
-                if (selected) Color(0xFF7F52FF) else Color(0xFF3D5260),
+                if (selected) ApexPalette.NeonPurple else ApexPalette.BorderGlass,
                 RoundedCornerShape(8.dp)
             )
-            .background(if (selected) Color(0xFF252A33) else Color.Transparent)
+            .background(if (selected) ApexPalette.BgElevated else Color.Transparent)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -547,17 +543,17 @@ private fun DrawScope.drawPngDesignPreview(
     val cx = w / 2f
     val cy = h / 2f
     val base = when (design.style) {
-        "badge" -> Color(0xFF7F52FF)
+        "badge" -> ApexPalette.NeonPurple
         "gradient" -> Color(0xFFBC6C25)
         "outline" -> Color.Transparent
-        "glass" -> Color(0xFF7F52FF).copy(alpha = 0.45f)
+        "glass" -> ApexPalette.NeonPurple.copy(alpha = 0.45f)
         "neon" -> Color(0xFF00F0FF)
         "gold" -> Color(0xFFFFD700)
         "mono" -> Color.White
-        "minimal" -> Color(0xFF7F52FF).copy(alpha = 0.25f)
-        "rounded" -> Color(0xFF7F52FF)
-        "shadow" -> Color(0xFF7F52FF)
-        else -> Color(0xFF7F52FF)
+        "minimal" -> ApexPalette.NeonPurple.copy(alpha = 0.25f)
+        "rounded" -> ApexPalette.NeonPurple
+        "shadow" -> ApexPalette.NeonPurple
+        else -> ApexPalette.NeonPurple
     }
     // Drop shadow hint for shadow style.
     if (design.style == "shadow") {
@@ -670,7 +666,7 @@ fun WatermarkPreview(
                 .align(align)
                 .padding(if (settings.position == WatermarkPosition.CENTRE) 0.dp else (settings.padding * 26f).dp)
                 .size((boxSize * 100f).coerceAtLeast(10f).dp, (boxSize * 100f).coerceAtLeast(10f).dp)
-                .background(Color(0xFF7F52FF).copy(alpha = settings.opacity))
+                .background(ApexPalette.NeonPurple.copy(alpha = settings.opacity))
                 .clip(RoundedCornerShape(4.dp)),
             contentAlignment = Alignment.Center
         ) {
@@ -762,7 +758,7 @@ fun UserWatermarkPreviewOverlay(
                 .padding(padDp.dp)
                 .size(boxDp.dp, boxDp.dp)
                 .offset(x = if (slideOffset != 0f) slideOffset.dp else 0.dp, y = 0.dp)
-                .background(Color(0xFF7F52FF).copy(alpha = alpha))
+                .background(ApexPalette.NeonPurple.copy(alpha = alpha))
                 .clip(RoundedCornerShape(4.dp)),
             contentAlignment = Alignment.Center
         ) {
@@ -785,19 +781,9 @@ fun UserWatermarkPreviewOverlay(
 @Composable
 fun WatermarkPanelOverlay(state: EditorState, vm: EditorViewModel) {
     if (!state.watermarkPanelOpen) return
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Transparent)
-            .clickable { vm.closeWatermarkPanel() },
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
-            WatermarkPanel(
-                state = state,
-                vm = vm,
-                onClose = { vm.closeWatermarkPanel() }
-            )
-        }
-    }
+    WatermarkPanel(
+        state = state,
+        vm = vm,
+        onClose = { vm.closeWatermarkPanel() }
+    )
 }

@@ -10,6 +10,7 @@ import com.apexstudio.app.data.tts.NarratorVoicePrefs
 import com.apexstudio.app.data.tts.TtsGenerationOutcome
 import com.apexstudio.app.data.tts.TtsOutputFiles
 import com.apexstudio.app.data.tts.TtsSynthesisCoordinator
+import com.apexstudio.app.domain.model.GpuFilterConfig
 import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
@@ -62,14 +63,18 @@ fun EditorViewModel.applyScriptToVideo(
     scenes: List<ScriptScene>,
     subtitleStyle: ScriptSubtitleStyle,
     aspectRatio: ScriptAspectRatio,
-    resolution: ScriptResolution
+    resolution: ScriptResolution,
+    targetDurationMs: Long,
+    filterConfig: GpuFilterConfig
 ): Boolean {
     val currentProject = _state.value.project ?: return false
     val built = ScriptToVideoEngine.buildComposition(
         scenes = scenes,
         subtitleStyle = subtitleStyle,
         aspectRatio = aspectRatio,
-        resolution = resolution
+        resolution = resolution,
+        targetDurationMs = targetDurationMs,
+        filterConfig = filterConfig
     )
     if (built.clips.isEmpty()) return false
 

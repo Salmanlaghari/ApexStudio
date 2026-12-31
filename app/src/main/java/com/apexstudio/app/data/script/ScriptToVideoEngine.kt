@@ -24,6 +24,13 @@ enum class ScriptResolution(val value: String, val label: String) {
     UHD_4K("4K", "4K")
 }
 
+enum class ScriptDurationOption(val label: String, val durationMs: Long) {
+    SECONDS_15("15 sec", 15_000L),
+    SECONDS_30("30 sec", 30_000L),
+    SECONDS_60("60 sec", 60_000L),
+    SECONDS_90("90 sec", 90_000L)
+}
+
 data class ScriptSubtitleStyle(
     val fontFamily: String = "sans",
     val textColorArgb: Long = 0xFFFFFFFFL,
@@ -32,7 +39,10 @@ data class ScriptSubtitleStyle(
     val verticalPositionY: Float = 0.78f,
     val animationType: String = "POP_SPRING",
     val sizeScale: Float = 1.0f,
-    val captionStyleId: String = CaptionStyles.KARAOKE_FILL_ID
+    /** Null until a caption template is explicitly chosen by the user. */
+    val captionStyleId: String? = null,
+    val customColorsEnabled: Boolean = false,
+    val customPositionEnabled: Boolean = false
 )
 
 data class ScriptScene(
@@ -239,6 +249,38 @@ object ScriptToVideoEngine {
     }
 
     /**
+     * Allocates a requested total duration across scenes without cutting off
+     * estimated narration or an already-generated voice track. Any extra time
+     * is distributed by word count, so scene estimates sum to the target when
+     * that target is feasible.
+     */
+    fun distributeSceneDurations(
+        scenes: List<ScriptScene>,
+        targetDurationMs: Long
+    ): List<ScriptScene> {
+        if (scenes.isEmpty() || targetDurationMs <= 0L) return scenes
+        val minimums = scenes.map { scene ->
+            maxOf(MIN_SCENE_DURATION_MS, scene.estimatedDurationMs, scene.voiceoverDurationMs)
+        }
+        val minimumTotal = minimums.sum()
+        var remaining = maxOf(targetDurationMs, minimumTotal) - minimumTotal
+        var remainingWeight = scenes.sumOf { scene ->
+            scene.text.trim().split(Regex("\\s+")).count { it.isNotBlank() }.coerceAtLeast(1)
+        }
+        return scenes.mapIndexed { index, scene ->
+            val weight = scene.text.trim().split(Regex("\\s+")).count { it.isNotBlank() }.coerceAtLeast(1)
+            val extra = if (index == scenes.lastIndex) {
+                remaining
+            } else {
+                ((remaining.toDouble() * weight) / remainingWeight).toLong().coerceIn(0L, remaining)
+            }
+            remaining -= extra
+            remainingWeight -= weight
+            scene.copy(estimatedDurationMs = minimums[index] + extra)
+        }
+    }
+
+    /**
      * Splits a pasted script into editable scenes on paragraph/sentence
      * boundaries, keeping each scene readable and balanced for narration.
      */
@@ -332,13 +374,11 @@ object ScriptToVideoEngine {
         val fingerprint = TextOverlayKaraoke.fingerprint(phrase)
         val groupId = "s2v_phrase_$idPrefix"
         val safeY = style.verticalPositionY.coerceIn(0.15f, 0.88f)
-        val preset = CaptionStyles.find(style.captionStyleId)
-            ?: CaptionStyles.find(CaptionStyles.KARAOKE_FILL_ID)
         return words.mapIndexedNotNull { idx, word ->
             val range = matches[idx].range
             val endExclusive = word.endMs
             if (endExclusive <= word.startMs) return@mapIndexedNotNull null
-            val base = TextOverlay(
+            val overlay = TextOverlay(
                 id = "s2v_cap_${idPrefix}_$idx",
                 text = phrase,
                 x = 0.5f,
@@ -360,24 +400,21 @@ object ScriptToVideoEngine {
                 highlightEndUtf16 = range.last + 1,
                 highlightSourceFingerprint = fingerprint,
                 highlightColorArgb = style.highlightColorArgb,
-                captionStyleId = style.captionStyleId,
+                captionStyleId = CaptionStyles.KARAOKE_FILL_ID,
                 staggerMode = "WHOLE",
                 karaokePhraseGroupId = groupId
             )
+            val template = style.captionStyleId?.let { CaptionStyles.find(it) }
             // Apply the curated CaptionStyle look (bg, weight, stroke, glow, shadow),
-            // while keeping explicit user overrides so preview == export.
-            if (preset != null) {
-                preset.applyTo(base).copy(
-                    fontFamily = style.fontFamily,
-                    colorArgb = style.textColorArgb,
-                    highlightColorArgb = style.highlightColorArgb,
-                    y = safeY,
-                    sizeScale = style.sizeScale.coerceIn(0.6f, 2.0f),
-                    animationType = style.animationType
-                )
-            } else {
-                base
-            }
+            // honoring explicit color/position overrides and keeping preview == export.
+            template?.applyTo(overlay)?.copy(
+                fontFamily = style.fontFamily,
+                colorArgb = if (style.customColorsEnabled) style.textColorArgb else template.textColorArgb,
+                highlightColorArgb = if (style.customColorsEnabled) style.highlightColorArgb else template.highlightColorArgb,
+                y = if (style.customPositionEnabled) safeY else template.positionY,
+                sizeScale = style.sizeScale.coerceIn(0.6f, 2.0f),
+                animationType = style.animationType
+            ) ?: overlay
         }
     }
 
@@ -512,13 +549,16 @@ object ScriptToVideoEngine {
         scenes: List<ScriptScene>,
         subtitleStyle: ScriptSubtitleStyle,
         aspectRatio: ScriptAspectRatio,
-        resolution: ScriptResolution
+        resolution: ScriptResolution,
+        targetDurationMs: Long? = null,
+        filterConfig: GpuFilterConfig = GpuFilterConfig()
     ): ScriptCompositionBuild {
         val clips = mutableListOf<MediaClip>()
         val audioTracks = mutableListOf<AudioTrack>()
         var cursorMs = 0L
+        val timedScenes = targetDurationMs?.let { distributeSceneDurations(scenes, it) } ?: scenes
 
-        scenes.forEachIndexed { idx, scene ->
+        timedScenes.forEachIndexed { idx, scene ->
             val clipPath = scene.downloadedClipPath
                 ?: error("Scene ${idx + 1} (${scene.text}) has no downloaded clip path — it cannot be composed into the video.")
             val durMs = maxOf(
@@ -546,11 +586,19 @@ object ScriptToVideoEngine {
                     type = if (scene.matchedClip?.isVideo == false) ClipType.IMAGE else ClipType.VIDEO,
                     timelineOffsetMs = cursorMs,
                     videoFitMode = VideoFitMode.COVER,
-                    gpuFilterConfig = GpuFilterConfig(
-                        filterPresetId = scene.filterPresetId,
-                        filterIntensity = if (scene.filterPresetId != null) 0.72f else 1.0f,
-                        stylisticEffect = scene.stylisticEffect,
-                        stylisticIntensity = if (scene.stylisticEffect != StylisticEffectType.NONE) 0.35f else 1.0f
+                    gpuFilterConfig = filterConfig.copy(
+                        filterPresetId = scene.filterPresetId ?: filterConfig.filterPresetId,
+                        filterIntensity = if (scene.filterPresetId != null) 0.72f else filterConfig.filterIntensity,
+                        stylisticEffect = if (scene.stylisticEffect != StylisticEffectType.NONE) {
+                            scene.stylisticEffect
+                        } else {
+                            filterConfig.stylisticEffect
+                        },
+                        stylisticIntensity = if (scene.stylisticEffect != StylisticEffectType.NONE) {
+                            0.35f
+                        } else {
+                            filterConfig.stylisticIntensity
+                        }
                     ),
                     textOverlays = captionOverlays
                 )

@@ -161,7 +161,9 @@ class ScriptToVideoCoreEngineTest {
             highlightColorArgb = 0xFF00E5FFL,
             verticalPositionY = 0.25f,
             animationType = "TYPEWRITER",
-            captionStyleId = CaptionStyles.WORD_POP_ID
+            captionStyleId = CaptionStyles.WORD_POP_ID,
+            customColorsEnabled = true,
+            customPositionEnabled = true
         )
         val built = ScriptToVideoEngine.buildComposition(
             scenes = scenes,

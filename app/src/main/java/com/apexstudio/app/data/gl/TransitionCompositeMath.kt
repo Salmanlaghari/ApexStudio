@@ -48,6 +48,8 @@ internal object TransitionCompositeMath {
         aspectRatio: Float,
         aBlurPixels: IntArray? = null,
         bBlurPixels: IntArray? = null,
+        /** 1 = full effect, 0 = outgoing frame only (same as the GL uIntensity). */
+        intensity: Float = 1f,
     ): IntArray {
         require(width > 0 && height > 0) { "Frame must have positive dimensions" }
         require(aPixels.size == width * height) { "Outgoing frame size mismatch" }
@@ -64,7 +66,13 @@ internal object TransitionCompositeMath {
                     aPixels, bPixels, aBlurPixels, bBlurPixels,
                     width, height, u, v, typeIndex, p, aspectRatio, scratch,
                 )
-                out[row * width + col] = pack(scratch[0], scratch[1], scratch[2])
+                val blended = pack(scratch[0], scratch[1], scratch[2])
+                val strength = intensity.coerceIn(0f, 1f)
+                out[row * width + col] = if (strength == 1f) {
+                    blended
+                } else {
+                    mixArgb(aPixels[row * width + col], blended, strength)
+                }
             }
         }
         return out
@@ -257,6 +265,23 @@ internal object TransitionCompositeMath {
                 sample(bPixels, width, height, u - bow * p - (1f - p) * 0.85f, v, scratch, CHANNELS)
                 mixInto(scratch, smoothstep(0.15f, 0.85f, p))
             }
+            18 -> {
+                val echo = sin(p * PI.toFloat())
+                val ox = echo * 0.032f
+                val oy = -echo * 0.012f
+                val echoW = 0.38f * echo
+                blendSample(scratch, 0, aPixels, width, height, u - ox, v - oy, 1f - echoW)
+                blendSample(scratch, CHANNELS, bPixels, width, height, u + ox, v + oy, 1f - echoW)
+                mixInto(scratch, smoothstep(0.1f, 0.9f, p))
+            }
+            19 -> {
+                val d = abs(u - 0.5f) + abs(v - 0.5f)
+                val softness = 0.04f
+                val radius = p * (1f + softness * 2f) - softness
+                val mask = smoothstep(radius - softness, radius + softness, d)
+                // mix(b, a, mask)
+                mixInto(scratch, 1f - mask)
+            }
             else -> mixInto(scratch, p)
         }
     }
@@ -356,6 +381,14 @@ internal object TransitionCompositeMath {
     }
 
     private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
+
+    private fun mixArgb(outgoing: Int, incoming: Int, t: Float): Int {
+        val s = t.coerceIn(0f, 1f)
+        val r = lerp((outgoing shr 16 and 0xFF).toFloat(), (incoming shr 16 and 0xFF).toFloat(), s)
+        val g = lerp((outgoing shr 8 and 0xFF).toFloat(), (incoming shr 8 and 0xFF).toFloat(), s)
+        val b = lerp((outgoing and 0xFF).toFloat(), (incoming and 0xFF).toFloat(), s)
+        return pack(r, g, b)
+    }
 
     private fun pack(r: Float, g: Float, b: Float): Int {
         val ri = r.coerceIn(0f, 255f).roundToInt()

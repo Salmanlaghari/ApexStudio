@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.fx.DownloadedFxEffect
+import com.apexstudio.app.data.effects.EffectsEngine
 import com.apexstudio.app.data.fx.FxPreset
 import com.apexstudio.app.data.packs.download.PackManager
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
@@ -186,7 +187,7 @@ fun EffectsBrowserSection(
             }
             item {
                 SourceChip(
-                    "Built-in", FxPreset.values().size,
+                    "Built-in", EffectsEngine.migratedCount,
                     source == BrowserSource.BUILT_IN, "fx-source-builtin"
                 ) { source = BrowserSource.BUILT_IN; selectedCategory = null }
             }

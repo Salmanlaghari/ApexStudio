@@ -262,7 +262,11 @@ class EspcnSuperResolutionAdapter(private val modelFile: File) {
         Bitmap.createBitmap(output, outWidth, outHeight, Bitmap.Config.ARGB_8888)
     }
 
-    private fun openSession(): OrtSession = OrtSession.SessionOptions().use { env.createSession(modelFile.absolutePath, it) }
+    private fun openSession(): OrtSession = OrtSession.SessionOptions().apply {
+        // Run ESPCN inference across all available CPU cores instead of a single
+        // intra-op thread. Does not alter the model, precision, or output.
+        setIntraOpNumThreads(Runtime.getRuntime().availableProcessors())
+    }.use { env.createSession(modelFile.absolutePath, it) }
 
     /** Catmull-Rom bicubic resize, matching the model card's bicubic Cb/Cr reconstruction. */
     private fun bicubic(values: FloatArray, width: Int, height: Int, x: Int, y: Int, dstWidth: Int, dstHeight: Int): Float {

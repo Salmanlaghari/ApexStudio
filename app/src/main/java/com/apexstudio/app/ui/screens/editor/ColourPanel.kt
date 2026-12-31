@@ -93,6 +93,7 @@ import com.apexstudio.app.presentation.viewmodel.toggleAdjustmentsCompareMode
 import com.apexstudio.app.presentation.viewmodel.updateColourAdjustments
 import com.apexstudio.app.presentation.viewmodel.updateExport
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 
 /**
  * The one colour panel (round-2, Prince 10 Dec 2026): Presets /
@@ -741,30 +742,13 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
 
 @Composable
 internal fun ColourApplyButton(label: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (enabled) ApexPalette.NeonCyan.copy(alpha = 0.25f)
-                else ApexPalette.BgElevated
-            )
-            .border(
-                1.dp,
-                if (enabled) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
-                RoundedCornerShape(10.dp)
-            )
-            .clickable(enabled = enabled) { onClick() }
-            .padding(vertical = 9.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            label,
-            color = if (enabled) ApexPalette.NeonCyan else ApexPalette.TextTertiary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
+    PremiumGroupedButton(
+        icon = null,
+        label = label,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled
+    )
 }
 
 @Composable

@@ -24,7 +24,9 @@ import com.apexstudio.app.data.ar.ArFaceGlEffect
 import com.apexstudio.app.data.ar.ArFilterCatalog
 import com.apexstudio.app.data.audio.AudioTrackEnvelopeAudioProcessor
 import com.apexstudio.app.data.audio.DenoiseAudioProcessor
+import com.apexstudio.app.data.audio.DenoiseSettings
 import com.apexstudio.app.data.audio.SharedVideoClipAudioProcessor
+import com.apexstudio.app.data.audio.VoiceEffectsAudioProcessor
 import com.apexstudio.app.data.effect.TextOverlayGlEffect
 import com.apexstudio.app.data.effect.VideoCropGlEffect
 import com.apexstudio.app.data.effect.FaceCropGlEffect
@@ -145,6 +147,28 @@ class ExportEngine(private val context: Context) {
         private const val TAG = "ExportEngine"
 
         /**
+         * Fresh Audio Studio DSP processor (3-band EQ, bass boost, echo, reverb)
+         * matching the live preview sink's [VoiceEffectsAudioProcessor], or null
+         * when every control is neutral/disabled.
+         */
+        internal fun voiceEffectsProcessorOrNull(
+            config: ExportConfig
+        ): androidx.media3.common.audio.AudioProcessor? {
+            val settings = VoiceEffectsAudioProcessor.Settings(
+                lowEQ = config.lowEQ,
+                midEQ = config.midEQ,
+                highEQ = config.highEQ,
+                reverbEnabled = config.reverbEnabled,
+                reverbPreset = config.reverbPreset,
+                echoEnabled = config.echoEnabled,
+                bassBoostEnabled = config.bassBoostEnabled,
+                bassBoostStrength = config.bassBoostStrength,
+            )
+            if (settings.isEffectivelyOff) return null
+            return VoiceEffectsAudioProcessor(settings)
+        }
+
+        /**
          * The curve fractions are defined across each source's retained trim,
          * and Media3 reports processor timestamps relative to the clipped item.
          * Keep those bounds together when constructing that item's processors.
@@ -166,7 +190,8 @@ class ExportEngine(private val context: Context) {
                 volume = (baseVolume * sourceGain).coerceIn(0f, 2f),
                 speedPoints = source.speedPoints,
                 denoiseEnabled = source.denoiseEnabled,
-                denoiseStrength = source.denoiseStrength
+                denoiseStrength = source.denoiseStrength,
+                voiceIsolateStrength = source.voiceIsolateStrength
             )
         }
 
@@ -220,7 +245,8 @@ class ExportEngine(private val context: Context) {
         val stage: ExportProgressStage? = null,
         val outputUri: String? = null,
         val error: String? = null,
-        val warning: String? = null
+        val warning: String? = null,
+        val actualExportSummary: ActualExportSummary? = null
     )
 
     data class ExportConfig(
@@ -237,8 +263,11 @@ class ExportEngine(private val context: Context) {
         val bitrateMbps: Int = 0, // 0 = auto (resolution-based default)
         /** Output MIME selected by the device capability gate; defaults to AVC for legacy exports. */
         val videoMimeType: String = MimeTypes.VIDEO_H264,
-        /** Exact hardware encoder name validated for an 8K request; null keeps Media3's normal selection. */
+        /** Exact hardware encoder name validated for an 8K/HDR/Dolby Vision request; null keeps Media3's normal selection. */
         val videoEncoderName: String? = null,
+        /** Explicit output dynamic range target; defaults to SDR for legacy behavior. */
+        val hdrOutputMode: com.apexstudio.app.domain.model.HdrOutputMode =
+            com.apexstudio.app.domain.model.HdrOutputMode.SDR,
         /** True only for the still-image-to-video export route, which is capped at 4K. */
         val isPhotoExport: Boolean = false,
         val filterPreset: FilterPreset? = null,
@@ -307,6 +336,9 @@ class ExportEngine(private val context: Context) {
         val signature: Signature? = null,
         /** ApexStudio corner watermark for this export; see ExportSettings.apexWatermarkEnabled. */
         val apexWatermarkEnabled: Boolean = false,
+        /** User watermark from the Watermark tool; baked into every export frame when enabled. */
+        val watermark: com.apexstudio.app.domain.model.WatermarkSettings =
+            com.apexstudio.app.domain.model.WatermarkSettings(),
         /** Active artwork layers for selected-clip export; callers filter to global + selected clip. */
         val videoDrawings: List<VideoDrawingLayer> = emptyList(),
         /** Source clip id used by VideoDrawingRenderer to include matching clip-specific layers. */
@@ -328,6 +360,11 @@ class ExportEngine(private val context: Context) {
         // SpectralDenoiser's KDoc for the honest reasoning.
         val denoiseEnabled: Boolean = false,
         val denoiseStrength: DenoiseStrength = DenoiseStrength.MEDIUM,
+        /** Isolate Voice strength 0..1; when > 0 the export runs voice isolation. */
+        val voiceIsolateStrength: Float = 0f,
+        val lowEQ: Short = 0,
+        val midEQ: Short = 0,
+        val highEQ: Short = 0,
         val reverbEnabled: Boolean = false,
         val reverbPreset: Short = 0,
         val echoEnabled: Boolean = false,
@@ -340,6 +377,7 @@ class ExportEngine(private val context: Context) {
         // Pin & Sway pins on the main clip (selected-clip export; the
         // whole-project path reads them from each clip directly).
         val pinSway: com.apexstudio.app.domain.model.PinSwaySettings? = null,
+        val cameraTracking: com.apexstudio.app.domain.model.CameraTrackingSettings? = null,
         val sliceReveal: com.apexstudio.app.domain.model.SliceRevealSettings? = null,
         // Timeline music: unmuted extra audio tracks are decoded and mixed over
         // the exported audio after the Transformer pass (see MusicExportMixer),
@@ -458,6 +496,8 @@ class ExportEngine(private val context: Context) {
         // video clip, and music must never be noise-gated.
         val denoiseEnabled: Boolean = false,
         val denoiseStrength: DenoiseStrength = DenoiseStrength.MEDIUM,
+        /** Isolate Voice strength for THIS source (per-clip), 0 = off. */
+        val voiceIsolateStrength: Float = 0f,
         // Standalone tracks apply absolute scalar/keyframed volume and fades
         // after pitch/speed processing; do not also put their scalar in sourceGain.
         val trackVolume: Float? = null,
@@ -486,6 +526,7 @@ class ExportEngine(private val context: Context) {
                 return
             }
             val capabilityFailure = Export8kCapability.configFailure(context, config)
+                ?: DolbyVisionCapability.configFailure(config)
             if (capabilityFailure != null) {
                 _exportState.value = ExportProgressState(error = capabilityFailure)
                 return
@@ -770,7 +811,8 @@ class ExportEngine(private val context: Context) {
                             sharedVideoClip = config.sharedVideoClips[clip.id],
                             volume = (config.volume * clip.volume).coerceIn(0f, 2f),
                             denoiseEnabled = config.denoiseEnabled || clip.denoiseEnabled,
-                            denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength
+                            denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength,
+                            voiceIsolateStrength = if (clip.voiceIsolateStrength > 0f) clip.voiceIsolateStrength else config.voiceIsolateStrength
                         )
                         val speedPair = buildSpeedProvider(
                             itemConfig,
@@ -931,14 +973,17 @@ class ExportEngine(private val context: Context) {
                                     }
                                 ))
                             }
-                            if (!config.adjustments.isDefault) {
+                            val projectAdjustments = if (clip.gpuFilterConfig.colorMatch != null) {
+                                config.adjustments.copy(colorMatch = null, colorMatchIntensity = 1f)
+                            } else config.adjustments
+                            if (!projectAdjustments.isDefault) {
                                 val matrix = com.apexstudio.app.data.filter.FilterColorMatrix.getCombinedMatrix(
                                     filterId = null,
                                     intensity = 0f,
-                                    adjustments = config.adjustments
+                                    adjustments = projectAdjustments
                                 )
                                 add(com.apexstudio.app.data.filter.ColorMatrixGlEffect(matrix))
-                                val v2 = config.adjustments
+                                val v2 = projectAdjustments
                                 if (v2.hasNonMatrixAdjustments) {
                                     add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
                                         adjustments = v2.copy(
@@ -973,6 +1018,17 @@ class ExportEngine(private val context: Context) {
                             // mask clock below.
                             com.apexstudio.app.data.effect.PinSwayGlEffect.fromSettings(
                                 clip.pinSway
+                            ) { compositionTimeUs ->
+                                (keyframeClock.projectTimeMs(
+                                    com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
+                                        compositionTimeUs, segment.timelineStartMs
+                                    )
+                                ) - segment.timelineStartMs + segment.clipOutputOffsetMs)
+                                    .coerceAtLeast(0L)
+                            }?.let(::add)
+                            // Camera Tracking & synchronized Face Effect (same GL stage as preview).
+                            com.apexstudio.app.data.effect.CameraTrackingGlEffect.fromSettings(
+                                clip.cameraTracking
                             ) { compositionTimeUs ->
                                 (keyframeClock.projectTimeMs(
                                     com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
@@ -1124,11 +1180,13 @@ class ExportEngine(private val context: Context) {
                     val directSingleItem = items.singleOrNull()?.takeIf {
                         plan.transitions.isEmpty() && compositionProjectEffects.isEmpty()
                     }
-                    val composition = if (directSingleItem != null) {
+                    val keepHdr = config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR
+                    val composition = if (directSingleItem != null && !keepHdr) {
                         null
                     } else if (plan.transitions.isEmpty()) {
                         Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items))
                             .apply {
+                                if (keepHdr) setHdrMode(Composition.HDR_MODE_KEEP_HDR)
                                 if (compositionProjectEffects.isNotEmpty()) {
                                     setEffects(Effects(emptyList(), compositionProjectEffects))
                                 }
@@ -1179,7 +1237,8 @@ class ExportEngine(private val context: Context) {
                                     sharedVideoClip = config.sharedVideoClips[clip.id],
                                     volume = (config.volume * clip.volume).coerceIn(0f, 2f),
                                     denoiseEnabled = config.denoiseEnabled || clip.denoiseEnabled,
-                                    denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength
+                                    denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength,
+                                    voiceIsolateStrength = if (clip.voiceIsolateStrength > 0f) clip.voiceIsolateStrength else config.voiceIsolateStrength
                                 )
                                 val speedPair = buildTransitionAudioSpeedProvider(itemConfig, segment)?.let {
                                     Effects.createExperimentalSpeedChangingEffect(it)
@@ -1213,6 +1272,9 @@ class ExportEngine(private val context: Context) {
                         }
                         val sequences = videoSequences + listOfNotNull(audioSequence)
                         Composition.Builder(sequences)
+                            .apply {
+                                if (keepHdr) setHdrMode(Composition.HDR_MODE_KEEP_HDR)
+                            }
                             .setVideoCompositorSettings(
                                 ProjectTransitionCompositorSettings(plan, outputWidth, outputHeight)
                             )
@@ -1337,6 +1399,10 @@ class ExportEngine(private val context: Context) {
                         // Same-directory rename is the publication commit point and preserves any prior export on failure.
                         Os.rename(finishedFile.absolutePath, destination.absolutePath)
                     }
+                    val projectSummary = inspectActualExportSummary(destination, config.hdrOutputMode)
+                    val projectHdrWarning = if (projectSummary != null && !projectSummary.matchedRequestedMode && config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                        "Output was encoded as ${projectSummary.formatLabel}, not ${config.hdrOutputMode.label}."
+                    } else null
                     publishProjectStage(run, ExportProgressStage.COMPLETE, diagnostics)
                     diagnostics.stage(
                         "project_export_completed",
@@ -1349,7 +1415,8 @@ class ExportEngine(private val context: Context) {
                                 progress = 1f,
                                 stage = ExportProgressStage.COMPLETE,
                                 outputUri = Uri.fromFile(destination).toString(),
-                                warning = validationWarning
+                                warning = listOfNotNull(validationWarning, projectHdrWarning).distinct().joinToString(" ").ifBlank { null },
+                                actualExportSummary = projectSummary
                             )
                         }
                     }
@@ -1516,7 +1583,7 @@ class ExportEngine(private val context: Context) {
                     .addListener(listener)
                     .build()
                 transformer = active
-                if (directSingleItem != null) {
+                if (directSingleItem != null && composition == null) {
                     diagnostics.stage("project_transformer_input", "single_edited_media_item")
                     active!!.start(directSingleItem, outputFile.absolutePath)
                 } else {
@@ -1561,6 +1628,7 @@ class ExportEngine(private val context: Context) {
     ) {
         val run = reserveNonProjectExport() ?: return
         val capabilityFailure = Export8kCapability.configFailure(context, config)
+            ?: DolbyVisionCapability.configFailure(config)
         if (capabilityFailure != null) {
             synchronized(projectRunLock) {
                 if (nonProjectRun === run) {
@@ -1917,7 +1985,11 @@ class ExportEngine(private val context: Context) {
                 // Matrix-covered knobs are zeroed out so nothing
                 // double-applies (ColorMatrix above handles those).
                 run {
-                    val v2 = config.adjustments
+                    // The per-clip Colour Match (gpuFilterConfig) wins over a
+                    // project-wide match, matching the preview.
+                    val v2 = if (config.gpuFilterConfig.colorMatch != null) {
+                        config.adjustments.copy(colorMatch = null, colorMatchIntensity = 1f)
+                    } else config.adjustments
                     if (v2.hasNonMatrixAdjustments) {
                         videoEffects.add(
                             com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
@@ -2024,6 +2096,13 @@ class ExportEngine(private val context: Context) {
                     (keyframeClock.projectTimeMs(presentationTimeUs) -
                         config.keyframeTimelineStartMs).coerceAtLeast(0L)
                 }?.let { videoEffects.add(it) }
+                // Camera Tracking & synchronized Face Effect (same GL stage as preview).
+                com.apexstudio.app.data.effect.CameraTrackingGlEffect.fromSettings(
+                    config.cameraTracking
+                ) { presentationTimeUs ->
+                    (keyframeClock.projectTimeMs(presentationTimeUs) -
+                        config.keyframeTimelineStartMs).coerceAtLeast(0L)
+                }?.let { videoEffects.add(it) }
 
                 // Keyframes are stored against the project playhead. Evaluate them on the
                 // clipped source clock before SpeedChangeEffect rewrites frame timestamps.
@@ -2088,6 +2167,11 @@ class ExportEngine(private val context: Context) {
                     if (config.apexWatermarkEnabled) {
                         foregroundEffects.addAll(buildApexWatermarkExportEffects(aspect))
                     }
+                    config.watermark.takeIf {
+                        it.enabled && it.presetId != com.apexstudio.app.domain.model.WATERMARK_NONE_ID
+                    }?.let {
+                        foregroundEffects.addAll(buildUserWatermarkExportEffects(it, aspect))
+                    }
                 }
 
                 // Main-source geometry, grading and animation must not also transform PiP.
@@ -2141,7 +2225,18 @@ class ExportEngine(private val context: Context) {
                             verifiedCfrSourceRepeatIntervalUs = videoVerifiedRepeatIntervalUs
                         )
                     },
-                    start = { it.start(editedMediaItem, outputFile.absolutePath) },
+                    start = {
+                        if (config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                            val hdrComposition = Composition.Builder(
+                                EditedMediaItemSequence.withAudioAndVideoFrom(listOf(editedMediaItem))
+                            )
+                                .setHdrMode(Composition.HDR_MODE_KEEP_HDR)
+                                .build()
+                            it.start(hdrComposition, outputFile.absolutePath)
+                        } else {
+                            it.start(editedMediaItem, outputFile.absolutePath)
+                        }
+                    },
                     diagnostics = diagnostics
                 )
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -2167,6 +2262,7 @@ class ExportEngine(private val context: Context) {
     ): MutableList<androidx.media3.common.audio.AudioProcessor> {
         val processors = mutableListOf<androidx.media3.common.audio.AudioProcessor>()
         denoiseProcessorOrNull(config)?.let(processors::add)
+        voiceEffectsProcessorOrNull(config)?.let(processors::add)
         if (config.pitchSemitones != 0f) {
             val pitchFactor = Math.pow(2.0, (config.pitchSemitones / 12.0).toDouble()).toFloat()
             processors.add(androidx.media3.common.audio.SonicAudioProcessor().apply {
@@ -2205,6 +2301,7 @@ class ExportEngine(private val context: Context) {
         // Clean Voice first: same DenoiseAudioProcessor the preview uses,
         // so it sees the original audio before pitch / volume / speed.
         denoiseProcessorOrNull(config)?.let { audioProcessors.add(it) }
+        voiceEffectsProcessorOrNull(config)?.let { audioProcessors.add(it) }
 
         // Audio Pitch Adjustment via SonicAudioProcessor
         if (config.pitchSemitones != 0f) {
@@ -2260,8 +2357,18 @@ class ExportEngine(private val context: Context) {
     private fun denoiseProcessorOrNull(
         config: ExportConfig
     ): androidx.media3.common.audio.AudioProcessor? {
-        if (!config.denoiseEnabled) return null
-        return DenoiseAudioProcessor(config.denoiseStrength, enabled = true)
+        val isolate = if (config.voiceIsolateStrength.isFinite()) {
+            config.voiceIsolateStrength.coerceIn(0f, 1f)
+        } else 0f
+        if (!config.denoiseEnabled && isolate <= 0f) return null
+        val enabled = config.denoiseEnabled || isolate > 0f
+        return DenoiseAudioProcessor(config.denoiseStrength, enabled = enabled).also {
+            it.denoiseSettings = DenoiseSettings(
+                enabled = enabled,
+                strength = config.denoiseStrength,
+                isolateStrength = isolate
+            )
+        }
     }
 
     private fun keyframeClockFor(config: ExportConfig) =
@@ -2413,7 +2520,7 @@ class ExportEngine(private val context: Context) {
 
     /**
      * Small ApexStudio corner watermark, appended above every other layer.
-     * Position is normalized to the output frame, so it stays in the bottom-right
+     * Position is normalized to the output frame, so it stays in the top-right
      * corner in 16:9, 9:16 and 1:1 and does not cover centre content. It is a
      * plain text overlay (same sprite renderer as captions), not an AI effect.
      */
@@ -2426,9 +2533,9 @@ class ExportEngine(private val context: Context) {
                 context,
                 TextOverlay(
                     id = com.apexstudio.app.domain.model.APEX_WATERMARK_OVERLAY_ID,
-                    text = "ApexStudio",
+                    text = "A ApexStudio 4K",
                     x = 0.97f,
-                    y = 0.952f,
+                    y = 0.048f,
                     sizeScale = 0.36f,
                     colorArgb = 0xFFFFFFFFL,
                     fontFamily = "sans",
@@ -2437,6 +2544,105 @@ class ExportEngine(private val context: Context) {
                     endMs = Long.MAX_VALUE,
                     opacity = 0.82f,
                     textAlign = "RIGHT"
+                ),
+                aspectRatio
+            )
+        )
+    }
+
+    /**
+     * User watermark (Watermark tool) baked into the export. Text presets render
+     * through the same sprite renderer as captions so preview == export; PNG/custom
+     * image presets render as a static bitmap overlay. Geometry is normalised to the
+     * output frame via [WatermarkLayout.origin].
+     *
+     * Export limitation (documented in README): Media3 static overlays cannot animate,
+     * so watermark animation (fade/slide/pulse/shimmer/bounce) is preview-only and is
+     * baked statically (opacity applied, no motion) in the export. Nothing is forced:
+     * default is None/off until the user picks Text/PNG/Custom.
+     */
+    internal fun buildUserWatermarkExportEffects(
+        watermark: com.apexstudio.app.domain.model.WatermarkSettings,
+        aspectRatio: Float
+    ): List<androidx.media3.common.Effect> {
+        if (!watermark.enabled || watermark.presetId == com.apexstudio.app.domain.model.WATERMARK_NONE_ID) {
+            return emptyList()
+        }
+        if (!aspectRatio.isFinite() || aspectRatio <= 0f) return emptyList()
+        val settings = watermark.sanitized()
+        val text = settings.text.takeIf { it.isNotEmpty() } ?: "ApexStudio"
+        val sizeScale = (settings.size * 0.34f).coerceIn(0.1f, 2f)
+        val (originX, originY) = com.apexstudio.app.domain.model.WatermarkLayout.origin(
+            settings.position, settings.padding, sizeScale * 0.55f, sizeScale * 0.55f
+        )
+        // Image kinds: built-in PNG design (rendered as a styled static bitmap) or custom PNG URI.
+        if (settings.isImageKind()) {
+            val imageUri = when {
+                settings.kind == com.apexstudio.app.domain.model.WatermarkKind.CUSTOM ->
+                    settings.customPngUri
+                else -> {
+                    // Built-in PNG design: there is no external asset; render a static
+                    // placeholder bitmap using the design's style colour. The designer
+                    // may swap this for a real baked PNG asset later.
+                    val design = settings.selectedPngDesign()
+                    val uri = com.apexstudio.app.domain.model.WatermarkPngDesigns.find(design?.id ?: "")?.let { d ->
+                        com.apexstudio.app.data.export.WatermarkPngBitmapStore.renderedUri(context, d)
+                    }
+                    uri
+                }
+            }
+            if (imageUri != null && imageUri.isNotEmpty()) {
+                // Map the normalised origin (0..1) to Media3's -1..1 frame anchor space.
+                val ax = originX * 2f - 1f
+                val ay = originY * 2f - 1f
+                val logoSettings = androidx.media3.effect.StaticOverlaySettings.Builder()
+                    .setAlphaScale(settings.opacity)
+                    .setBackgroundFrameAnchor(ax, ay)
+                    .setOverlayFrameAnchor(ax, ay)
+                    .setScale(sizeScale * 0.9f, sizeScale * 0.9f)
+                    .build()
+                val parsedUri = if (imageUri.startsWith("/")) {
+                    Uri.fromFile(java.io.File(imageUri))
+                } else {
+                    Uri.parse(imageUri)
+                }
+                val bitmapOverlay = androidx.media3.effect.BitmapOverlay
+                    .createStaticBitmapOverlay(context, parsedUri, logoSettings)
+                return listOf(androidx.media3.effect.OverlayEffect(listOf(bitmapOverlay)))
+            }
+            // Fall through: if no image URI resolved, render text instead so nothing is lost.
+        }
+        val textAlign = when (settings.position) {
+            com.apexstudio.app.domain.model.WatermarkPosition.TOP_LEFT,
+            com.apexstudio.app.domain.model.WatermarkPosition.BOTTOM_LEFT -> "LEFT"
+            com.apexstudio.app.domain.model.WatermarkPosition.TOP_RIGHT,
+            com.apexstudio.app.domain.model.WatermarkPosition.BOTTOM_RIGHT -> "RIGHT"
+            com.apexstudio.app.domain.model.WatermarkPosition.CENTRE -> "CENTER"
+            else -> "CENTER"
+        }
+        val y = when (settings.position) {
+            com.apexstudio.app.domain.model.WatermarkPosition.TOP_LEFT,
+            com.apexstudio.app.domain.model.WatermarkPosition.TOP_RIGHT -> originY + 0.035f
+            com.apexstudio.app.domain.model.WatermarkPosition.BOTTOM_LEFT,
+            com.apexstudio.app.domain.model.WatermarkPosition.BOTTOM_RIGHT -> originY - 0.035f
+            else -> originY
+        }
+        return listOf(
+            com.apexstudio.app.data.effect.TextOverlayGlEffect(
+                context,
+                com.apexstudio.app.domain.model.TextOverlay(
+                    id = "user-watermark",
+                    text = text,
+                    x = originX,
+                    y = y.coerceIn(0f, 1f),
+                    sizeScale = sizeScale,
+                    colorArgb = 0xFFFFFFFFL,
+                    fontFamily = "sans",
+                    isBold = true,
+                    startMs = 0L,
+                    endMs = Long.MAX_VALUE,
+                    opacity = settings.opacity,
+                    textAlign = textAlign
                 ),
                 aspectRatio
             )
@@ -3070,12 +3276,17 @@ class ExportEngine(private val context: Context) {
                         publishNonProjectStage(run, ExportProgressStage.FINALIZATION, diagnostics, 0.99f)
                         diagnostics?.phase(null)
                         diagnostics?.stage("export_completed")
+                        val outputSummary = inspectActualExportSummary(outputFile, config.hdrOutputMode)
+                        val hdrMismatchWarning = if (outputSummary != null && !outputSummary.matchedRequestedMode && config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                            "Output was encoded as ${outputSummary.formatLabel}, not ${config.hdrOutputMode.label}."
+                        } else null
                         publishPostMixState(run, owner, ExportProgressState(
                             isExporting = false,
                             progress = 1f,
                             stage = ExportProgressStage.COMPLETE,
                             outputUri = outputUri,
-                            warning = validationWarning
+                            warning = listOfNotNull(validationWarning, hdrMismatchWarning).distinct().joinToString(" ").ifBlank { null },
+                            actualExportSummary = outputSummary
                         ))
                     }
                     postMixJob = validationJob
@@ -3217,10 +3428,15 @@ class ExportEngine(private val context: Context) {
                         val mixWarning = result.warning ?: AudioMixExportNotice.forSkippedTracks(result.skippedTracks)
                         diagnostics?.phase(null)
                         diagnostics?.stage("export_completed")
+                        val mixedSummary = inspectActualExportSummary(mixedFile, config.hdrOutputMode)
+                        val mixedHdrWarning = if (mixedSummary != null && !mixedSummary.matchedRequestedMode && config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                            "Output was encoded as ${mixedSummary.formatLabel}, not ${config.hdrOutputMode.label}."
+                        } else null
                         publishPostMixState(run, owner, ExportProgressState(
                                 isExporting = false, progress = 1f, stage = ExportProgressStage.COMPLETE,
                                 outputUri = Uri.fromFile(mixedFile).toString(),
-                                warning = listOfNotNull(videoValidationWarning, overlayWarning, mixWarning).distinct().joinToString(" ").ifBlank { null }
+                                warning = listOfNotNull(videoValidationWarning, overlayWarning, mixWarning, mixedHdrWarning).distinct().joinToString(" ").ifBlank { null },
+                                actualExportSummary = mixedSummary
                             ))
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         diagnostics?.failPhase("cancelled=true")
@@ -3236,9 +3452,12 @@ class ExportEngine(private val context: Context) {
                         publishNonProjectStage(run, ExportProgressStage.FINALIZATION, diagnostics, 0.99f)
                         diagnostics?.phase(null)
                         diagnostics?.stage("export_completed", "audioMix=failed")
+                        val fallbackSummary = inspectActualExportSummary(outputFile, config.hdrOutputMode)
                         publishPostMixState(run, owner, ExportProgressState(
                                 isExporting = false, progress = 1f, stage = ExportProgressStage.COMPLETE,
-                                outputUri = Uri.fromFile(outputFile).toString(), warning = warning
+                                outputUri = Uri.fromFile(outputFile).toString(),
+                                warning = warning,
+                                actualExportSummary = fallbackSummary
                             ))
                     } finally {
                         preparedOverlay?.let { temp ->

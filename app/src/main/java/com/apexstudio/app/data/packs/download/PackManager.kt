@@ -51,7 +51,9 @@ object PackManager {
     /** One row in the Packs UI. */
     data class PackUiItem(
         val pack: PackManifestRepo.RemotePack,
-        val state: PackState
+        val state: PackState,
+        /** On-disk size when downloaded/updated, otherwise null. */
+        val installedBytes: Long? = null
     )
 
     @Serializable
@@ -89,6 +91,10 @@ object PackManager {
     private val _isLoading = MutableStateFlow(false)
     /** True while a catalog refresh is in flight; lets the UI show a spinner vs "empty". */
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    /** Total on-disk size of all installed packs (null until first refresh). */
+    private val _installedStorageBytes = MutableStateFlow<Long?>(null)
+    val installedStorageBytes: StateFlow<Long?> = _installedStorageBytes.asStateFlow()
 
     private val jobs = mutableMapOf<String, Job>()
 
@@ -178,7 +184,12 @@ object PackManager {
             }
             _manifestError.value = PackManifestRepo.lastFetchError
             val installed = withContext(Dispatchers.IO) { readRegistry(context).packs }
-            _packsState.value = buildItems(context, manifest, installed)
+            _packsState.value = withContext(Dispatchers.IO) {
+                buildItems(context, manifest, installed)
+            }
+            _installedStorageBytes.value = withContext(Dispatchers.IO) {
+                installedPackIds(context).sumOf { directorySize(context, it) }
+            }
         } finally {
             _isLoading.value = false
         }
@@ -201,8 +212,23 @@ object PackManager {
                 }
             }
         }
-        PackUiItem(pack, state)
+        val installedBytes = if (state == PackState.Downloaded ||
+            state == PackState.UpdateAvailable
+        ) {
+            directorySize(context, pack.id)
+        } else {
+            null
+        }
+        PackUiItem(pack, state, installedBytes)
     }
+
+    /** Total bytes on disk for one installed pack (0 when absent). */
+    private fun directorySize(context: Context, packId: String): Long =
+        directorySize(packDir(context, packId))
+
+    /** Recursive file size for a directory/file; 0 when missing. */
+    internal fun directorySize(file: File): Long =
+        file.takeIf { it.exists() }?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
 
     /**
      * Keep the in-flight progress bar stable across refreshes. Seeds from the
@@ -283,7 +309,23 @@ object PackManager {
             } finally {
                 jobs.remove(packId)
             }
-            updateItem(packId) { it.copy(state = installedState) }
+            updateItem(packId) { item ->
+                item.copy(
+                    state = installedState,
+                    installedBytes = if (installedState is PackState.Downloaded ||
+                        installedState is PackState.UpdateAvailable
+                    ) {
+                        directorySize(appContext, packId)
+                    } else {
+                        item.installedBytes
+                    }
+                )
+            }
+            // Keep the "on-device storage" total fresh for the row the
+            // user just finished installing.
+            _installedStorageBytes.value = withContext(Dispatchers.IO) {
+                installedPackIds(appContext).sumOf { directorySize(appContext, it) }
+            }
         }
     }
 
@@ -363,8 +405,10 @@ object PackManager {
                 packDir(appContext, packId).deleteRecursively()
                 val reg = readRegistry(appContext)
                 writeRegistry(appContext, reg.copy(packs = reg.packs - packId))
+                _installedStorageBytes.value = installedPackIds(appContext)
+                    .sumOf { directorySize(appContext, it) }
             }
-            updateItem(packId) { it.copy(state = PackState.NotDownloaded) }
+            updateItem(packId) { it.copy(state = PackState.NotDownloaded, installedBytes = null) }
             if (wasFilterPack) {
                 runCatching { DownloadedPacks.ensureDownloadedFilterPacksRegisteredScan(appContext) }
                     .onFailure { Log.w(TAG, "Filter registry refresh after pack deletion failed", it) }

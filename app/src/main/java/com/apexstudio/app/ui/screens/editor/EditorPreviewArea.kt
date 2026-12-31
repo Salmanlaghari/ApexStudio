@@ -117,6 +117,7 @@ fun VideoPreviewArea(
     onRotateOverlayClip: ((id: String, deltaDeg: Float, persist: Boolean) -> Unit)? = null,
     onOverlayGestureEnd: ((String) -> Unit)? = null,
     onRemoveOverlayClip: ((String) -> Unit)? = null,
+    onDuplicateOverlayClip: ((String) -> Unit)? = null,
     // Keyframe upsert for canvas gestures while the selected overlay
     // has keyframes (gesture edits the keyframe, not pip base values).
     onUpsertOverlayKeyframe: ((id: String, timeMs: Long, x: Float, y: Float, scale: Float, rotationDeg: Float, opacity: Float, persist: Boolean) -> Unit)? = null,
@@ -196,6 +197,12 @@ fun VideoPreviewArea(
     onPinSwayDragStart: () -> Unit = {},
     onPinSwayDragPin: (pinId: String, x: Float, y: Float, persist: Boolean) -> Unit =
         { _, _, _, _ -> },
+    cameraTrackingSettings: com.apexstudio.app.domain.model.CameraTrackingSettings? = null,
+    cameraTrackingCandidates: List<com.apexstudio.app.domain.model.CameraSubjectCandidate> = emptyList(),
+    cameraTrackingSelectedCandidateId: Int? = null,
+    cameraTrackingManualAdjustMode: Boolean = false,
+    onCameraTrackingSelectCandidate: (com.apexstudio.app.domain.model.CameraSubjectCandidate) -> Unit = {},
+    onCameraTrackingManualKeyframeTap: (Float, Float) -> Unit = { _, _ -> },
     // CapCut-style pinch-to-zoom on the V1 video/photo layer: a
     // two-finger pinch multiplies the selected clip's keyframed scale
     // at the playhead (auto-keyframe; no-op with no keyframes yet).
@@ -203,6 +210,12 @@ fun VideoPreviewArea(
     // on an overlay/sticker are consumed by their own canvases first
     // and never reach this handler.
     onPinchZoom: ((Float) -> Unit)? = null,
+    // Preview auto-keyframe gestures on the selected keyframed clip: pinch
+    // zooms, drag moves position, two-finger rotate rotates. Live moves
+    // stream with persist=false; the final persist=true call commits.
+    previewTransformAutoKey: Boolean = false,
+    onPreviewTransformStart: (() -> Unit)? = null,
+    onPreviewTransform: ((panXFraction: Float, panYFraction: Float, zoomFactor: Float, rotationDeltaDeg: Float, persist: Boolean) -> Unit)? = null,
     // Per-clip saturation keyframes: factor multiplying the global
     // saturation in the preview grade (1f = global grade unchanged).
     keyframedSaturationFactor: Float = 1f,
@@ -218,6 +231,11 @@ fun VideoPreviewArea(
     // underneath.
     backgroundRemovalClip: MediaClip? = null,
     backgroundRemovalClips: List<MediaClip> = emptyList(),
+    // When ON (Low-End Performance Mode) the preview omits the background
+    // removal/body-effect matte compositing: preview is lightened, export
+    // still bakes the user's saved settings. The saved clip settings are
+    // never modified.
+    lowEndPerformanceMode: Boolean = false,
     onBackgroundRemovalError: (String) -> Unit = {},
     photoCropActive: Boolean = false,
     onPhotoCropRectChange: ((com.apexstudio.app.domain.model.PhotoCropRect) -> Unit)? = null,
@@ -389,7 +407,9 @@ fun VideoPreviewArea(
                                     lightnessProvider = { liveGpuAdjustments.get().lightness },
                                     whitesProvider = { liveGpuAdjustments.get().whites },
                                     blacksProvider = { liveGpuAdjustments.get().blacks },
-                                    hueProvider = { liveGpuAdjustments.get().hue }
+                                    hueProvider = { liveGpuAdjustments.get().hue },
+                                    colorMatchProvider = { liveGpuAdjustments.get().colorMatch },
+                                    colorMatchIntensityProvider = { liveGpuAdjustments.get().colorMatchIntensity }
                                 ))
                             }
                         }
@@ -616,6 +636,10 @@ fun VideoPreviewArea(
         androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
     }
     val composeTransform = composeTransformForPreview(photoClip != null, animatedTransform)
+    // Preview gestures belong to the selected keyframed clip when armed;
+    // otherwise they keep the existing canvas zoom / overlay behaviour.
+    val previewAutoKeyGestureActive = previewTransformAutoKey && !drawingEnabled &&
+        selectedOverlayClipId == null && onPreviewTransform != null
     // Canvas pinch zoom (Prince, 13 Dec): two fingers zoom/pan the
     // preview itself (editing view only, export untouched), indicator
     // shows 1/2 · 1x · 2x, double-tap resets.
@@ -648,12 +672,12 @@ fun VideoPreviewArea(
                     onDoubleTap = { canvasZoom = 1f; canvasPanX = 0f; canvasPanY = 0f }
                 )
             }
-            .pointerInput(drawingEnabled, selectedOverlayClipId) {
+            .pointerInput(drawingEnabled, selectedOverlayClipId, previewAutoKeyGestureActive) {
                 // Overlay selected ho to two-finger gesture overlay ka hai
                 // (pinch/rotate), preview canvas zoom ka nahi — warna
                 // video zoom hota tha aur overlay apni jagah, dono ka
                 // hisaab alag ho jata tha (Prince, 17 Dec 2026).
-                if (drawingEnabled || selectedOverlayClipId != null) return@pointerInput
+                if (drawingEnabled || selectedOverlayClipId != null || previewAutoKeyGestureActive) return@pointerInput
                 detectTransformGestures { _, pan, zoom, _ ->
                     if (zoom != 1f) {
                         canvasZoom = (canvasZoom * zoom).coerceIn(0.5f, 4f)
@@ -682,10 +706,43 @@ fun VideoPreviewArea(
                     scaleX = canvasZoom; scaleY = canvasZoom
                     translationX = canvasPanX; translationY = canvasPanY
                 }
-                .pointerInput(onPinchZoom, drawingEnabled) {
-                    // Two-finger pinch only: single taps fall through
-                    // to the outer tap handler (show controls).
-                    if (drawingEnabled || onPinchZoom == null) return@pointerInput
+                .pointerInput(onPinchZoom, drawingEnabled, previewAutoKeyGestureActive, previewTransformAutoKey) {
+                    // Selected keyframed clip: one detector handles drag
+                    // position, pinch scale and two-finger rotation; every
+                    // streamed move auto-keys, the end call persists.
+                    if (drawingEnabled) return@pointerInput
+                    if (previewAutoKeyGestureActive) {
+                        val viewportWidth = size.width.coerceAtLeast(1).toFloat()
+                        val viewportHeight = size.height.coerceAtLeast(1).toFloat()
+                        var gestureActive = false
+                        try {
+                            detectTransformGestures { _, pan, zoom, rotation ->
+                                if (pan == androidx.compose.ui.geometry.Offset.Zero && zoom == 1f && rotation == 0f) {
+                                    return@detectTransformGestures
+                                }
+                                if (!gestureActive) {
+                                    gestureActive = true
+                                    onPreviewTransformStart?.invoke()
+                                }
+                                onPreviewTransform?.invoke(
+                                    pan.x / viewportWidth,
+                                    pan.y / viewportHeight,
+                                    zoom,
+                                    rotation,
+                                    false
+                                )
+                            }
+                        } finally {
+                            if (gestureActive) {
+                                onPreviewTransform?.invoke(0f, 0f, 1f, 0f, true)
+                            }
+                        }
+                        return@pointerInput
+                    }
+                    // Non-keyframed clips keep the legacy pinch callback when
+                    // a caller supplies one; otherwise the parent canvas zoom
+                    // detector handles the gesture.
+                    if (onPinchZoom == null) return@pointerInput
                     detectTransformGestures { _, _, zoom, _ ->
                         if (zoom != 1f) onPinchZoom(zoom)
                     }
@@ -702,6 +759,13 @@ fun VideoPreviewArea(
             // Photo clip (PR F): still image rendered with its edits via
             // the same CPU pipeline the export uses — WYSIWYG.
             if (photoClip != null) {
+                val clipColorMatch = photoClip.gpuFilterConfig.colorMatch
+                val effectiveColorMatch = clipColorMatch ?: adjustments.colorMatch
+                val effectiveColorMatchIntensity = if (clipColorMatch != null) {
+                    photoClip.gpuFilterConfig.colorMatchIntensity
+                } else {
+                    adjustments.colorMatchIntensity
+                }
                 PhotoClipPreview(
                     uri = photoClip.uri,
                     settings = photoClip.photoEdit,
@@ -711,6 +775,8 @@ fun VideoPreviewArea(
                     isCoverMode = isCoverMode,
                     projectSelectiveHsl = adjustments.selectiveHsl,
                     projectHslArea = adjustments.hslArea,
+                    colorMatch = effectiveColorMatch,
+                    colorMatchIntensity = effectiveColorMatchIntensity,
                     onImageAspectRatioChange = { photoAspectRatio = it }
                 )
             } else if (previewPlayer != null || transitionPlayer != null) {
@@ -831,7 +897,7 @@ fun VideoPreviewArea(
             // Background removal matte (PR-A): cutout over checkerboard,
             // directly above the video layer and below the grade/FX
             // overlays so their relative order is unchanged.
-            if (photoClip == null && backgroundRemovalClip != null) {
+            if (photoClip == null && backgroundRemovalClip != null && !lowEndPerformanceMode) {
                 BackgroundRemovalMatteOverlay(
                     clip = backgroundRemovalClip,
                     clips = backgroundRemovalClips,
@@ -970,6 +1036,18 @@ fun VideoPreviewArea(
                         onSelectPin = onPinSwaySelectPin,
                         onDragStart = onPinSwayDragStart,
                         onDragPin = onPinSwayDragPin,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                if (cameraTrackingSettings != null) {
+                    CameraTrackingPreviewOverlay(
+                        settings = cameraTrackingSettings,
+                        clipLocalMs = sliceLocalMs,
+                        candidates = cameraTrackingCandidates,
+                        selectedCandidateId = cameraTrackingSelectedCandidateId,
+                        manualAdjustMode = cameraTrackingManualAdjustMode,
+                        onSelectCandidate = onCameraTrackingSelectCandidate,
+                        onManualKeyframeTap = onCameraTrackingManualKeyframeTap,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -1288,6 +1366,7 @@ fun VideoPreviewArea(
                     },
                     onOverlayGestureEnd = { onOverlayGestureEnd?.invoke(it) },
                     onRemoveOverlayClip = { onRemoveOverlayClip?.invoke(it) },
+                    onDuplicateOverlayClip = onDuplicateOverlayClip,
                     onUpsertOverlayKeyframe = onUpsertOverlayKeyframe,
                     modifier = Modifier.fillMaxSize()
                 )

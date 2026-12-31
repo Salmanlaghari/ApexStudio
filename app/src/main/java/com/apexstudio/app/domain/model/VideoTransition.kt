@@ -34,8 +34,47 @@ data class ClipTransition(
     val fromClipId: String,
     val toClipId: String,
     val type: String = "cross_dissolve",
-    val durationMs: Long = 500L
+    val durationMs: Long = 500L,
+    /**
+     * Strength of the transition, 0..1. 1 is the full effect, 0 is a hard
+     * cut (the outgoing frame). Persisted with the junction; missing values
+     * from older projects decode as 1f.
+     */
+    val intensity: Float = 1f,
+    /**
+     * Directional override for presets that support direction, e.g.
+     * "left"/"right"/"up"/"down" or a diagonal key. Null means the
+     * preset's default direction. [type] stores the canonical base preset;
+     * the engine resolves the direction to a real variant preset for
+     * preview and export.
+     */
+    val direction: String? = null,
+    /**
+     * Id of a user-created custom preset this junction was applied from.
+     * The base preset and the effective overrides are also stored on this
+     * junction so the transition keeps rendering if the custom preset is
+     * deleted later.
+     */
+    val customPresetId: String? = null
 )
+
+/**
+ * A user-created transition: a named base preset plus duration, strength
+ * and direction overrides. Stored on the project so it survives restarts
+ * and is listed alongside the built-ins in the picker.
+ */
+@Serializable
+data class CustomTransitionPreset(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val name: String,
+    val basePresetId: String,
+    val durationMs: Long = 500L,
+    val intensity: Float = 1f,
+    val direction: String? = null,
+    val createdAtMs: Long = 0L
+) {
+    fun normalizedName(): String = name.trim().ifEmpty { "Custom transition" }
+}
 
 enum class TransitionCategory(val label: String) {
     ALL("All"),
@@ -68,6 +107,28 @@ data class TransitionDefinition(
 object TransitionLibrary {
 
     val transitions: List<TransitionDefinition> = listOf(
+        TransitionDefinition(
+            id = "ghost_dissolve",
+            name = "Ghost Dissolve",
+            category = TransitionCategory.DISSOLVE,
+            description = "Smooth dissolve with staggered ghost echo trail matching preview and export.",
+            defaultDurationMs = 600L,
+            badgeText = "GHOST",
+            icon = Icons.Default.AutoAwesome,
+            gradientColors = listOf(Color(0xFF00E5FF), Color(0xFF7C4DFF)),
+            tag = "New"
+        ),
+        TransitionDefinition(
+            id = "diamond_wipe",
+            name = "Diamond Mask Wipe",
+            category = TransitionCategory.WIPE,
+            description = "Feathered geometric diamond wipe opening smoothly from center.",
+            defaultDurationMs = 700L,
+            badgeText = "DIAM",
+            icon = Icons.Default.AutoAwesome,
+            gradientColors = listOf(Color(0xFFFFB74D), Color(0xFF00E5FF)),
+            tag = "New"
+        ),
         TransitionDefinition(
             id = "cross_dissolve",
             name = "Cross Dissolve",
@@ -345,7 +406,7 @@ object TransitionLibrary {
         return when (category) {
             TransitionCategory.ALL -> allTransitions()
             TransitionCategory.TRENDING -> allTransitions()
-                .filter { it.tag.orEmpty() in listOf("Trending", "Popular", "Energetic") }
+                .filter { it.tag.orEmpty() in listOf("New", "Trending", "Popular", "Energetic") }
                 .sortedWith(compareBy({ it.tag != "New" }, { it.name }))
             else -> allTransitions().filter { it.category == category }
         }

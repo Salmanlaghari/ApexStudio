@@ -364,6 +364,13 @@ data class MediaClip(
     // SpectralDenoiser's KDoc for the honest reasoning.
     val denoiseEnabled: Boolean = false,
     val denoiseStrength: DenoiseStrength = DenoiseStrength.MEDIUM,
+    // Isolate Voice: per-clip continuous voice isolation (0..1, 0 = off).
+    // Uses the same spectral-gating DSP as Clean Voice plus voice-band
+    // weighting that suppresses background noise and music outside the
+    // speech band. Preview runs the DenoiseAudioProcessor instance in the
+    // player audio sink; export runs a fresh instance first in the audio
+    // chain, so preview == export. Backwards-compatible: old JSON = off.
+    val voiceIsolateStrength: Float = 0f,
     // Background replace (PR-G): per-clip MediaPipe person
     // segmentation. Null = original background (no processing).
     // When set, [uri] points at the processed video file (same
@@ -526,7 +533,9 @@ data class MediaClip(
     // Manual background replace (Picsart-style brush cutout) for photo
     // overlays. Null = untouched. When set, uri is the baked cutout PNG
     // and manualCutout.originalUri + strokes allow re-editing.
-    val manualCutout: ManualCutoutSettings? = null
+    val manualCutout: ManualCutoutSettings? = null,
+    // One-click Camera Tracking & synchronized Face Effects (preview == export GL stage).
+    val cameraTracking: CameraTrackingSettings = CameraTrackingSettings()
 ) {
     /**
      * True only for a freeze-frame clip: an IMAGE clip carrying freeze
@@ -763,10 +772,13 @@ data class TextMaskKeyframe(
 
 const val APEX_WATERMARK_OVERLAY_ID = "apexstudio-watermark"
 
+/** UI-only placeholder for empty text overlays; never persisted or rendered on export. */
+const val TEXT_OVERLAY_PLACEHOLDER = "TEXT"
+
 @Serializable
 data class TextOverlay(
     val id: String,
-    val text: String = "Text",
+    val text: String = "",
     // Normalised centre (0..1) inside the video frame.
     val x: Float = 0.5f,
     val y: Float = 0.5f,
@@ -900,7 +912,10 @@ data class TextOverlay(
     // the overlay (project snapshot), so save/load no longer drops them.
     // Default empty: older project JSONs deserialise unchanged, and the
     // renderer falls back to splitIntoWords over the visible window.
-    val captionWords: List<CaptionWord> = emptyList()
+    val captionWords: List<CaptionWord> = emptyList(),
+    // Clip-local keyframe track (position/scale/rotation/opacity/font/style).
+    val textKeyframes: List<TextKeyframe> = emptyList(),
+    val autoKeyframeEnabled: Boolean = false
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs
@@ -931,7 +946,7 @@ data class TextOverlay(
     companion object {
         fun of(
             id: String = java.util.UUID.randomUUID().toString(),
-            text: String = "Text",
+            text: String = "",
             x: Float = 0.5f,
             y: Float = 0.35f,
             sizeScale: Float = 1f,
@@ -1487,6 +1502,8 @@ data class Project(
     val lastTransitionType: String? = null,
     val lastTransitionDurationMs: Long = 500L,
     val transitions: List<ClipTransition> = emptyList(),
+    /** User-created transition presets (base preset + duration/strength/direction). */
+    val customTransitions: List<CustomTransitionPreset> = emptyList(),
     val stickers: List<StickerOverlay> = emptyList(),
     /** Freehand artwork over video; default-empty for legacy project JSON. */
     val videoDrawings: List<VideoDrawingLayer> = emptyList(),
@@ -1563,7 +1580,16 @@ data class Project(
     /** Adjustment layer ids locked against move/trim/delete/reorder (still apply normally). */
     val lockedAdjustmentLayers: Set<String> = emptySet(),
     /** Whether the original video audio is muted; missing legacy JSON defaults to unmuted. */
-    val originalVideoMuted: Boolean = false
+    val originalVideoMuted: Boolean = false,
+    /**
+     * User watermark applied as a project-level layer. Preview and export both
+     * resolve it from this single source of truth, so what the user positions
+     * in the editor is exactly what bakes into the MP4. Default = off, so
+     * legacy project JSON without this field deserialises unchanged.
+     */
+    val watermark: WatermarkSettings = WatermarkSettings(),
+    /** Global Audio Studio DSP settings (EQ, pitch, reverb, echo, bass boost); defaults keep legacy JSON valid. */
+    val audioEffects: ProjectAudioEffects = ProjectAudioEffects()
 ) {
     /** Conservative warning predicate for legacy projects affected by speed-based duration. */
     fun hasLegacyAbsolutePlacementTimingRisk(): Boolean {
@@ -1585,6 +1611,20 @@ data class Project(
         const val CURRENT_TIMELINE_AUTHORITY_VERSION: Int = 1
     }
 }
+
+@Serializable
+data class ProjectAudioEffects(
+    val volume: Float = 0.75f,
+    val lowEQ: Short = 0,
+    val midEQ: Short = 0,
+    val highEQ: Short = 0,
+    val pitchSemitones: Float = 0f,
+    val reverbEnabled: Boolean = false,
+    val reverbPreset: Short = 0,
+    val echoEnabled: Boolean = false,
+    val bassBoostEnabled: Boolean = false,
+    val bassBoostStrength: Short = 0
+)
 
 /**
  * One volume keyframe on an [AudioTrack]: an absolute volume value
@@ -2127,8 +2167,28 @@ data class ExportSettings(
      * grade itself persists with the clip adjustments. This is NOT HDR10
      * output — the export stays standard SDR video.
      */
-    val ultraSmooth: Boolean = false
+    val ultraSmooth: Boolean = false,
+    /**
+     * Explicit user opt-in for genuine Dolby Vision encoding (video/dolby-vision).
+     * Never silently forced; requires a verified hardware/platform Dolby Vision
+     * encoder profile on the current device.
+     */
+    val dolbyVisionEnabled: Boolean = false,
+    /**
+     * Explicit HDR/SDR output selection. Defaults to SDR for backwards compatibility.
+     * When Dolby Vision is unavailable, the UI offers only genuinely supported
+     * fallbacks (HDR10, HLG, or SDR) — never renaming HDR10 as Dolby Vision.
+     */
+    val hdrOutputMode: HdrOutputMode = HdrOutputMode.SDR
 )
+
+/** Honest output dynamic-range target selected by the user for video export. */
+enum class HdrOutputMode(val label: String) {
+    SDR("SDR"),
+    HLG("HLG"),
+    HDR10("HDR10"),
+    DOLBY_VISION("Dolby Vision")
+}
 
 /** Shared source-aspect validation for project creation, preview sizing and export defaults. */
 object ProjectAspectRatio {

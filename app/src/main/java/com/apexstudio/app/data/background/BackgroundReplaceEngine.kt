@@ -83,6 +83,18 @@ import kotlin.coroutines.coroutineContext
  */
 object BackgroundReplaceEngine {
 
+    /** Maps MediaExtractor sample flags to MediaCodec.BufferInfo flags explicitly. */
+    private fun extractorFlagsToCodecFlags(sampleFlags: Int): Int {
+        var flags = 0
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_KEY_FRAME
+        }
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
+        }
+        return flags
+    }
+
     private const val TAG = "BgReplaceEngine"
 
     /** Retained for pack-metadata compatibility; the engine no longer downloads a model pack. */
@@ -353,6 +365,8 @@ object BackgroundReplaceEngine {
             var audioEos = false
             var lastProgressEmitMs = 0L
 
+            // The extractor sample flags are mapped explicitly to MediaCodec.BUFFER_FLAG_*
+            // constants before BufferInfo.set.
             fun writeAudioUpTo(limitUs: Long) {
                 if (audioFormat == null || audioEos || !muxerStarted) return
                 val ax = audioExtractor ?: return
@@ -365,7 +379,8 @@ object BackgroundReplaceEngine {
                         audioEos = true
                         return
                     }
-                    audioInfo.set(0, n, pts, ax.sampleFlags)
+                    val codecFlags = extractorFlagsToCodecFlags(ax.sampleFlags)
+                    audioInfo.set(0, n, pts, codecFlags)
                     mx.writeSampleData(audioTrackIndex, audioBuffer, audioInfo)
                     ax.advance()
                 }

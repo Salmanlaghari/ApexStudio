@@ -73,8 +73,47 @@ object TextFontRegistry {
             label = "Script",
             regularAsset = "fonts/GreatVibes-Regular.ttf",
             category = "Handwriting"
+        ),
+        // Urdu / RTL system-backed options (uses any user-imported Nastaliq/Urdu
+        // TTF/OTF in "My Fonts" first, then Android's system Noto Nastaliq Urdu /
+        // Noto Naskh Arabic families — zero fake/placeholder TTF assets).
+        BundledFont(
+            key = "urdu_nastaliq",
+            label = "Urdu Nastaliq",
+            regularAsset = null,
+            category = "Urdu / RTL"
+        ),
+        BundledFont(
+            key = "urdu_naskh",
+            label = "Urdu Naskh",
+            regularAsset = null,
+            category = "Urdu / RTL"
         )
     )
+
+    /** True when [key] targets one of the Urdu/RTL font entries. */
+    fun isUrduFontKey(key: String?): Boolean {
+        val k = key?.trim()?.lowercase() ?: return false
+        return k == "urdu_nastaliq" || k == "urdu_naskh" || k == "urdu" || k == "nastaliq"
+    }
+
+    /** Preferred Android system family names to try for an Urdu font [key]. */
+    fun systemFamilyCandidatesFor(key: String?): List<String> = when (key?.trim()?.lowercase()) {
+        "urdu_nastaliq", "nastaliq", "urdu" -> listOf(
+            "Noto Nastaliq Urdu",
+            "Jameel Noori Nastaleeq",
+            "Noto Naskh Arabic",
+            "sans-serif-arabic",
+            "sans-serif",
+        )
+        "urdu_naskh" -> listOf(
+            "Noto Naskh Arabic",
+            "sans-serif-arabic",
+            "Noto Nastaliq Urdu",
+            "sans-serif",
+        )
+        else -> emptyList()
+    }
 
     /**
      * Phase 4: full font catalogue — core fonts plus the 36 Google Fonts
@@ -143,7 +182,57 @@ object TextFontRegistry {
         }
     }
 
+    private fun resolveUrduSystemTypeface(key: String, bold: Boolean, italic: Boolean, weight: Int?): Typeface {
+        // Prefer a user-imported Nastaliq/Urdu TTF/OTF if one was added under My Fonts.
+        val ctx = appContext
+        if (ctx != null) {
+            val wantNastaliq = key.lowercase().contains("nastaliq") || key.lowercase() == "urdu"
+            val match = userFonts.firstOrNull { uf ->
+                val l = uf.label.lowercase()
+                if (wantNastaliq) l.contains("nastaliq") || l.contains("nastaleeq") || l.contains("urdu")
+                else l.contains("naskh") || l.contains("arabic") || l.contains("urdu")
+            }
+            if (match != null) {
+                val file = UserFontStore.fileFor(ctx, match.key)
+                if (file != null && file.exists()) {
+                    runCatching {
+                        val base = Typeface.createFromFile(file)
+                        return if (weight != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            Typeface.create(base, weight.coerceIn(100, 900), italic)
+                        } else {
+                            val style = when {
+                                bold && italic -> Typeface.BOLD_ITALIC
+                                bold -> Typeface.BOLD
+                                italic -> Typeface.ITALIC
+                                else -> Typeface.NORMAL
+                            }
+                            Typeface.create(base, style)
+                        }
+                    }
+                }
+            }
+        }
+        val style = when {
+            bold && italic -> Typeface.BOLD_ITALIC
+            bold -> Typeface.BOLD
+            italic -> Typeface.ITALIC
+            else -> Typeface.NORMAL
+        }
+        for (family in systemFamilyCandidatesFor(key)) {
+            val candidate = runCatching { Typeface.create(family, style) }.getOrNull()
+            if (candidate != null && candidate != Typeface.DEFAULT) {
+                return if (weight != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    Typeface.create(candidate, weight.coerceIn(100, 900), italic)
+                } else {
+                    candidate
+                }
+            }
+        }
+        return Typeface.create(Typeface.SANS_SERIF, style)
+    }
+
     private fun systemTypeface(key: String, bold: Boolean, italic: Boolean, weight: Int? = null): Typeface {
+        if (isUrduFontKey(key)) return resolveUrduSystemTypeface(key, bold, italic, weight)
         val base = when (key.lowercase()) {
             "serif" -> Typeface.SERIF
             "monospace", "mono" -> Typeface.MONOSPACE

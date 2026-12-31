@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +49,7 @@ import com.apexstudio.app.ui.components.BuildIdentityDialog
 import com.apexstudio.app.ui.screens.editor.premium.PremiumTokens
 import com.apexstudio.app.ui.screens.editor.premium.PremiumViewModeBox
 import com.apexstudio.app.ui.theme.EditorPalette
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 
 /**
  * Branded editor header: identity is in the mark, while project details remain semantic.
@@ -113,7 +113,7 @@ fun TopAppBarSection(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .background(EditorPalette.BgBase)
+                .background(Color(0xFF0A0E12))
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -165,9 +165,9 @@ fun TopAppBarSection(
                     if (projectSaveStatus == ProjectSaveStatus.SAVED) {
                         Box(
                             modifier = Modifier
-                                .size(6.dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(PremiumTokens.Emerald)
+                                .size(7.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF22C55E))
                         )
                     }
                     Text(
@@ -200,9 +200,9 @@ fun TopAppBarSection(
                     modifier = Modifier
                         .height(36.dp)
                         .widthIn(min = 76.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(EditorPalette.BgSurface)
-                        .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xFF0F2329))
+                        .border(1.dp, Color(0xFF00E5DF).copy(alpha = 0.5f), RoundedCornerShape(18.dp))
                         .clickable(
                             enabled = resolutionEnabled,
                             onClick = {
@@ -228,7 +228,7 @@ fun TopAppBarSection(
                     Icon(
                         Icons.Default.ArrowDropDown,
                         contentDescription = null,
-                        tint = EditorPalette.TextSecondary,
+                        tint = Color(0xFF00E5DF),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -268,34 +268,14 @@ fun TopAppBarSection(
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .height(48.dp)
-                    .widthIn(min = 76.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(EditorPalette.Accent)
-                    .clickable(enabled = exportEnabled, onClick = onExport, role = Role.Button)
-                    .semantics { contentDescription = "Export" }
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    Icons.Default.Upload,
-                    contentDescription = null,
-                    tint = EditorPalette.OnAccent,
-                    modifier = Modifier.size(15.dp)
-                )
-                Text(
-                    "Export",
-                    color = EditorPalette.OnAccent,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-            }
+            PremiumGroupedButton(
+                icon = null,
+                label = "Export",
+                onClick = onExport,
+                enabled = exportEnabled,
+                height = 48.dp,
+                contentDescription = "Export"
+            )
         }
     }
 }

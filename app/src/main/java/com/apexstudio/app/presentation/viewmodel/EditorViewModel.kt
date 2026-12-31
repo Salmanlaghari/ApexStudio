@@ -108,6 +108,11 @@ class EditorViewModel(
      */
     internal var captionJob: Job? = null
 
+    /** AI Auto Edit analysis job, pre-cut base state and small PCM cache (instance scoped). */
+    internal var autoEditJob: Job? = null
+    internal var autoEditBaseState: EditorState? = null
+    internal var autoEditPcmCache: Pair<String, FloatArray>? = null
+
     /**
      * Caption-translation UI state (ML Kit Translate, on-device).
      * Instance-scoped for the same reason as [_captionUi].
@@ -150,6 +155,8 @@ class EditorViewModel(
     val motionTracking: StateFlow<MotionTrackingUiState> = _motionTracking.asStateFlow()
     internal var motionTrackJob: Job? = null
     internal var motionTrackToken: AiCancellationToken? = null
+    internal var cameraTrackingJob: Job? = null
+    internal var cameraTrackingToken: AiCancellationToken? = null
 
     internal val _gestureEditing = MutableStateFlow(GestureEditingUiState())
     val gestureEditing: StateFlow<GestureEditingUiState> = _gestureEditing.asStateFlow()
@@ -296,6 +303,11 @@ class EditorViewModel(
     // the interaction ends (see EditorPipOverlayController).
     internal var overlayEditUndoArmed: Boolean = false
 
+    // Preview pinch / drag / rotate and text canvas gestures: one undo
+    // entry per gesture, armed on the first live mutation and disarmed
+    // when the gesture commits (see EditorPreviewKeyframeController).
+    internal var previewTransformUndoArmed: Boolean = false
+
     internal val mediaPicker = context?.let { MediaPickerHelper(it) }
     internal val mediaAnalyzer = context?.let { MediaAnalyzer() }
     private val exportEngineInitialization = context?.let { suppliedContext ->
@@ -351,8 +363,23 @@ class EditorViewModel(
                             stage = st.stage,
                             outputUri = st.outputUri,
                             error = st.error,
-                            warning = st.warning
+                            warning = st.warning,
+                            actualExportSummary = st.actualExportSummary
                         )
+                    }
+                    // Auto-publish every finished export to Gallery (MediaStore) so it
+                    // appears there without tapping Save after export completes.
+                    val completedUri = st.outputUri
+                    val appContext = context
+                    if (appContext != null && completedUri != null &&
+                        !st.isExporting && st.error == null
+                    ) {
+                        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching {
+                                com.apexstudio.app.data.export.ExportGalleryPublisher
+                                    .publishCompletedOutputOnce(appContext.applicationContext, completedUri)
+                            }
+                        }
                     }
                 }
             }
@@ -374,6 +401,8 @@ class EditorViewModel(
         faceTrackReviewJob?.cancel()
         motionTrackToken?.cancel()
         motionTrackJob?.cancel()
+        cameraTrackingToken?.cancel()
+        cameraTrackingJob?.cancel()
         videoUpscaleJob?.cancel()
         hdVideoExportJob?.cancel()
         photoAiEnhanceJob?.cancel()

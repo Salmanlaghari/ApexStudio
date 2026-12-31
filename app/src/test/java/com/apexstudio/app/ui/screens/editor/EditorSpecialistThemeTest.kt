@@ -109,12 +109,17 @@ class EditorSpecialistThemeTest {
                 val composeView = LocalView.current
                 SideEffect { rootView.set(composeView) }
                 TransitionPickerSheet(
-                    fromClip = null,
-                    toClip = null,
-                    currentTransition = null,
-                    onApplyTransition = { _, _ -> },
-                    onApplyToAll = { _, _ -> },
-                    onRemoveTransition = {},
+                    clip = null,
+                    side = com.apexstudio.app.data.transition.TransitionSide.FINISH,
+                    previousClip = null,
+                    nextClip = null,
+                    allTransitions = emptyList(),
+                    customPresets = emptyList(),
+                    onApply = { _, _, _ -> },
+                    onApplyToAll = { _ -> },
+                    onRemove = { _, _ -> },
+                    onSaveCustomPreset = { _, _, _, _, _ -> null },
+                    onDeleteCustomPreset = {},
                     onClose = {},
                     modifier = Modifier.testTag("transition-picker")
                 )

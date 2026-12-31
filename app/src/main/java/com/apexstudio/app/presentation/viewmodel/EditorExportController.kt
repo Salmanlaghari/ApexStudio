@@ -5,10 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.apexstudio.app.data.export.ExportEngine
 import com.apexstudio.app.data.export.EightKExportAvailability
 import com.apexstudio.app.data.export.Export8kCapability
+import com.apexstudio.app.data.export.ExportPreflightRules
+import com.apexstudio.app.data.export.ExportRequest
 import com.apexstudio.app.data.export.ExportVideoEncoderPlan
 import com.apexstudio.app.data.export.ExportProgressStage
 import com.apexstudio.app.data.export.eightKCapabilityRequestForSettings
+import com.apexstudio.app.data.export.estimateExportPayloadBytes
 import com.apexstudio.app.data.export.projectCompositionUnsupportedReason
+import com.apexstudio.app.data.export.readExportResources
 import com.apexstudio.app.data.color.ColorStudioGrade
 import com.apexstudio.app.data.color.isProjectColorGradeTarget
 import com.apexstudio.app.data.photoedit.PhotoEditRenderer
@@ -71,6 +75,9 @@ internal fun buildPipOverlayExportConfigs(
     // the timeline lane, so it must composite in export too — type
     // alone dropped it silently (Prince, 17 Dec 2026).
     .filter { it.isOverlayLayerClip && it.trackIndex !in hiddenVideoLayers }
+    // Deterministic stacking order matching preview: ascending trackIndex so
+    // later/lower timeline overlay layers render last (on top) in export.
+    .sortedBy { it.trackIndex }
     .map { overlay ->
         ExportEngine.PipOverlayConfig(
             uri = overlay.uri,
@@ -109,8 +116,124 @@ internal fun buildPipOverlayExportConfigs(
     }
     .toList()
 
+/**
+ * Public export entry point (single clip or photo). Runs the low-end
+ * preflight first; when there are warnings the export waits in
+ * [ExportState.pendingExportPreflight] until the user chooses Continue or
+ * Cancel in the editor dialog. Nothing starts silently.
+ */
 @androidx.media3.common.util.UnstableApi
 fun EditorViewModel.startExport(
+    resolution: String = _export.value.settings.resolution,
+    fps: Int = _export.value.settings.frameRate,
+    quality: String = _export.value.settings.quality.label.lowercase(),
+    aspectRatio: String = _export.value.settings.aspectRatio,
+    bitrateMbps: Int = _export.value.settings.bitrateMbps
+) {
+    beginExport(
+        ExportRequest(
+            resolution = resolution,
+            fps = fps,
+            quality = quality,
+            aspectRatio = aspectRatio,
+            bitrateMbps = bitrateMbps,
+            wholeProject = false
+        )
+    )
+}
+
+/**
+ * Low-End/RAM/storage preflight for a single-clip export. On warnings the
+ * request is stored and returned to the UI; on a hard storage shortage the
+ * export is blocked with an explicit message. [confirmExportPreflight]
+ * resumes with the stored request.
+ */
+internal fun EditorViewModel.beginExport(request: ExportRequest) {
+    if (_export.value.isExporting) return
+    val state = _state.value
+    val durationMs = if (request.wholeProject) {
+        state.project?.durationMs ?: 0L
+    } else {
+        resolveExportBaseClip(state)
+            ?.let { (it.trimEndMs - it.trimStartMs).coerceAtLeast(0L) }
+            ?: 0L
+    }
+    val payloadBytes = estimateExportPayloadBytes(
+        durationMs = durationMs,
+        videoBitrateBps = request.bitrateMbps.coerceAtLeast(1) * 1_000_000,
+        audioBitrateBps = 128_000,
+    )
+    val appContext = context ?: run {
+        _export.update {
+            it.copy(
+                error = "Export is unavailable without an application context.",
+                outputUri = null
+            )
+        }
+        return
+    }
+    val resources = readExportResources(
+        context = appContext,
+        exportPayloadBytes = payloadBytes,
+        estimatedDurationMs = durationMs,
+        resolution = request.resolution,
+    )
+    val result = ExportPreflightRules.evaluate(resources)
+    if (result.blocked) {
+        _export.update {
+            it.copy(
+                error = result.blockReason,
+                outputUri = null,
+                pendingExportPreflight = null,
+                pendingExportRequest = null
+            )
+        }
+        return
+    }
+    if (result.warnings.isNotEmpty()) {
+        _export.update {
+            it.copy(
+                pendingExportPreflight = result,
+                pendingExportRequest = request,
+                error = null,
+                outputUri = null
+            )
+        }
+        return
+    }
+    startExportRequest(
+        resolution = request.resolution,
+        fps = request.fps,
+        quality = request.quality,
+        aspectRatio = request.aspectRatio,
+        bitrateMbps = request.bitrateMbps,
+    )
+}
+
+/** Resume the stored export after the user accepted the preflight warnings. */
+fun EditorViewModel.confirmExportPreflight() {
+    val request = _export.value.pendingExportRequest ?: return
+    _export.update { it.copy(pendingExportPreflight = null, pendingExportRequest = null) }
+    if (request.wholeProject) {
+        startWholeProjectExportRequest()
+    } else {
+        startExportRequest(
+            resolution = request.resolution,
+            fps = request.fps,
+            quality = request.quality,
+            aspectRatio = request.aspectRatio,
+            bitrateMbps = request.bitrateMbps,
+        )
+    }
+}
+
+/** Dismiss the preflight dialog without starting the export. */
+fun EditorViewModel.cancelExportPreflight() {
+    _export.update { it.copy(pendingExportPreflight = null, pendingExportRequest = null) }
+}
+
+@androidx.media3.common.util.UnstableApi
+private fun EditorViewModel.startExportRequest(
     resolution: String = _export.value.settings.resolution,
     fps: Int = _export.value.settings.frameRate,
     quality: String = _export.value.settings.quality.label.lowercase(),
@@ -149,17 +272,34 @@ fun EditorViewModel.startExport(
         return
     }
     val eightKRequest = eightKCapabilityRequestForSettings(aspectRatio, fps, quality, bitrateMbps)
+    val effectiveHdrMode = if (_export.value.settings.dolbyVisionEnabled) {
+        com.apexstudio.app.domain.model.HdrOutputMode.DOLBY_VISION
+    } else {
+        _export.value.settings.hdrOutputMode
+    }
+    val hdrRequest = com.apexstudio.app.data.export.hdrCapabilityRequestForSettings(
+        resolvedResolution, aspectRatio, fps, quality, bitrateMbps
+    )
+    val hdrSnapshot = if (effectiveHdrMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+        com.apexstudio.app.data.export.DolbyVisionCapability.cached(hdrRequest)
+    } else null
     val eightKAvailability = if (resolvedResolution == "8K") Export8kCapability.cached(eightKRequest) else null
     val settingsReason = videoExportSettingsUnsupportedReason(
         resolvedResolution, fps, quality, aspectRatio, bitrateMbps,
         eightKAvailability = eightKAvailability,
-        isPhotoExport = selected?.type == com.apexstudio.app.domain.model.ClipType.IMAGE
+        isPhotoExport = selected?.type == com.apexstudio.app.domain.model.ClipType.IMAGE,
+        hdrOutputMode = effectiveHdrMode,
+        hdrCapability = hdrSnapshot
     )
     if (settingsReason != null) {
         _export.update { it.copy(error = settingsReason, outputUri = null, warning = null) }
         return
     }
     val eightKPlan = (eightKAvailability as? EightKExportAvailability.Supported)?.plan
+    val hdrPlan = if (effectiveHdrMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+        hdrSnapshot?.planFor(effectiveHdrMode)
+    } else null
+    val selectedEncoderPlan = hdrPlan ?: eightKPlan
     if (resolvedResolution == "8K") {
         val memoryFailure = if (context == null) {
             "Device memory status could not be verified for 8K export."
@@ -273,8 +413,9 @@ fun EditorViewModel.startExport(
             aspectRatio = aspectRatio,
             videoFitMode = selected?.videoFitMode ?: com.apexstudio.app.domain.model.VideoFitMode.COVER,
             bitrateMbps = bitrateMbps,
-            videoMimeType = eightKPlan?.mimeType ?: androidx.media3.common.MimeTypes.VIDEO_H264,
-            videoEncoderName = eightKPlan?.codecName,
+            videoMimeType = selectedEncoderPlan?.mimeType ?: androidx.media3.common.MimeTypes.VIDEO_H264,
+            videoEncoderName = selectedEncoderPlan?.codecName,
+            hdrOutputMode = effectiveHdrMode,
             filterPreset = filterPreset,
             filterIntensity = if (usesViralHdrPipeline) 0f else s.filterIntensity,
             adjustments = s.adjustments,
@@ -311,6 +452,7 @@ fun EditorViewModel.startExport(
             mask = selected?.mask,
             // Pin & Sway pins (main-track video only, matching the tool).
             pinSway = selected?.takeIf { it.isPinSwayTarget() }?.pinSway,
+            cameraTracking = selected?.takeIf { it.isCameraTrackingTarget() }?.cameraTracking,
         sliceReveal = selected?.sliceReveal,
             textOverlays = selected?.textOverlays ?: emptyList(),
             signature = s.project?.signature,
@@ -338,6 +480,10 @@ fun EditorViewModel.startExport(
             denoiseEnabled = selected?.denoiseEnabled ?: false,
             denoiseStrength = selected?.denoiseStrength
                 ?: com.apexstudio.app.domain.model.DenoiseStrength.MEDIUM,
+            voiceIsolateStrength = selected?.voiceIsolateStrength ?: 0f,
+            lowEQ = audioSt.lowEQ,
+            midEQ = audioSt.midEQ,
+            highEQ = audioSt.highEQ,
             reverbEnabled = audioSt.reverbEnabled,
             reverbPreset = audioSt.reverbPreset,
             echoEnabled = audioSt.echoEnabled,
@@ -448,7 +594,8 @@ internal fun buildAudioExportSources(
                 constantSpeedOverride = if (audibleOverlay) 1f else clip.speedMultiplier,
                 sourceGain = if (audibleOverlay) clip.overlayVolume else clip.volume,
                 denoiseEnabled = clip.denoiseEnabled,
-                denoiseStrength = clip.denoiseStrength
+                denoiseStrength = clip.denoiseStrength,
+                voiceIsolateStrength = clip.voiceIsolateStrength
             )
         )
         if (mainVisual) {
@@ -521,6 +668,14 @@ fun EditorViewModel.startAudioExport(
         sources,
         ExportEngine.ExportConfig(
             pitchSemitones = audioSt.pitchSemitones,
+            lowEQ = audioSt.lowEQ,
+            midEQ = audioSt.midEQ,
+            highEQ = audioSt.highEQ,
+            reverbEnabled = audioSt.reverbEnabled,
+            reverbPreset = audioSt.reverbPreset,
+            echoEnabled = audioSt.echoEnabled,
+            bassBoostEnabled = audioSt.bassBoostEnabled,
+            bassBoostStrength = audioSt.bassBoostStrength,
             volume = if (audioSt.isMuted) 0f else audioSt.volume,
             // Retain the old global fallback for any source created by a
             // legacy caller without a constantSpeedOverride.
@@ -594,8 +749,23 @@ fun EditorViewModel.startPhotoExport(
         var tempVideo: File? = null
         try {
             val trimmedMs = photoExportSourceDurationMs(clip)
-            val bitmap = PhotoEditRenderer.renderEdited(ctx, clip.uri, clip.photoEdit, maxDim = photoMaxDim)
-                ?: throw IllegalStateException("Could not decode photo: ${clip.name}")
+            // Same Colour Match resolution as the live preview: the clip's
+            // own match wins, else the project-wide match.
+            val clipColorMatch = clip.gpuFilterConfig.colorMatch
+            val photoColorMatch = clipColorMatch ?: snapshot.adjustments.colorMatch
+            val photoColorMatchIntensity = if (clipColorMatch != null) {
+                clip.gpuFilterConfig.colorMatchIntensity
+            } else {
+                snapshot.adjustments.colorMatchIntensity
+            }
+            val bitmap = PhotoEditRenderer.renderEdited(
+                ctx,
+                clip.uri,
+                clip.photoEdit,
+                maxDim = photoMaxDim,
+                colorMatch = photoColorMatch,
+                colorMatchIntensity = photoColorMatchIntensity
+            ) ?: throw IllegalStateException("Could not decode photo: ${clip.name}")
             // Phase 4: Ken Burns motion bakes into the still-video when enabled.
             try {
                 tempVideo = PhotoVideoEncoder.encodeStillImage(

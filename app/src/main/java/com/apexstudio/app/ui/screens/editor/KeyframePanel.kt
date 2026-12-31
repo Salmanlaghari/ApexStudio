@@ -41,6 +41,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -72,7 +73,11 @@ import com.apexstudio.app.domain.model.KeyframeCurveMath
 import com.apexstudio.app.domain.model.KeyframeParam
 import com.apexstudio.app.domain.model.KeyframeTrack
 import com.apexstudio.app.domain.model.AnimatedTransform
+import com.apexstudio.app.domain.model.timeline.BeatZoomDirection
 import com.apexstudio.app.domain.model.timeline.KeyframeRuntime
+import com.apexstudio.app.domain.model.timeline.KeyframeSpeedPreset
+import com.apexstudio.app.presentation.viewmodel.MediaClipPipScale
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import com.apexstudio.app.ui.theme.ApexThemeTokens
 import com.apexstudio.app.util.TimeFormat
@@ -140,7 +145,9 @@ fun KeyframePanel(
     onPreviewCurve: (Keyframe) -> Unit = {},
     onCommitCurve: ((Keyframe, Keyframe) -> Unit)? = null,
     onDragStart: () -> Unit = {},
-    onSeek: (Long) -> Unit = {}
+    onSeek: (Long) -> Unit = {},
+    /** Beat-sync zoom: applies smooth zoom pulses on the detected beats or BPM grid. */
+    onBeatZoom: ((BeatZoomDirection) -> Unit)? = null
 ) {
     val theme = ApexThemeTokens.current
     val sorted = remember(track) { track.sorted().keyframes }
@@ -328,7 +335,7 @@ fun KeyframePanel(
                         }
                     }
                     if (activeKeyframe != null) {
-                        IconButton(onClick = { onRemove(activeKeyframe.id) }, modifier = Modifier.size(36.dp)) {
+                        IconButton(onClick = { onRemove(activeKeyframe.id) }) {
                             Icon(Icons.Default.Delete, contentDescription = "Delete selected keyframe", tint = ApexPalette.Danger, modifier = Modifier.size(18.dp))
                         }
                     }
@@ -356,6 +363,23 @@ fun KeyframePanel(
                     color = ApexPalette.TextTertiary, fontSize = 10.sp)
             }
 
+            if (onBeatZoom != null) {
+                Column(
+                    Modifier.width(210.dp).fillMaxHeight().keyframePanelCard().padding(9.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text("Beat sync zoom", color = ApexPalette.NeonCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Smooth zoom pulses on every beat. Uses detected beats, or the BPM grid when none are analysed.",
+                        color = ApexPalette.TextTertiary, fontSize = 10.sp)
+                    KeyframeAction("Beat Zoom In", enabled = true) {
+                        onBeatZoom.invoke(BeatZoomDirection.ZOOM_IN)
+                    }
+                    KeyframeAction("Beat Zoom Out", enabled = true) {
+                        onBeatZoom.invoke(BeatZoomDirection.ZOOM_OUT)
+                    }
+                }
+            }
+
             if (activeKeyframe == null) {
                 Column(Modifier.width(280.dp).fillMaxHeight().keyframePanelCard().padding(12.dp), verticalArrangement = Arrangement.Center) {
                     Text("No keyframes on this clip. Tap Add at the playhead to pin transform values.", color = ApexPalette.TextTertiary, fontSize = 12.sp)
@@ -371,8 +395,8 @@ fun KeyframePanel(
                 if (propertyFilter == KeyframePropertyFilter.ALL || propertyFilter == KeyframePropertyFilter.SCALE || propertyFilter == KeyframePropertyFilter.ROTATION) {
                     sliderCard("Transform") {
                         if (propertyFilter == KeyframePropertyFilter.ALL || propertyFilter == KeyframePropertyFilter.SCALE) EnhancedKeyframeSlider(
-                            label = "Scale", value = atPlayhead.scale, range = 0.1f..4f, unit = "x", color = ApexPalette.TrackVideo,
-                            quickChips = listOf(0.5f to "0.5x", 1f to "1x Norm", 1.25f to "1.25x", 1.5f to "1.5x", 2f to "2x", 3f to "3x"), step = 0.05f, defaultValue = 1f,
+                            label = "Scale", value = atPlayhead.scale, range = MediaClipPipScale.MIN..MediaClipPipScale.MAX, unit = "x", color = ApexPalette.TrackVideo,
+                            quickChips = listOf(0.5f to "0.5x", 1f to "1x", 2f to "2x", 4f to "4x", 6f to "6x", 10f to "10x"), step = 0.05f, defaultValue = 1f,
                             onValueChange = { onUpsertParam(KeyframeParam.SCALE, it) })
                         if (propertyFilter == KeyframePropertyFilter.ALL || propertyFilter == KeyframePropertyFilter.ROTATION) EnhancedKeyframeSlider(
                             label = "Rotation", value = atPlayhead.rotationDeg, range = -360f..360f, unit = "°", color = ApexPalette.NeonPurple,
@@ -382,10 +406,13 @@ fun KeyframePanel(
                 }
                 if (propertyFilter == KeyframePropertyFilter.ALL || propertyFilter == KeyframePropertyFilter.POSITION) {
                     sliderCard("Position") {
-                        EnhancedKeyframeSlider(label = "X", value = atPlayhead.translateX, range = -1f..1f, color = ApexPalette.NeonCyan,
+                        val posRange = if (atPlayhead.scale > 1f) {
+                            MediaClipPipScale.centerBoundsForScale(atPlayhead.scale)
+                        } else -1f..1f
+                        EnhancedKeyframeSlider(label = "X", value = atPlayhead.translateX, range = posRange, color = ApexPalette.NeonCyan,
                             quickChips = listOf(-0.5f to "Left", 0f to "Center", 0.5f to "Right"), step = 0.05f, defaultValue = 0f,
                             onValueChange = { onUpsertParam(KeyframeParam.TRANSLATE_X, it) })
-                        EnhancedKeyframeSlider(label = "Y", value = atPlayhead.translateY, range = -1f..1f, color = ApexPalette.NeonCyan,
+                        EnhancedKeyframeSlider(label = "Y", value = atPlayhead.translateY, range = posRange, color = ApexPalette.NeonCyan,
                             quickChips = listOf(-0.5f to "Top", 0f to "Center", 0.5f to "Bottom"), step = 0.05f, defaultValue = 0f,
                             onValueChange = { onUpsertParam(KeyframeParam.TRANSLATE_Y, it) })
                     }
@@ -427,6 +454,39 @@ fun KeyframePanel(
                         Text("Interpolation curve", color = ApexPalette.TextSecondary, fontSize = 10.sp)
                         Spacer(Modifier.weight(1f))
                         Text(curveLabel(activeKeyframe.curve), color = ApexPalette.NeonCyan, fontSize = 10.sp)
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        KeyframeSpeedPreset.entries.forEach { preset ->
+                            val selected = preset.matches(activeKeyframe)
+                            Box(
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (selected) ApexPalette.NeonCyan else Color(0xFF13131F))
+                                    .border(
+                                        1.dp,
+                                        if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
+                                        RoundedCornerShape(6.dp)
+                                    )
+                                    .clickable { onUpdate(preset.applyTo(activeKeyframe)) }
+                                    .testTag("keyframe-speed-${preset.name.lowercase()}")
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = preset.label,
+                                    color = if (selected) Color.Black else Color.White,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
                     Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF13131F))
                         .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(8.dp)).clickable { curveEditorOpen = true }.padding(8.dp)) {

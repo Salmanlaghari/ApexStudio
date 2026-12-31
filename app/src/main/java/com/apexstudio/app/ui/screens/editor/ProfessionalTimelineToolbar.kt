@@ -1,5 +1,6 @@
 package com.apexstudio.app.ui.screens.editor
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +51,7 @@ internal fun TimelineOptionsMenuButton(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val markerCount = state.project?.markers?.size ?: 0
+    val cornerColor = EditorPalette.TextSecondary
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
@@ -61,12 +64,24 @@ internal fun TimelineOptionsMenuButton(
                 .testTag("timeline-options-button"),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.Tune,
-                contentDescription = null,
-                tint = EditorPalette.TextSecondary,
-                modifier = Modifier.size(18.dp)
-            )
+            // Gray expand corners (reference layout).
+            Canvas(Modifier.size(16.dp)) {
+                val stroke = 1.6.dp.toPx()
+                val arm = size.width * 0.32f
+                val c = cornerColor
+                // top-left
+                drawLine(c, Offset(0f, arm), Offset(0f, 0f), stroke, StrokeCap.Round)
+                drawLine(c, Offset(0f, 0f), Offset(arm, 0f), stroke, StrokeCap.Round)
+                // top-right
+                drawLine(c, Offset(size.width - arm, 0f), Offset(size.width, 0f), stroke, StrokeCap.Round)
+                drawLine(c, Offset(size.width, 0f), Offset(size.width, arm), stroke, StrokeCap.Round)
+                // bottom-left
+                drawLine(c, Offset(0f, size.height - arm), Offset(0f, size.height), stroke, StrokeCap.Round)
+                drawLine(c, Offset(0f, size.height), Offset(arm, size.height), stroke, StrokeCap.Round)
+                // bottom-right
+                drawLine(c, Offset(size.width - arm, size.height), Offset(size.width, size.height), stroke, StrokeCap.Round)
+                drawLine(c, Offset(size.width, size.height), Offset(size.width, size.height - arm), stroke, StrokeCap.Round)
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(

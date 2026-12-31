@@ -11,7 +11,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -38,8 +40,12 @@ internal fun videoUpscaleCanCommit(
     currentClip != null && currentClip == expectedClip && currentClip.type == ClipType.VIDEO && currentClip.trackIndex == 0
 
 /**
- * Start offline learned x3 upscaling of the exact selected V1 VIDEO snapshot. The processed
- * file replaces that clip's media URI, so preview and export consume the same rendered pixels.
+ * Start offline upscaling of the exact selected V1 VIDEO snapshot.
+ * - scale 3 = bundled ESPCN AI model; scale 2 / 4 = client-side scaler fallback.
+ * - When [addAsNew] is true (the default) the original clip is left untouched and
+ *   a new enhanced clip is appended to the project; preview/export use the new clip
+ *   only after the user switches to it. When false, the processed file replaces the
+ *   clip's media URI (existing behaviour).
  * Trim values are intentions left untouched; the engine renders the chosen range
  * ([options]: kept trim part or full video, capped at 5 minutes) at the chosen
  * fps cap and HD/4K output box, preserving original audio and timestamps.
@@ -47,7 +53,8 @@ internal fun videoUpscaleCanCommit(
 fun EditorViewModel.applyExistingVideoUpscale(
     projectId: String,
     expectedClip: MediaClip,
-    options: EnhanceOptions = EnhanceOptions()
+    options: EnhanceOptions = EnhanceOptions(),
+    addAsNew: Boolean = true
 ) {
     val opts = options.normalized()
     val context = context?.applicationContext ?: run {
@@ -123,18 +130,34 @@ fun EditorViewModel.applyExistingVideoUpscale(
                             return@synchronized
                         }
                         pushUndo()
-                        updateClip(expectedClip.id) { clip ->
-                            clip.copy(
+                        if (addAsNew) {
+                            // Keep the original asset untouched: append a new clip
+                            // pointing at the enhanced render. The original clip
+                            // stays in the project and can be restored with Undo.
+                            val enhanced = expectedClip.copy(
+                                id = java.util.UUID.randomUUID().toString(),
+                                name = "${expectedClip.name} (enhanced)",
                                 uri = rendered!!.toURI().toString(),
                                 durationMs = enhanceRange.durationMs,
                                 trimStartMs = 0L,
-                                trimEndMs = enhanceRange.durationMs
+                                trimEndMs = enhanceRange.durationMs,
+                                trackIndex = expectedClip.trackIndex
                             )
+                            updateProjectClips { clips -> clips + enhanced }
+                        } else {
+                            updateClip(expectedClip.id) { clip ->
+                                clip.copy(
+                                    uri = rendered!!.toURI().toString(),
+                                    durationMs = enhanceRange.durationMs,
+                                    trimStartMs = 0L,
+                                    trimEndMs = enhanceRange.durationMs
+                                )
+                            }
                         }
                         committed = true
                         _videoUpscaleUi.value = VideoUpscaleUiState(
                             progress01 = 1f,
-                            message = "Enhanced video ready.",
+                            message = if (addAsNew) "Enhanced video added as a new clip." else "Enhanced video ready.",
                             outputUri = rendered!!.toURI().toString(),
                             etaSec = null
                         )
@@ -181,6 +204,17 @@ fun EditorViewModel.applyExistingVideoUpscale(
         _videoUpscaleUi.value = VideoUpscaleUiState(processing = true, message = "Starting enhancement…")
         request.start()
     }
+}
+
+/** Replace the project's clip list (undoable, persisted). */
+internal fun EditorViewModel.updateProjectClips(transform: (List<MediaClip>) -> List<MediaClip>) {
+    _state.update { state ->
+        val project = state.project ?: return@update state
+        val next = transform(project.clips)
+        if (next == project.clips) return@update state
+        state.copy(project = project.copy(clips = next).syncSharedTimeline(refreshLegacyClipFields = true))
+    }
+    persistProject()
 }
 
 /** "Enhancing video… 42%" plus " • about 1m 05s left" when an ETA is available. */

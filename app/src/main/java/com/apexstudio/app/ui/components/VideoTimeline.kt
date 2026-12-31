@@ -24,6 +24,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.scrollable
@@ -105,6 +106,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -175,22 +177,21 @@ import kotlin.math.roundToLong
 
 import com.apexstudio.app.domain.model.timeline.sharedKeyframeTrackFor
 internal const val TIMELINE_HEADER_HEIGHT_DP = 40
-internal const val TIMELINE_RULER_HEIGHT_DP = 28 // 24 (was 28): preview-space rebalance, Prince 10 Dec 2026
-internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 76
+internal const val TIMELINE_RULER_HEIGHT_DP = 24 // preview-space rebalance: thinner ruler, more preview
+internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 76 // reference filmstrip height
 /**
  * Round-2 lane-stack redesign (Prince, 10 Dec 2026: "Timeline bhi
  * ajeeb hai dekho"): slim CapCut-proportioned lanes, no per-lane "+"
  * chrome, tight spacing — reclaimed height goes to the preview via
- * compactTimelineHeight. Current values: main lane 76, overlay row
- * 48 (filmstrip/clip 40), text/sticker/FX rows 36, audio row 46
- * (item 40), inter-lane gap 4. Layer heights full rakhi hain
+ * compactTimelineHeight. Current values: main lane 60, overlay row 40,
+ * text/sticker/FX rows 36, audio row 46 (item 40), inter-lane gap 4.
  * (Prince, 15 Dec 2026: layers aadhi dikh rahi theen).
  */
 internal const val TIMELINE_LANE_GAP_DP = 4
 /** Slim "+ Add audio/text/overlay" row height (reference layout). */
 internal const val TIMELINE_ADD_ROW_HEIGHT_DP = 30
-/** One row per overlay trackIndex, 48dp tall (4dp pad + 40dp filmstrip + 4dp pad). */
-internal const val OVERLAY_LAYER_HEIGHT_DP = 48
+/** One row per overlay trackIndex, 40dp tall (slimmer track for more preview). */
+internal const val OVERLAY_LAYER_HEIGHT_DP = 40
 internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 40
 internal const val OVERLAY_CLIP_HEIGHT_DP = 40
 /** Width of the main-track add tiles (before-start / append, LN-8/LN-9). */
@@ -204,7 +205,7 @@ internal const val TEXT_LANE_ROW_HEIGHT_DP = 36
 internal const val STICKER_LANE_ROW_HEIGHT_DP = 36
 internal const val FX_LANE_HEIGHT_DP = 36
 private const val SOURCE_WAVEFORM_SPACING_DP = 10
-private const val TIMELINE_HEADER_PAN_GAP_HEIGHT_DP = 6 // 6 (was 10): preview-space rebalance, Prince 10 Dec 2026
+private const val TIMELINE_HEADER_PAN_GAP_HEIGHT_DP = 4 // thinner gap
 private const val SOURCE_WAVEFORM_HEIGHT_DP = 36
 private const val COMPACT_SOURCE_WAVEFORM_SPACING_DP = 6
 private const val COMPACT_SOURCE_WAVEFORM_HEIGHT_DP = 20
@@ -817,8 +818,6 @@ fun VideoTimeline(
     // Pinch-to-zoom interactive state
     var isPinchZooming by remember { mutableStateOf(false) }
     var activeZoomDisplay by remember { mutableFloatStateOf(effectiveZoom) }
-    var showZoomHud by remember { mutableStateOf(false) }
-    var hudDismissJob by remember { mutableStateOf<Job?>(null) }
     val latestEffectiveZoom = rememberUpdatedState(effectiveZoom)
     val latestOnZoomChange = rememberUpdatedState(onZoomChange)
     val pinchScrollTargets = remember { Channel<Int>(Channel.CONFLATED) }
@@ -1105,7 +1104,7 @@ fun VideoTimeline(
     // on the video. Overlay clips and additional video layers share
     // the one z-order, merged here by trackIndex descending.
     val aboveMainRows = remember(overlayRows, additionalVideoLayers, layerContentIndex) {
-        capCutAboveMainStackOrder(
+        overlayTimelineBelowMainOrder(
             overlayRows.map { it.trackIndex } + additionalVideoLayers
         ).map { layer ->
             layer to (
@@ -1442,8 +1441,7 @@ fun VideoTimeline(
                     .fillMaxHeight()
                     .background(EditorPalette.BgBase)
                     .padding(
-                        top = rulerHeight + TIMELINE_HEADER_PAN_GAP_HEIGHT_DP.dp +
-                            overlayViewportHeightDp.dp,
+                        top = rulerHeight + TIMELINE_HEADER_PAN_GAP_HEIGHT_DP.dp,
                         start = 4.dp,
                         end = 4.dp
                     )
@@ -1463,6 +1461,13 @@ fun VideoTimeline(
                     icon = Icons.Default.Image,
                     testTag = "timeline-cover",
                     onClick = onOpenCover
+                )
+                TimelineLeftControl(
+                    label = "Add",
+                    icon = Icons.Default.Add,
+                    testTag = "timeline-left-add",
+                    contentDescription = "Add clip media",
+                    onClick = { onAddMedia(ClipType.VIDEO) }
                 )
             }
         }
@@ -1492,12 +1497,6 @@ fun VideoTimeline(
                     .coerceIn(TIMELINE_MIN_ZOOM, TIMELINE_MAX_ZOOM)
                 activeZoomDisplay = fitZoom
                 onZoomChange(fitZoom)
-                showZoomHud = true
-                hudDismissJob?.cancel()
-                hudDismissJob = coroutineScope.launch {
-                    delay(1200)
-                    showZoomHud = false
-                }
                 coroutineScope.launch {
                     // Record before the write so the T1b lane-scrub
                     // observer never mistakes this fit-zoom jump for a
@@ -1540,8 +1539,6 @@ fun VideoTimeline(
                         onPinchStart = {
                             isPinchZooming = true
                             activeZoomDisplay = latestEffectiveZoom.value
-                            hudDismissJob?.cancel()
-                            showZoomHud = true
                         },
                         onPinchTransform = { centroidX, previousCentroidX, zoomRatio ->
                             val oldZoom = activeZoomDisplay
@@ -1579,11 +1576,6 @@ fun VideoTimeline(
                         },
                         onPinchEnd = {
                             isPinchZooming = false
-                            hudDismissJob?.cancel()
-                            hudDismissJob = coroutineScope.launch {
-                                delay(1200)
-                                showZoomHud = false
-                            }
                         }
                     )
                 }
@@ -1887,12 +1879,162 @@ fun VideoTimeline(
                                 )
                             }
 
-                            // CapCut layer stack (Prince, 11 Dec 2026):
-                            // overlay/video layers directly ABOVE the
-                            // main strip, topmost = frontmost (highest
-                            // trackIndex). One row per populated layer;
-                            // empty layers collapse to the slim
-                            // "+ Add overlay" row below the main strip.
+                            // TRACK 1: V1 (Main Video + Photo Filmstrip Track,
+                            // layer 0 only). Keep its timing model untouched;
+                            // simply don't consume screen space when it has
+                            // no clips, so overlay/audio-only workspaces use
+                            // the freed height for their real layers.
+                            if (hasMainVideo) TimelineVideoTrack(
+                                videoClips = videoClips,
+                                selectedClipId = selectedClipId,
+                                msToDp = msToDp,
+                                filmstripFrames = filmstripFrames,
+                                frameIntervalMs = frameIntervalMs,
+                                visibleWindowPx = visibleWindowPx,
+                                draggingClipId = draggingClipId,
+                                dragAccumulatedOffsetPx = dragAccumulatedOffsetPx,
+                                targetDropIndex = targetDropIndex,
+                                transitions = transitions,
+                                onOpenTransition = onOpenTransition,
+                                onSelectClip = onSelectClip,
+                                onSeekToKeyframe = onScrub,
+                                onSelectKeyframe = onSelectKeyframe,
+                                onClipBoundsMeasured = { idx, leftPx, widthPx ->
+                                    clipLayoutBounds[idx] = Pair(leftPx, widthPx)
+                                },
+                                multiSelectMode = multiSelectMode,
+                                multiSelectedIds = selectedClipIds,
+                                onToggleMultiSelect = onToggleSelectedClip,
+                                snapCandidates = (allSnapEdges + if (snapToBeat) beatMarkersMs else emptyList()).toSet(),
+                                snappingEnabled = magneticSnapping || snapToBeat,
+                                beatMarkersMs = beatMarkersMs,
+                                snapToBeat = snapToBeat,
+                                snapThresholdMs = snapThresholdMs,
+                                markersMs = markersSnapMs,
+                                playheadMsProvider = playheadMsProvider,
+                                magneticSnapping = magneticSnapping,
+                                onPickupHaptic = pickupHapticAction,
+                                onSnapGuideChange = snapGuideAction,
+                                onSnapTick = snapTickAction,
+                                onDragSessionStart = dragSessionStartAction,
+                                onDragSessionEnd = dragSessionEndAction,
+                                onTrimClip = onTrimClip,
+                                onReorderByDrag = { clipId, deltaX ->
+                                    // Direct finger-drag reorder for the selected clip (no long-press needed).
+                                    if (draggingClipId == null) {
+                                        draggingClipId = clipId
+                                        dragAccumulatedOffsetPx = 0f
+                                        targetDropIndex = videoClips.indexOfFirst { it.id == clipId }
+                                    }
+                                    dragAccumulatedOffsetPx += deltaX
+                                    val origIdx = videoClips.indexOfFirst { it.id == clipId }
+                                    if (origIdx != -1) {
+                                        val currentBound = clipLayoutBounds[origIdx]
+                                        if (currentBound != null) {
+                                            val currentCenterX = currentBound.first + (currentBound.second / 2f) + dragAccumulatedOffsetPx
+                                            targetDropIndex = ClipReorderMath.insertionSlotForCenter(
+                                                dragCenterX = currentCenterX,
+                                                clipCount = videoClips.size,
+                                                boundsByIndex = clipLayoutBounds
+                                            )
+                                        }
+                                    }
+                                },
+                                onReorderByDragEnd = {
+                                    val clipId = draggingClipId
+                                    val origIdx = videoClips.indexOfFirst { it.id == clipId }
+                                    if (clipId != null && origIdx != -1 && targetDropIndex >= 0) {
+                                        val reordered = ClipReorderMath.moveToSlot(videoClips, origIdx, targetDropIndex)
+                                        if (reordered.map { it.id } != videoClips.map { it.id }) {
+                                            onReorderClips(reordered.map { it.id })
+                                        }
+                                    }
+                                    draggingClipId = null
+                                    dragAccumulatedOffsetPx = 0f
+                                    targetDropIndex = -1
+                                },
+                                onReorderByDragCancel = {
+                                    draggingClipId = null
+                                    dragAccumulatedOffsetPx = 0f
+                                    targetDropIndex = -1
+                                },
+                                onScrub = onScrub,
+                                onScrubActiveChange = onScrubActiveChange,
+                                visibleWindowProvider = visibleWindowProvider,
+                                onAppendMedia = { onAddMedia(ClipType.VIDEO) },
+                                onPrependMedia = { onAddMedia(ClipType.VIDEO) },
+                                onMoveKeyframe = onMoveKeyframe,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(v1Height)
+                                    // Use the existing row as the larger native pan target; this
+                                    // preserves the visible gap and lets child clip gestures win.
+                                    .scrollable(
+                                        state = scrollState,
+                                        orientation = Orientation.Horizontal,
+                                        reverseDirection = true
+                                    )
+                                    .testTag("timeline-header-pan-target")
+                                    // This boundary keeps lane bounds separate from the full-height
+                                    // timeline deselect target.
+                                    .semantics(mergeDescendants = true) {
+                                        contentDescription = "Main video track"
+                                    }
+                            ) else if (showEmptyMainAddRow) {
+                                // Empty state: no clips anywhere — the
+                                // main row is an add row (tile + label)
+                                // opening the same add menu (Video /
+                                // Audio / Overlay) at t=0.
+                                TimelineEmptyMainAddRow(
+                                    onAddMedia = {
+                                        onScrub(0L)
+                                        onAddMedia(ClipType.VIDEO)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(v1Height)
+                                        .scrollable(
+                                            state = scrollState,
+                                            orientation = Orientation.Horizontal,
+                                            reverseDirection = true
+                                        )
+                                        .testTag("timeline-empty-main-row")
+                                )
+                            }
+
+                            // Separate source-audio waveform lane directly under
+                            // V1; it uses decoded samples only, never synthetic
+                            // bars, and spans the first clip's duration.
+                            if (showWaveformStrip) {
+                                Spacer(Modifier.height(waveformStripSpacing.dp))
+                                val firstClip = videoClips.first()
+                                val stripWidthDp =
+                                    (firstClip.effectiveDurationMs() * msToDp).dp
+                                Box(
+                                modifier = Modifier
+                                        .width(stripWidthDp)
+                                        .height(waveformStripHeight.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(Color(0xFF2F6DB5))
+                                        .border(1.dp, Color(0xFF5B9BE6), RoundedCornerShape(7.dp))
+                                        .semantics(mergeDescendants = true) { contentDescription = "Source audio waveform" }
+                                ) {
+                                    AudioWaveformBars(
+                                        samples = audioWaveform,
+                                        durationMs = firstClip.effectiveDurationMs(),
+                                        playheadMsProvider = playheadMsProvider,
+                                        beatMarkersMs = emptyList(),
+                                        isMuted = isClipMuted,
+                                        barColor = Color(0xFF0E2A55),
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            // Overlay layers directly BELOW the main video
+                            // track, ascending trackIndex top-to-bottom so
+                            // newer/lower rows render ON TOP in preview &
+                            // export. Scrolls vertically while preview canvas
+                            // and main track stay pinned.
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1962,152 +2104,6 @@ fun VideoTimeline(
                                 }
                             }
 
-                            // TRACK 1: V1 (Main Video + Photo Filmstrip Track,
-                            // layer 0 only). Keep its timing model untouched;
-                            // simply don't consume screen space when it has
-                            // no clips, so overlay/audio-only workspaces use
-                            // the freed height for their real layers.
-                            if (hasMainVideo) TimelineVideoTrack(
-                                videoClips = videoClips,
-                                selectedClipId = selectedClipId,
-                                msToDp = msToDp,
-                                filmstripFrames = filmstripFrames,
-                                frameIntervalMs = frameIntervalMs,
-                                visibleWindowPx = visibleWindowPx,
-                                draggingClipId = draggingClipId,
-                                dragAccumulatedOffsetPx = dragAccumulatedOffsetPx,
-                                targetDropIndex = targetDropIndex,
-                                transitions = transitions,
-                                onOpenTransition = onOpenTransition,
-                                onSelectClip = onSelectClip,
-                                onSeekToKeyframe = onScrub,
-                                onSelectKeyframe = onSelectKeyframe,
-                                onClipBoundsMeasured = { idx, leftPx, widthPx ->
-                                    clipLayoutBounds[idx] = Pair(leftPx, widthPx)
-                                },
-                                multiSelectMode = multiSelectMode,
-                                multiSelectedIds = selectedClipIds,
-                                onToggleMultiSelect = onToggleSelectedClip,
-                                snapCandidates = (allSnapEdges + if (snapToBeat) beatMarkersMs else emptyList()).toSet(),
-                                snappingEnabled = magneticSnapping || snapToBeat,
-                                beatMarkersMs = beatMarkersMs,
-                                snapToBeat = snapToBeat,
-                                snapThresholdMs = snapThresholdMs,
-                                markersMs = markersSnapMs,
-                                playheadMsProvider = playheadMsProvider,
-                                magneticSnapping = magneticSnapping,
-                                onPickupHaptic = pickupHapticAction,
-                                onSnapGuideChange = snapGuideAction,
-                                onSnapTick = snapTickAction,
-                                onDragSessionStart = dragSessionStartAction,
-                                onDragSessionEnd = dragSessionEndAction,
-                                onTrimClip = onTrimClip,
-                                onReorderByDrag = { clipId, deltaX ->
-                                    // Direct finger-drag reorder for the selected clip (no long-press needed).
-                                    if (draggingClipId == null) {
-                                        draggingClipId = clipId
-                                        dragAccumulatedOffsetPx = 0f
-                                        targetDropIndex = videoClips.indexOfFirst { it.id == clipId }
-                                    }
-                                    dragAccumulatedOffsetPx += deltaX
-                                    val origIdx = videoClips.indexOfFirst { it.id == clipId }
-                                    if (origIdx != -1) {
-                                        val currentBound = clipLayoutBounds[origIdx]
-                                        if (currentBound != null) {
-                                            val currentCenterX = currentBound.first + (currentBound.second / 2f) + dragAccumulatedOffsetPx
-                                            // Build remaining clip centres strictly in track order
-                                            // (never SnapshotStateMap insertion order) so slot 0 = first
-                                            // and slot N = last always resolve deterministically.
-                                            val remainingCentres = videoClips.indices
-                                                .filter { it != origIdx }
-                                                .mapNotNull { idx ->
-                                                    clipLayoutBounds[idx]?.let { it.first + it.second / 2f }
-                                                }
-                                            targetDropIndex = computeDropSlot(remainingCentres, currentCenterX)
-                                        }
-                                    }
-                                },
-                                onReorderByDragEnd = {
-                                    val clipId = draggingClipId
-                                    val origIdx = videoClips.indexOfFirst { it.id == clipId }
-                                    if (clipId != null && origIdx != -1 && targetDropIndex != -1 && origIdx != targetDropIndex) {
-                                        onReorderClips(videoClips.toMutableList().apply { val moved = removeAt(origIdx); add(targetDropIndex.coerceIn(0, size), moved) }.map { it.id })
-                                    }
-                                    draggingClipId = null
-                                    dragAccumulatedOffsetPx = 0f
-                                    targetDropIndex = -1
-                                },
-                                onScrub = onScrub,
-                                onScrubActiveChange = onScrubActiveChange,
-                                visibleWindowProvider = visibleWindowProvider,
-                                onAppendMedia = { onAddMedia(ClipType.VIDEO) },
-                                onPrependMedia = { onAddMedia(ClipType.VIDEO) },
-                                onMoveKeyframe = onMoveKeyframe,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(v1Height)
-                                    // Use the existing row as the larger native pan target; this
-                                    // preserves the visible gap and lets child clip gestures win.
-                                    .scrollable(
-                                        state = scrollState,
-                                        orientation = Orientation.Horizontal,
-                                        reverseDirection = true
-                                    )
-                                    .testTag("timeline-header-pan-target")
-                                    // This boundary keeps lane bounds separate from the full-height
-                                    // timeline deselect target.
-                                    .semantics(mergeDescendants = true) {
-                                        contentDescription = "Main video track"
-                                    }
-                            ) else if (showEmptyMainAddRow) {
-                                // Empty state: no clips anywhere — the
-                                // main row is an add row (tile + label)
-                                // opening the same add menu (Video /
-                                // Audio / Overlay) at t=0.
-                                TimelineEmptyMainAddRow(
-                                    onAddMedia = {
-                                        onScrub(0L)
-                                        onAddMedia(ClipType.VIDEO)
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(v1Height)
-                                        .scrollable(
-                                            state = scrollState,
-                                            orientation = Orientation.Horizontal,
-                                            reverseDirection = true
-                                        )
-                                        .testTag("timeline-empty-main-row")
-                                )
-                            }
-
-                            // Separate source-audio waveform lane directly under
-                            // V1; it uses decoded samples only, never synthetic
-                            // bars, and spans the first clip's duration.
-                            if (showWaveformStrip) {
-                                Spacer(Modifier.height(waveformStripSpacing.dp))
-                                val firstClip = videoClips.first()
-                                val stripWidthDp =
-                                    (firstClip.effectiveDurationMs() * msToDp).dp
-                                Box(
-                                modifier = Modifier
-                                        .width(stripWidthDp)
-                                        .height(waveformStripHeight.dp)
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(EditorPalette.BgElevated)
-                                        .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(7.dp))
-                                        .semantics(mergeDescendants = true) { contentDescription = "Source audio waveform" }
-                                ) {
-                                    AudioWaveformBars(
-                                        samples = audioWaveform,
-                                        durationMs = firstClip.effectiveDurationMs(),
-                                        playheadMsProvider = playheadMsProvider,
-                                        beatMarkersMs = emptyList(),
-                                        isMuted = isClipMuted,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                            }
                         }
                     }
                 }
@@ -2551,24 +2547,6 @@ fun VideoTimeline(
             }
             // NOTE: the canvas Box stays open — the Zoom HUD + multi-select
             // overlays below are its children (they use BoxScope align).
-
-        // Floating Zoom HUD & Frame Precision indicator overlay
-        if (showZoomHud || isPinchZooming) {
-            TimelineZoomHud(
-                zoom = activeZoomDisplay,
-                onResetZoom = {
-                    activeZoomDisplay = 1.0f
-                    onZoomChange(1.0f)
-                    showZoomHud = true
-                    hudDismissJob?.cancel()
-                    hudDismissJob = coroutineScope.launch { delay(1200); showZoomHud = false }
-                },
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 4.dp)
-                    .zIndex(30f)
-            )
-        }
 
         // Compact, accessible multi-select action menu. Mutating actions stay
         // in multi-select; delete is the sole action that clears selection.
@@ -3218,6 +3196,7 @@ private fun FilmstripCells(
                         bitmap = cachedImg,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
+                        filterQuality = FilterQuality.Medium,
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
@@ -3357,17 +3336,18 @@ private fun TimelineLeftControl(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     testTag: String,
+    contentDescription: String = label,
     onClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .width(48.dp)
             .height(48.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(EditorPalette.Timeline.addTile)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF1C1C1E))
             .clickable(onClick = onClick)
             .testTag(testTag)
-            .semantics { contentDescription = label }
+            .semantics { this.contentDescription = contentDescription }
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -3375,12 +3355,12 @@ private fun TimelineLeftControl(
         Icon(
             icon,
             contentDescription = null,
-            tint = EditorPalette.Timeline.laneText,
+            tint = if (testTag == "timeline-left-add") Color(0xFF00E5DF) else Color.White,
             modifier = Modifier.size(16.dp)
         )
         Text(
             text = label,
-            color = EditorPalette.Timeline.laneText,
+            color = if (testTag == "timeline-left-add") Color(0xFF00E5DF) else Color.White,
             fontSize = 9.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1
@@ -3527,7 +3507,7 @@ private fun TimelineVideoLayerRow(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(EditorPalette.Timeline.textLane)
+            .background(Color(0xFF5B3FA8))
             .padding(vertical = 4.dp)
     ) {
         if (isHidden) {
@@ -3721,10 +3701,10 @@ private fun TimelineVideoLayerRow(
                             }
                             .clip(RoundedCornerShape(7.dp))
                             .background(
-                                if (isMultiSelected) Color(0xFF28231B)
-                                else if (isSelected) Color(0xFF124554)
-                                else if (isDragging) Color(0xFF145363)
-                                else Color(0xFF0D2A3A)
+                                if (isMultiSelected) Color(0xFF3A2E63)
+                                else if (isSelected) Color(0xFF8E74F0)
+                                else if (isDragging) Color(0xFF9C84FF)
+                                else Color(0xFF7A5CE0)
                             )
                             // Round-2 (SEL-2): white selection border,
                             // matching the main track; no chip/accent.
@@ -3732,8 +3712,8 @@ private fun TimelineVideoLayerRow(
                                 width = if (isSelected || isMultiSelected || isDragging) 2.5.dp else 1.dp,
                                 color = if (isMultiSelected) EditorPalette.NeonAmber
                                 else if (isSelected) Color.White
-                                else if (isDragging) EditorPalette.NeonCyan
-                                else EditorPalette.NeonCyan.copy(alpha = 0.5f),
+                                else if (isDragging) Color.White
+                                else Color(0xFFB7A4FF).copy(alpha = 0.8f),
                                 shape = RoundedCornerShape(7.dp)
                             )
                             .pointerInput(clip, clipIsLocked, msToDp, density.density) {
@@ -3835,7 +3815,7 @@ private fun TimelineVideoLayerRow(
                             placeholderIconSize = 10.dp,
                             modifier = Modifier.fillMaxSize()
                         )
-                        Box(Modifier.fillMaxSize().background(Color(0xFF00C7D9).copy(alpha = 0.16f)))
+                        Box(Modifier.fillMaxSize().background(Color(0xFF3B2A7A).copy(alpha = 0.22f)))
                         Text(
                             // Lane identity first (Prince, 17 Dec 2026:
                             // "main clip neeche, overlay upar kiyun?" —
@@ -3849,7 +3829,7 @@ private fun TimelineVideoLayerRow(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.align(Alignment.BottomStart).padding(start = 13.dp, bottom = 2.dp)
-                                .background(Color(0xBB111B28), RoundedCornerShape(3.dp)).padding(horizontal = 3.dp))
+                                .background(Color(0xCC2A1B5E), RoundedCornerShape(3.dp)).padding(horizontal = 3.dp))
                         if (clip.speedPoints.size >= 2) {
                             Box(
                                 modifier = Modifier.align(Alignment.TopStart).padding(2.dp)
@@ -4373,6 +4353,122 @@ private fun TimelineTextLane(
                     // Leave clearance for the rotated mask diamond at the row edge.
                     .height(TEXT_LANE_ROW_HEIGHT_DP.dp)
                     .testTag("timeline-keyframe-layer-text-${textOverlay.id}")
+                    // Body drag lives on the whole row item (not just the
+                    // chip) so the trim handles can never swallow it: up/
+                    // down reorders the layer, left/right moves it in time.
+                    .then(
+                        if (ownerClipId != null && onSetTextOverlayRange != null) {
+                            Modifier.pointerInput(
+                                // Range in keys: a repeat drag must
+                                // base itself on the CURRENT range,
+                                // not the first-launch capture (Kilo).
+                                textOverlay.id, msToDp, density, timelineEndMs,
+                                baseStartMs, baseEndMs
+                            ) {
+                                // CapCut segment move: drag the body
+                                // in time, duration preserved, start
+                                // edge snaps like the trim handles.
+                                fun applyBodyDrag() {
+                                    val deltaMs = sourceTrimDeltaToMs(
+                                        bodyDragAccumPx, msToDp, density
+                                    )
+                                    val spanMs = bodyBaseEndMs - bodyBaseStartMs
+                                    var newStart = (bodyBaseStartMs + deltaMs)
+                                        .coerceIn(0L, (timelineEndMs - spanMs).coerceAtLeast(0L))
+                                    val snapResult = textRangeSnap(newStart)
+                                    onSnapGuideChange(snapResult?.snappedMs)
+                                    if (textSnapTracker.onSnapResult(snapResult)) {
+                                        onSnapTick()
+                                    }
+                                    if (snapResult != null) {
+                                        newStart = snapResult.snappedMs
+                                            .coerceIn(0L, (timelineEndMs - spanMs).coerceAtLeast(0L))
+                                    }
+                                    previewStartMs = newStart
+                                    previewEndMs = newStart + spanMs
+                                }
+                                detectDragGestures(
+                                    onDragStart = {
+                                        bodyDragAccumPx = 0f
+                                        bodyDragAccumYPx = 0f
+                                        bodyDragOffsetYPx = 0f
+                                        netReorderSwaps = 0
+                                        bodyBaseStartMs = ovStartMs
+                                        bodyBaseEndMs = ovEndMs
+                                        textSnapTracker.reset()
+                                        // Drag start = select only;
+                                        // tap-to-edit panel tap par
+                                        // khulta hai, drag par nahi.
+                                        onDragSelectTextOverlay(ownerClipId, textOverlay.id)
+                                        onDragSessionStart { step ->
+                                            bodyDragAccumPx =
+                                                dragOffsetAfterAutoScroll(bodyDragAccumPx, step)
+                                            applyBodyDrag()
+                                        }
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        bodyDragAccumPx += dragAmount.x
+                                        bodyDragAccumYPx += dragAmount.y
+                                        bodyDragOffsetYPx = bodyDragAccumYPx
+                                        // One row crossed = one
+                                        // stacking swap. Up =
+                                        // forward, down = backward.
+                                        val rowPx = TEXT_LANE_ROW_HEIGHT_DP * density
+                                        while (bodyDragAccumYPx <= -rowPx) {
+                                            onReorderTextOverlay(ownerClipId, textOverlay.id, +1)
+                                            netReorderSwaps += 1
+                                            bodyDragAccumYPx += rowPx
+                                        }
+                                        while (bodyDragAccumYPx >= rowPx) {
+                                            onReorderTextOverlay(ownerClipId, textOverlay.id, -1)
+                                            netReorderSwaps -= 1
+                                            bodyDragAccumYPx -= rowPx
+                                        }
+                                        bodyDragOffsetYPx = bodyDragAccumYPx
+                                        applyBodyDrag()
+                                    },
+                                    onDragEnd = {
+                                        onDragSessionEnd()
+                                        textSnapTracker.reset()
+                                        bodyDragAccumPx = 0f
+                                        bodyDragAccumYPx = 0f
+                                        bodyDragOffsetYPx = 0f
+                                        // Direction 0 = reorder commit
+                                        // (ek hi save, sirf jab reorder
+                                        // asal mein hua ho).
+                                        if (netReorderSwaps != 0) {
+                                            onReorderTextOverlay(ownerClipId, textOverlay.id, 0)
+                                        }
+                                        netReorderSwaps = 0
+                                        if (previewStartMs != baseStartMs ||
+                                            previewEndMs != baseEndMs
+                                        ) {
+                                            onSetTextOverlayRange(
+                                                ownerClipId, textOverlay.id,
+                                                previewStartMs, previewEndMs
+                                            )
+                                        }
+                                    },
+                                    onDragCancel = {
+                                        onDragSessionEnd()
+                                        textSnapTracker.reset()
+                                        bodyDragAccumPx = 0f
+                                        bodyDragAccumYPx = 0f
+                                        bodyDragOffsetYPx = 0f
+                                        // Cancel (direction 2): VM
+                                        // purani order wapas kar deta hai.
+                                        if (netReorderSwaps != 0) {
+                                            onReorderTextOverlay(ownerClipId, textOverlay.id, 2)
+                                        }
+                                        netReorderSwaps = 0
+                                        previewStartMs = baseStartMs
+                                        previewEndMs = baseEndMs
+                                    }
+                                )
+                            }
+                        } else Modifier
+                    )
             ) {
                 Box(
                     modifier = Modifier
@@ -4406,119 +4502,6 @@ private fun TimelineTextLane(
                                 }
                             }
                         }
-                        .then(
-                            if (ownerClipId != null && onSetTextOverlayRange != null) {
-                                Modifier.pointerInput(
-                                    // Range in keys: a repeat drag must
-                                    // base itself on the CURRENT range,
-                                    // not the first-launch capture (Kilo).
-                                    textOverlay.id, msToDp, density, timelineEndMs,
-                                    baseStartMs, baseEndMs
-                                ) {
-                                    // CapCut segment move: drag the body
-                                    // in time, duration preserved, start
-                                    // edge snaps like the trim handles.
-                                    fun applyBodyDrag() {
-                                        val deltaMs = sourceTrimDeltaToMs(
-                                            bodyDragAccumPx, msToDp, density
-                                        )
-                                        val spanMs = bodyBaseEndMs - bodyBaseStartMs
-                                        var newStart = (bodyBaseStartMs + deltaMs)
-                                            .coerceIn(0L, (timelineEndMs - spanMs).coerceAtLeast(0L))
-                                        val snapResult = textRangeSnap(newStart)
-                                        onSnapGuideChange(snapResult?.snappedMs)
-                                        if (textSnapTracker.onSnapResult(snapResult)) {
-                                            onSnapTick()
-                                        }
-                                        if (snapResult != null) {
-                                            newStart = snapResult.snappedMs
-                                                .coerceIn(0L, (timelineEndMs - spanMs).coerceAtLeast(0L))
-                                        }
-                                        previewStartMs = newStart
-                                        previewEndMs = newStart + spanMs
-                                    }
-                                    detectDragGestures(
-                                        onDragStart = {
-                                            bodyDragAccumPx = 0f
-                                            bodyDragAccumYPx = 0f
-                                            bodyDragOffsetYPx = 0f
-                                            netReorderSwaps = 0
-                                            bodyBaseStartMs = ovStartMs
-                                            bodyBaseEndMs = ovEndMs
-                                            textSnapTracker.reset()
-                                            // Drag start = select only;
-                                            // tap-to-edit panel tap par
-                                            // khulta hai, drag par nahi.
-                                            onDragSelectTextOverlay(ownerClipId, textOverlay.id)
-                                            onDragSessionStart { step ->
-                                                bodyDragAccumPx =
-                                                    dragOffsetAfterAutoScroll(bodyDragAccumPx, step)
-                                                applyBodyDrag()
-                                            }
-                                        },
-                                        onDrag = { change, dragAmount ->
-                                            change.consume()
-                                            bodyDragAccumPx += dragAmount.x
-                                            bodyDragAccumYPx += dragAmount.y
-                                            bodyDragOffsetYPx = bodyDragAccumYPx
-                                            // One row crossed = one
-                                            // stacking swap. Up =
-                                            // forward, down = backward.
-                                            val rowPx = TEXT_LANE_ROW_HEIGHT_DP * density
-                                            while (bodyDragAccumYPx <= -rowPx) {
-                                                onReorderTextOverlay(ownerClipId, textOverlay.id, +1)
-                                                netReorderSwaps += 1
-                                                bodyDragAccumYPx += rowPx
-                                            }
-                                            while (bodyDragAccumYPx >= rowPx) {
-                                                onReorderTextOverlay(ownerClipId, textOverlay.id, -1)
-                                                netReorderSwaps -= 1
-                                                bodyDragAccumYPx -= rowPx
-                                            }
-                                            bodyDragOffsetYPx = bodyDragAccumYPx
-                                            applyBodyDrag()
-                                        },
-                                        onDragEnd = {
-                                            onDragSessionEnd()
-                                            textSnapTracker.reset()
-                                            bodyDragAccumPx = 0f
-                                            bodyDragAccumYPx = 0f
-                                            bodyDragOffsetYPx = 0f
-                                            // Direction 0 = reorder commit
-                                            // (ek hi save, sirf jab reorder
-                                            // asal mein hua ho).
-                                            if (netReorderSwaps != 0) {
-                                                onReorderTextOverlay(ownerClipId, textOverlay.id, 0)
-                                            }
-                                            netReorderSwaps = 0
-                                            if (previewStartMs != baseStartMs ||
-                                                previewEndMs != baseEndMs
-                                            ) {
-                                                onSetTextOverlayRange(
-                                                    ownerClipId, textOverlay.id,
-                                                    previewStartMs, previewEndMs
-                                                )
-                                            }
-                                        },
-                                        onDragCancel = {
-                                            onDragSessionEnd()
-                                            textSnapTracker.reset()
-                                            bodyDragAccumPx = 0f
-                                            bodyDragAccumYPx = 0f
-                                            bodyDragOffsetYPx = 0f
-                                            // Cancel (direction 2): VM
-                                            // purani order wapas kar deta hai.
-                                            if (netReorderSwaps != 0) {
-                                                onReorderTextOverlay(ownerClipId, textOverlay.id, 2)
-                                            }
-                                            netReorderSwaps = 0
-                                            previewStartMs = baseStartMs
-                                            previewEndMs = baseEndMs
-                                        }
-                                    )
-                                }
-                            } else Modifier
-                        )
                         // mergeDescendants: segment apna alag semantics
                         // node rahe, lane ke merge mein ghul kar bounds
                         // poori lane jitne na ho jayein.
@@ -4646,15 +4629,18 @@ private fun TimelineTextLane(
                     val latestHandler by rememberUpdatedState(onSetTextOverlayRange)
                     @Composable
                     fun handle(isStart: Boolean) {
+                        // Keep the edge grab target generous but never wider
+                        // than a quarter of the segment: the old fixed 48dp
+                        // handles covered the whole chip on short / zoomed-out
+                        // titles and blocked body drag (move + reorder).
+                        val handleWidth = minOf(
+                            24.dp,
+                            (ovWidthDp * 0.25f).coerceAtLeast(10.dp)
+                        )
                         Box(
                             Modifier
                                 .align(if (isStart) Alignment.CenterStart else Alignment.CenterEnd)
-                                // Touch target >= 48dp wide so a finger
-                                // reliably grabs it instead of the lane
-                                // body / timeline scroll. Visual grip stays
-                                // a slim 6dp bar centred inside, clearly
-                                // visible with a grip affordance.
-                                .width(48.dp)
+                                .width(handleWidth)
                                 .height(32.dp)
                                 .semantics {
                                     contentDescription = if (isStart) {
@@ -4703,7 +4689,10 @@ private fun TimelineTextLane(
                                             rowIndices.getOrElse(itemIndex) { 0 } * 28 - 20
                                         )
                                     }
-                                    detectDragGestures(
+                                    // Horizontal-only trim gesture: a vertical
+                                    // swipe on the grip is ignored here so the
+                                    // parent row body drag can reorder layers.
+                                    detectHorizontalDragGestures(
                                         onDragStart = {
                                             dragAccumulatedPx = 0f
                                             dragBaseStartMs = ovStartMs
@@ -4720,9 +4709,9 @@ private fun TimelineTextLane(
                                                 applyTextDrag()
                                             }
                                         },
-                                        onDrag = { change, dragAmount ->
+                                        onHorizontalDrag = { change, dragAmount ->
                                             change.consume()
-                                            dragAccumulatedPx += dragAmount.x
+                                            dragAccumulatedPx += dragAmount
                                             applyTextDrag()
                                         },
                                         onDragEnd = {
@@ -4975,6 +4964,7 @@ private fun TimelineVideoTrack(
     onTrimClip: (clipId: String, startMs: Long, endMs: Long) -> Unit = { _, _, _ -> },
     onReorderByDrag: (clipId: String, deltaX: Float) -> Unit = { _, _ -> },
     onReorderByDragEnd: () -> Unit = {},
+    onReorderByDragCancel: () -> Unit = {},
     onMoveKeyframe: (clipId: String, keyframeId: String, newTimeMs: Long) -> Unit = { _, _, _ -> },
     // T2b (MV-5/TR-11/MS-4): live snap inputs for trim drags + the
     // long-press reorder. Playhead is a provider (read in drag
@@ -5042,7 +5032,7 @@ private fun TimelineVideoTrack(
     // as the boundary marker between them.
     Box(
         modifier = modifier
-            .background(EditorPalette.Timeline.canvas)
+            .background(Color(0xFF2E9150))
     ) {
             if (videoClips.isNotEmpty()) {
                 // Round-2 (LN-8): leading "+" tile BEFORE the first
@@ -5162,13 +5152,23 @@ private fun TimelineVideoTrack(
                                 scaleY = 1.05f
                                 shadowElevation = 16f
                                 alpha = 0.92f
+                            } else if (draggingClipId != null && targetDropIndex >= 0) {
+                                val draggedIdx = videoClips.indexOfFirst { it.id == draggingClipId }
+                                val draggedDur = videoClips.getOrNull(draggedIdx)?.effectiveDurationMs() ?: 0L
+                                val draggedWidthPx = (draggedDur * msToDp).dp.toPx()
+                                translationX = ClipReorderMath.visualShiftPx(
+                                    index = index,
+                                    origIndex = draggedIdx,
+                                    targetSlot = targetDropIndex,
+                                    draggedWidthPx = draggedWidthPx
+                                )
                             }
                         }
                         .clip(RoundedCornerShape(7.dp))
                         .background(
-                            if (isMultiSelected) Color(0xFF28231B)
-                            else if (isSelected) Color(0xFF103442)
-                            else Color(0xFF0D2636)
+                            if (isMultiSelected) Color(0xFF3A3A1B)
+                            else if (isSelected) Color(0xFF35A862)
+                            else Color(0xFF1E7A45)
                         )
                         // Round-2 (SEL-2): CapCut selection treatment —
                         // a thick WHITE border on all four edges, no
@@ -5176,10 +5176,10 @@ private fun TimelineVideoTrack(
                         // trim grips remain the edge affordance.
                         .border(
                             width = if (isBeingDragged) 2.5.dp else if (isSelected || isMultiSelected) 2.5.dp else 1.dp,
-                            color = if (isBeingDragged) EditorPalette.NeonCyan
+                            color = if (isBeingDragged) Color.White
                             else if (isMultiSelected) EditorPalette.NeonAmber
                             else if (isSelected) Color.White
-                            else Color(0xFF178B9B).copy(alpha = 0.75f),
+                            else Color(0xFF9BE8B8).copy(alpha = 0.80f),
                             shape = RoundedCornerShape(7.dp)
                         )
                         .pointerInput(clip.id) {
@@ -5223,7 +5223,7 @@ private fun TimelineVideoTrack(
                                     },
                                     onDragCancel = {
                                         onDragSessionEnd()
-                                        onReorderByDragEnd()
+                                        onReorderByDragCancel()
                                     }
                                 )
                             }
@@ -5247,7 +5247,7 @@ private fun TimelineVideoTrack(
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.horizontalGradient(
-                                listOf(Color(0xFF00C7D9).copy(alpha = 0.14f), Color(0xFF123D59).copy(alpha = 0.08f))
+                                listOf(Color(0xFF4FD17F).copy(alpha = 0.12f), Color(0xFF1B5E36).copy(alpha = 0.06f))
                             )
                         )
                     )
@@ -5294,10 +5294,10 @@ private fun TimelineVideoTrack(
                         }
                     }
 
-                    Text("Main · V1 · ${clip.name}", color = Color.White, fontSize = 9.sp, maxLines = 1,
+                    Text("Main - V1 · ${clip.name}", color = Color.White, fontSize = 9.sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 4.dp)
-                            .background(Color(0xBB111B28), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                            .background(Color(0xCC14532E), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
 
                     // Mask badge (Mask tool): shown when a shape mask is
                     // attached to the clip.
@@ -6535,7 +6535,7 @@ private fun AudioTrackLaneRow(
     onTrimBubble: (LaneTrimBubble?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val accent = if (track.kind != AudioTrack.Kind.MUSIC) Color(0xFF26D7C8) else Color(0xFFA17AFF)
+    val accent = Color(0xFF7FB4F0)
     val density = LocalDensity.current
     var transientDxPx by remember(track.id) { mutableFloatStateOf(0f) }
     var gestureMode by remember(track.id) { mutableStateOf(AudioBlockGesture.NONE) }
@@ -6653,8 +6653,8 @@ private fun AudioTrackLaneRow(
                 .fillMaxHeight()
                 .padding(vertical = 3.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(if (isSelected) Color(0xFF102A35) else Color(0xFF101D2B))
-                .border(if (isSelected) 1.5.dp else 1.dp, if (isSelected) EditorPalette.NeonCyan else accent.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                .background(if (isSelected) Color(0xFF2E64B0) else Color(0xFF2F6DB5))
+                .border(if (isSelected) 1.5.dp else 1.dp, if (isSelected) Color.White else accent.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
                 .testTag("timeline-audio-track-${track.id}")
                 .semantics { selected = isSelected }
                 .clickable(onClick = onSelect)
@@ -6795,7 +6795,7 @@ private fun AudioTrackLaneRow(
                 playheadMsProvider = { (playheadMsProvider() - previewStart).coerceAtLeast(0L) },
                 beatMarkersMs = visibleBeatMarkersMs,
                 isMuted = isMuted,
-                barColor = accent,
+                barColor = Color(0xFF0E2A55),
                 modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp)
             )
             Row(
@@ -6803,12 +6803,12 @@ private fun AudioTrackLaneRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(Icons.Default.MusicNote, contentDescription = null, tint = accent, modifier = Modifier.size(12.dp))
+                Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color(0xFFBBD9FF), modifier = Modifier.size(12.dp))
                 Text(track.name.ifBlank { "Audio" }, color = EditorPalette.Timeline.laneText, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 110.dp))
                 if (track.isMuted) Icon(Icons.Default.VolumeOff, contentDescription = "Muted", tint = EditorPalette.TextTertiary, modifier = Modifier.size(12.dp))
             }
-            Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(accent.copy(alpha = 0.65f)))
-            Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(accent.copy(alpha = 0.65f)))
+            Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(Color(0xFF1B4C8E).copy(alpha = 0.65f)))
+            Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(Color(0xFF1B4C8E).copy(alpha = 0.65f)))
         }
 
     }
@@ -6865,7 +6865,7 @@ private fun AudioWaveformBars(
     playheadMsProvider: () -> Long = { 0L },
     beatMarkersMs: List<Long>,
     isMuted: Boolean,
-    barColor: Color = EditorPalette.NeonCyan,
+    barColor: Color = Color(0xFF0E2A55),
     modifier: Modifier = Modifier
 ) {
     val theme = ApexThemeTokens.current
@@ -6901,10 +6901,10 @@ private fun AudioWaveformBars(
                 val barH = size.height * amp
                 val x = i * slotW + (slotW - barW) / 2f
                 val color = when {
-                    isMuted -> Color(0xFF64748B)
-                    i in beatBars -> theme.primary
-                    barFrac <= progress -> Color(0xFF225E65)
-                    else -> Color(0xFF26D7C8).copy(alpha = 0.9f)
+                    isMuted -> barColor.copy(alpha = 0.55f)
+                    i in beatBars -> barColor
+                    barFrac <= progress -> barColor.copy(alpha = 0.55f)
+                    else -> barColor.copy(alpha = 0.92f)
                 }
                 drawRoundRect(
                     color = color,
@@ -7105,77 +7105,6 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectTi
     }
 }
 
-/**
- * Floating Zoom HUD badge displaying current scale and frame editing precision level.
- */
-@Composable
-private fun TimelineZoomHud(
-    zoom: Float,
-    onResetZoom: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val precisionLabel = when {
-        zoom >= 6.0f -> "Frame Precision (30fps)"
-        zoom >= 3.0f -> "Fine Sub-Second"
-        zoom >= 1.5f -> "Detailed View"
-        zoom <= 0.8f -> "Overview"
-        else -> "Standard View"
-    }
-
-    Surface(
-        modifier = modifier
-            .shadow(elevation = 8.dp, shape = RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp)),
-        color = Color(0xF00F131D),
-        border = BorderStroke(1.dp, EditorPalette.NeonCyan.copy(alpha = 0.5f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(EditorPalette.NeonCyan)
-            )
-
-            Text(
-                text = "${String.format(java.util.Locale.US, "%.1f", zoom)}x",
-                color = Color(0xFF111827),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
-            )
-
-            Text(
-                text = precisionLabel,
-                color = Color(0xFF007F76),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium
-            )
-
-            if (abs(zoom - 1.0f) > 0.05f) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFE9EDF2))
-                        .clickable(onClick = onResetZoom)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "1.0x",
-                        color = Color(0xFF374151),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
-    }
-}
-
 internal data class TimelineTransitionBadgeLayout(
     val compact: Boolean,
     /** 0 = upper lane, 1 = centered lane, 2 = lower lane. */
@@ -7260,12 +7189,12 @@ private fun TimelineTransitionJunctionBadge(
             .graphicsLayer { alpha = if (enabled) 1f else 0.42f }
             .clip(RoundedCornerShape(6.dp))
             .background(
-                if (hasTransition) Color(0xFFF1EDFA)
-                else Color.White
+                if (hasTransition) Color(0xFF141822)
+                else Color(0xFF1F2430)
             )
             .border(
                 width = if (hasTransition) 1.5.dp else 1.dp,
-                color = if (hasTransition) Color(0xFF007F76) else Color(0xFFCBD5E1),
+                color = if (hasTransition) Color(0xFF00E5FF) else Color(0xAAFFFFFF),
                 shape = RoundedCornerShape(6.dp)
             )
             .padding(horizontal = 2.dp, vertical = 2.dp),
@@ -7275,7 +7204,7 @@ private fun TimelineTransitionJunctionBadge(
             Icon(
                 imageVector = if (hasTransition) transDef?.icon ?: Icons.Default.Transform else Icons.Default.Transform,
                 contentDescription = if (hasTransition) transDef?.name ?: "Transition" else "Add Transition",
-                tint = if (hasTransition) Color(0xFF007F76) else Color(0xFF0F172A),
+                tint = if (hasTransition) Color(0xFF00E5FF) else Color.White,
                 modifier = Modifier.size(15.dp)
             )
         } else if (hasTransition) {
@@ -7286,12 +7215,12 @@ private fun TimelineTransitionJunctionBadge(
                 Icon(
                     imageVector = transDef?.icon ?: Icons.Default.Transform,
                     contentDescription = transDef?.name ?: "Transition",
-                    tint = Color(0xFF007F76),
+                    tint = Color(0xFF00E5FF),
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = transDef?.badgeText?.take(4) ?: "TRN",
-                    color = Color(0xFF374151),
+                    color = Color.White,
                     fontSize = 7.5.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
@@ -7304,7 +7233,7 @@ private fun TimelineTransitionJunctionBadge(
             ) {
                 Text(
                     "+",
-                    color = Color(0xFF0F172A),
+                    color = Color.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )

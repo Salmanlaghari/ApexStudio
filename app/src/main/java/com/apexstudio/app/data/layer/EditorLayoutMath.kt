@@ -40,7 +40,7 @@ object EditorLayoutMath {
             "Layers",
             "AE Scripts",
             "Upscale",
-            "Colorize/Depth",
+            "Colourize",
             "Colour & CC",
             "Free Stock",
             "Mask",
@@ -71,7 +71,7 @@ object EditorLayoutMath {
             "Draw",
             "Free Stock",
             "Upscale",
-            "Colorize/Depth",
+            "Colourize",
             "AE Scripts"
         )
 
@@ -79,7 +79,7 @@ object EditorLayoutMath {
             "Layers",
             "AE Scripts",
             "3D / Bones",
-            "Colorize/Depth",
+            "Colourize",
             "Mask",
             "Draw",
             "Upscale",
@@ -112,7 +112,7 @@ object EditorLayoutMath {
             "Mega Pack",
             "Free Stock",
             "Upscale",
-            "Colorize/Depth",
+            "Colourize",
             "AE Scripts"
         )
 

@@ -3,10 +3,11 @@ package com.apexstudio.app.ui.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertTextContains
@@ -37,8 +38,8 @@ class TimelineTransportLayoutTest {
                 )
             }
         }
-        composeRule.onNodeWithContentDescription("Undo").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Redo").assertDoesNotExist()
+        composeRule.onAllNodesWithContentDescription("Undo").assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("Redo").assertCountEquals(0)
         listOf("Play playback", "Add keyframe", "Toggle fullscreen").forEach {
             composeRule.onNodeWithContentDescription(it).assertIsDisplayed().performClick()
         }
@@ -49,8 +50,8 @@ class TimelineTransportLayoutTest {
         composeRule.setContent {
             PlaybackControlBar(canUndo = false, canRedo = false, canEditKeyframe = false)
         }
-        composeRule.onNodeWithContentDescription("Undo").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Redo").assertDoesNotExist()
+        composeRule.onAllNodesWithContentDescription("Undo").assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("Redo").assertCountEquals(0)
         composeRule.onNodeWithContentDescription("Keyframe editing unavailable").assertIsNotEnabled()
     }
 

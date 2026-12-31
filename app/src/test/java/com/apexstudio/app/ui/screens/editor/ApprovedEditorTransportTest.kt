@@ -3,9 +3,10 @@ package com.apexstudio.app.ui.screens.editor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -100,8 +101,8 @@ class ApprovedEditorTransportTest {
             }
         }
         compose.onNodeWithText("00:12 / 00:45").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Undo").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Redo").assertDoesNotExist()
+        compose.onAllNodesWithContentDescription("Undo").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Redo").assertCountEquals(0)
         listOf("Previous clip boundary", "Play playback", "Next clip boundary", "Toggle fullscreen",
             "Add keyframe").forEach {
             compose.onNodeWithContentDescription(it).assertIsDisplayed().performClick()

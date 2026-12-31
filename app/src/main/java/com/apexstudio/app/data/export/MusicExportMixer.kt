@@ -165,6 +165,18 @@ internal class EncodedAudioSampleSpool(val file: File) : AutoCloseable {
  */
 object MusicExportMixer {
 
+    /** Maps MediaExtractor sample flags to MediaCodec.BufferInfo flags explicitly. */
+    private fun extractorFlagsToCodecFlags(sampleFlags: Int): Int {
+        var flags = 0
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_KEY_FRAME
+        }
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
+        }
+        return flags
+    }
+
     private const val TAG = "MusicExportMixer"
     private const val SAMPLE_RATE = 44100
     private const val CHANNELS = 2
@@ -639,7 +651,7 @@ object MusicExportMixer {
                 fun readVideo(): Boolean {
                     val n = vEx.readSampleData(vBuf, 0)
                     if (n < 0) return false
-                    vInfo.set(0, n, vEx.sampleTime, vEx.sampleFlags)
+                    vInfo.set(0, n, vEx.sampleTime, extractorFlagsToCodecFlags(vEx.sampleFlags))
                     vEx.advance()
                     return true
                 }

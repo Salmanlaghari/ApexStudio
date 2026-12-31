@@ -17,6 +17,18 @@ import kotlin.math.abs
  * or re-encode media.
  */
 internal object Mp4VideoTailDurationNormalizer {
+    /** Maps MediaExtractor sample flags to MediaCodec.BufferInfo flags explicitly. */
+    private fun extractorFlagsToCodecFlags(sampleFlags: Int): Int {
+        var flags = 0
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_KEY_FRAME
+        }
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
+        }
+        return flags
+    }
+
     private const val DURATION_TOLERANCE_US = 150_000L
     private const val DEFAULT_BUFFER_BYTES = 8 * 1024 * 1024
     private const val MAX_BUFFER_BYTES = 64 * 1024 * 1024
@@ -128,7 +140,7 @@ internal object Mp4VideoTailDurationNormalizer {
                     sampleBuffer = ByteBuffer.allocateDirect(sampleSize.toInt())
                 }
                 sampleBuffer.clear()
-                val sampleFlags = extractor.sampleFlags
+                val sampleFlags = extractorFlagsToCodecFlags(extractor.sampleFlags)
                 val bytesRead = extractor.readSampleData(sampleBuffer, 0)
                 if (bytesRead != sampleSize.toInt()) {
                     throw IllegalStateException("Could not read complete encoded MP4 sample")

@@ -433,4 +433,16 @@ object MagicEnhanceCatalog {
     )
 
     fun byId(id: String?): MagicPreset? = presets.firstOrNull { it.id == id }
+
+    /**
+     * The grade parameters exported for a clip are exactly the sanitized
+     * preview config: the live preview reads [config] per frame via
+     * [liveMagicGlEffect] and export resolves the same [MagicEnhanceConfig]
+     * fields, so preview params == export params by construction.
+     *
+     * Returns a sanitized copy safe to persist and to hand to the export
+     * pipeline. Cancel/dismiss without Apply must leave this untouched.
+     */
+    fun magicExportParams(config: MagicEnhanceConfig): MagicEnhanceConfig =
+        config.sanitized()
 }

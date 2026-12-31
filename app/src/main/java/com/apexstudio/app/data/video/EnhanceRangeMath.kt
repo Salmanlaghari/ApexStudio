@@ -6,16 +6,35 @@ enum class EnhanceRangeMode { TRIM, FULL }
  * User choices for enhancement. Every field changes real processing:
  * [rangeMode] picks the kept trim vs the full source, [fpsCap] caps the
  * output/kept frame rate, [output4k] widens the ESPCN process box (and the
- * output/bitrate caps) toward 4K instead of HD.
+ * output/bitrate caps) toward 4K instead of HD, [scale] is the upscale
+ * factor (3 = bundled ESPCN AI model; 2 / 4 = client-side scaler fallback)
+ * and [addAsNew] keeps the original asset untouched by writing a new clip.
  */
 data class EnhanceOptions(
     val rangeMode: EnhanceRangeMode = EnhanceRangeMode.TRIM,
     val fpsCap: Int = 30,
-    val output4k: Boolean = false
+    val output4k: Boolean = false,
+    /** Upscale factor: 2, 3 (ESPCN AI) or 4. Default 3 = bundled AI model. */
+    val scale: Int = 3,
+    /** When true the original clip is left untouched and a new enhanced clip is added. Default true. */
+    val addAsNew: Boolean = true
 ) {
     fun normalized(): EnhanceOptions = copy(
-        fpsCap = if (fpsCap == 60) 60 else 30
+        fpsCap = if (fpsCap == 60) 60 else 30,
+        scale = when (scale) { 2 -> 2; 4 -> 4; else -> 3 },
+        addAsNew = addAsNew
     )
+
+    /** Human scale label used by the UI. */
+    fun scaleLabel(): String = when (scale) {
+        2 -> "2× (client-side)"
+        3 -> "3× (AI model)"
+        4 -> "4× (client-side)"
+        else -> "3× (AI model)"
+    }
+
+    /** True when the bundled ESPCN AI model does the work (3× only). */
+    fun isAiModel(): Boolean = scale == 3
 }
 
 object EnhanceRangeMath {
@@ -199,6 +218,7 @@ object EnhanceRangeMath {
             if (opts.output4k) "Output will be 4K."
             else "Output will be HD."
         )
+        sentences.add("${opts.scaleLabel()} upscale.")
 
         return sentences.joinToString(" ")
     }

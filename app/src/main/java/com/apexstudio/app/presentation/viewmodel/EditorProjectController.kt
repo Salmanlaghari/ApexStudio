@@ -104,6 +104,21 @@ internal fun isGeneratedSampleClip(clip: MediaClip): Boolean = isGeneratedSample
 internal fun overlayImportLayer(targetLayer: Int?): Int =
     targetLayer?.coerceIn(1, MAX_VIDEO_LAYERS - 1) ?: 1
 
+/**
+ * Pick the next overlay track index below existing overlays (ascending
+ * trackIndex = lower timeline row = rendered on top in preview & export).
+ */
+internal fun nextOverlayTrackIndex(occupiedLayers: Collection<Int>): Int {
+    val used = occupiedLayers.filter { it in 1 until MAX_VIDEO_LAYERS }.toSet()
+    val nextAfterMax = (used.maxOrNull() ?: 0) + 1
+    if (nextAfterMax in 1 until MAX_VIDEO_LAYERS) return nextAfterMax
+    return (1 until MAX_VIDEO_LAYERS).firstOrNull { it !in used } ?: (MAX_VIDEO_LAYERS - 1)
+}
+
+/** Resolve target overlay layer for import: explicit target wins, else stack onto a new layer. */
+internal fun nextOverlayImportLayer(targetLayer: Int?, occupiedLayers: Collection<Int>): Int =
+    targetLayer?.coerceIn(1, MAX_VIDEO_LAYERS - 1) ?: nextOverlayTrackIndex(occupiedLayers)
+
 /** Recreates a cached procedural SFX source when a saved audio track is loaded. */
 internal fun recoverCachedSfxTrack(context: android.content.Context, track: AudioTrack): AudioTrack {
     val effectId = track.sfxEffectId ?: return track
@@ -206,9 +221,24 @@ internal fun EditorViewModel.loadProject() {
                 "Audio track lists diverged on load (mixer=${mixerIds.size}, project=${projectIds.size}) — syncing mixer from project"
             )
         }
+        val fx = updatedP.audioEffects
         _audio.update {
-            it.copy(tracks = updatedP.audioTracks, isMuted = updatedP.originalVideoMuted)
+            it.copy(
+                tracks = updatedP.audioTracks,
+                isMuted = updatedP.originalVideoMuted,
+                volume = fx.volume.coerceIn(0f, 1f),
+                lowEQ = fx.lowEQ.coerceIn(-1500, 1500).toShort(),
+                midEQ = fx.midEQ.coerceIn(-1500, 1500).toShort(),
+                highEQ = fx.highEQ.coerceIn(-1500, 1500).toShort(),
+                pitchSemitones = fx.pitchSemitones.coerceIn(-12f, 12f),
+                reverbEnabled = fx.reverbEnabled,
+                reverbPreset = fx.reverbPreset.coerceIn(0, 6).toShort(),
+                echoEnabled = fx.echoEnabled,
+                bassBoostEnabled = fx.bassBoostEnabled,
+                bassBoostStrength = fx.bassBoostStrength.coerceIn(0, 1000).toShort(),
+            )
         }
+        applyAudioPitchToMainPlayer(fx.pitchSemitones.coerceIn(-12f, 12f))
 
         val loadedPlayheadMs = _state.value.playerPositionMs.coerceIn(0L, updatedP.durationMs)
         _state.update {
@@ -394,6 +424,10 @@ fun EditorViewModel.onMediaPicked(mediaList: List<com.apexstudio.app.data.picker
         }
         val playheadMs = s.playerPositionMs.coerceAtLeast(0L)
         val newClips = mutableListOf<com.apexstudio.app.domain.model.MediaClip>()
+        val occupiedOverlayLayers = s.project?.clips.orEmpty()
+            .filter { it.isOverlayLayerClip }
+            .map { it.trackIndex }
+            .toMutableSet()
         for (meta in mediaList) {
             val resolvedMeta = if (context != null) {
                 meta.copy(uri = com.apexstudio.app.data.media.MediaUriResolver.resolvePlayableUri(context!!, meta.uri).toString())
@@ -428,9 +462,11 @@ fun EditorViewModel.onMediaPicked(mediaList: List<com.apexstudio.app.data.picker
                 val isImage = resolvedMeta.type == ClipType.IMAGE
                 val overlayDurationMs = if (isImage) 5_000L else created.durationMs.coerceAtLeast(500L)
                 val aspect = effectiveMeta.sourceDisplayAspectRatio ?: (16f / 9f)
-                // All ordinary PiP imports share V2, including multi-picks;
-                // a caller targeting a particular overlay layer still wins.
-                val layer = overlayImportLayer(targetLayer)
+                // Each newly added overlay gets its own track below earlier
+                // overlays (ascending trackIndex) so it stacks on top in
+                // preview and export; explicit layer callers still win.
+                val layer = nextOverlayImportLayer(targetLayer, occupiedOverlayLayers)
+                occupiedOverlayLayers += layer
                 newClips += created.copy(
                     type = ClipType.OVERLAY,
                     trackIndex = layer,
@@ -857,6 +893,24 @@ fun EditorViewModel.openSavedProject(project: com.apexstudio.app.domain.model.Pr
         project,
         _state.value.playerPositionMs.coerceAtLeast(0L)
     )
+    val fx = normalizedProject.audioEffects
+    _audio.update {
+        it.copy(
+            tracks = normalizedProject.audioTracks,
+            isMuted = normalizedProject.originalVideoMuted,
+            volume = fx.volume.coerceIn(0f, 1f),
+            lowEQ = fx.lowEQ.coerceIn(-1500, 1500).toShort(),
+            midEQ = fx.midEQ.coerceIn(-1500, 1500).toShort(),
+            highEQ = fx.highEQ.coerceIn(-1500, 1500).toShort(),
+            pitchSemitones = fx.pitchSemitones.coerceIn(-12f, 12f),
+            reverbEnabled = fx.reverbEnabled,
+            reverbPreset = fx.reverbPreset.coerceIn(0, 6).toShort(),
+            echoEnabled = fx.echoEnabled,
+            bassBoostEnabled = fx.bassBoostEnabled,
+            bassBoostStrength = fx.bassBoostStrength.coerceIn(0, 1000).toShort(),
+        )
+    }
+    applyAudioPitchToMainPlayer(fx.pitchSemitones.coerceIn(-12f, 12f))
     _state.update {
         it.copy(
             project = normalizedProject,

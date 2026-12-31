@@ -25,13 +25,18 @@ object TextAnimationAssist {
         val introDurationMs: Long,
         val outroDurationMs: Long,
         val staggerMode: String = "WHOLE",
-        val staggerAmount: Float = 0.6f
+        val staggerAmount: Float = 0.6f,
+        /** Manual per-text strength 0..1 (0 = static), persisted with the project. */
+        val intensity: Float = 1f,
+        /** Manual per-text travel direction where the preset supports it, persisted with the project. */
+        val direction: String? = null
     ) {
         fun clamped(): Candidate = copy(
             introDurationMs = introDurationMs.coerceIn(MIN_INTRO_MS, MAX_INTRO_MS),
             outroDurationMs = outroDurationMs.coerceIn(MIN_OUTRO_MS, MAX_OUTRO_MS),
             staggerMode = staggerMode.uppercase().takeIf { it in setOf("WHOLE", "WORD", "CHAR") } ?: "WHOLE",
-            staggerAmount = staggerAmount.coerceIn(0f, 1f)
+            staggerAmount = staggerAmount.coerceIn(0f, 1f),
+            intensity = intensity.coerceIn(0f, 1f)
         )
 
         val isLoop: Boolean get() = isLoopIntro(introType)
@@ -60,7 +65,9 @@ object TextAnimationAssist {
         introDurationMs = overlay.animationDurationMs,
         outroDurationMs = overlay.outroAnimationDurationMs,
         staggerMode = overlay.staggerMode,
-        staggerAmount = overlay.staggerAmount
+        staggerAmount = overlay.staggerAmount,
+        intensity = overlay.animationIntensity,
+        direction = overlay.animationDirection
     ).clamped()
 
     /**
@@ -252,6 +259,8 @@ object TextAnimationAssist {
             outroAnimationDurationMs = c.outroDurationMs,
             staggerMode = c.staggerMode,
             staggerAmount = c.staggerAmount,
+            animationIntensity = c.intensity,
+            animationDirection = c.direction,
             animationWindowStartMs = windowStart,
             animationWindowEndMs = windowStart + cycle - GAP_MS
         )
@@ -266,7 +275,10 @@ object TextAnimationAssist {
             outroAnimationType = c.outroType,
             outroAnimationDurationMs = c.outroDurationMs,
             staggerMode = c.staggerMode,
-            staggerAmount = c.staggerAmount
+            staggerAmount = c.staggerAmount,
+            // Manual per-text options, persisted with the project.
+            animationIntensity = c.intensity,
+            animationDirection = c.direction
         )
     }
 }

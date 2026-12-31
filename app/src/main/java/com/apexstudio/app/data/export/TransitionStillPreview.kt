@@ -86,12 +86,13 @@ internal class TransitionStillPreview private constructor(
         typeIndex: Int?,
         glId: String?,
         progress: Float,
+        intensity: Float = 1f,
     ): Bitmap {
         val p = progress.coerceIn(0f, 1f)
         val rendered = if (glId != null) {
             glFrameAt(context, glId, p)
         } else {
-            typeIndex?.let { frameAt(it, p) }
+            typeIndex?.let { frameAt(it, p, intensity) }
         }
         val intentionalSolid = when {
             typeIndex == 5 ->
@@ -108,9 +109,9 @@ internal class TransitionStillPreview private constructor(
         if (rendered != null && !rendered.isRecycled &&
             (intentionalSolid || !isMostlyBlack(rendered))
         ) return rendered
-        val cpu = frameAt(0, p) // exact export crossfade math on the same A/B frames
+        val cpu = frameAt(0, p, intensity) // exact export crossfade math on the same A/B frames
         if (!cpu.isRecycled && !isMostlyBlack(cpu)) return cpu
-        return frameAt(0, 0f)  // the verified, non-black outgoing still
+        return frameAt(0, 0f, intensity)  // the verified, non-black outgoing still
     }
 
     private var blurType = -1
@@ -118,12 +119,22 @@ internal class TransitionStillPreview private constructor(
     private var bBlur: IntArray? = null
 
     /** Renders (or returns the cached) composite at [progress] for [typeIndex]. */
-    fun frameAt(typeIndex: Int, progress: Float): Bitmap =
-        synchronized(cacheLock) { frameAtLocked(typeIndex, progress) }
+    fun frameAt(
+        typeIndex: Int,
+        progress: Float,
+        intensity: Float = 1f,
+    ): Bitmap = synchronized(cacheLock) { frameAtLocked(typeIndex, progress, intensity) }
 
-    private fun frameAtLocked(typeIndex: Int, progress: Float): Bitmap {
-        val step = (progress.coerceIn(0f, 1f) * (STEPS - 1)).roundToInt()
-        val key = typeIndex * 1024 + step
+    private fun frameAtLocked(
+        typeIndex: Int,
+        progress: Float,
+        intensity: Float,
+    ): Bitmap {
+        val p = progress.coerceIn(0f, 1f)
+        val step = (p * (STEPS - 1)).roundToInt()
+        val strength = intensity.coerceIn(0f, 1f)
+        val strengthBucket = (strength * 100f).roundToInt().coerceIn(0, 999)
+        val key = typeIndex * 1_000_000 + step * 1_000 + strengthBucket
         cache.get(key)?.let { cached ->
             if (!cached.isRecycled) return cached
             cache.remove(key) // never hand a recycled bitmap to the UI
@@ -133,7 +144,7 @@ internal class TransitionStillPreview private constructor(
         // may be the exact frame Compose is still drawing (device crash
         // 13 Dec 2026: "Canvas: trying to use a recycled bitmap" / black
         // preview). GC reclaims the pixels once the UI lets go.
-        val stale = cache.snapshot().keys.filter { it / 1024 != typeIndex }
+        val stale = cache.snapshot().keys.filter { it / 1_000_000 != typeIndex }
         stale.forEach { cache.remove(it) }
         if ((typeIndex == 2 || typeIndex == 14) && blurType != typeIndex) {
             val radius = ((if (typeIndex == 2) 0.024f else 0.012f) * width).roundToInt()
@@ -147,6 +158,7 @@ internal class TransitionStillPreview private constructor(
             width.toFloat() / height.toFloat(),
             if (typeIndex == 2 || typeIndex == 14) aBlur else null,
             if (typeIndex == 2 || typeIndex == 14) bBlur else null,
+            strength,
         )
         val bitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
         cache.put(key, bitmap)

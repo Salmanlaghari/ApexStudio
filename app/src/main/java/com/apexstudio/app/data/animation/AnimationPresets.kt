@@ -6,13 +6,14 @@ import com.apexstudio.app.domain.model.KeyframeTrack
 import java.util.UUID
 
 /**
- * 24 Professional Animation Presets — CapCut/TikTok style.
+ * 36 Professional Animation Presets — CapCut/TikTok style.
  *
  * Base presets: Zoom In/Out, Slide ×4, Rotate, Bounce, Shake, Fade ×2,
- * Pop, Pulse, Spin, Blur ×2.
+ * Pop, Pulse, Spin, Blur ×2, Crash Zoom, Mini Zoom Out, Drop In, Swing In,
+ * Unfold, Whip Left/Right, Heartbeat, Rock Vertical, Pendulum, Float Glide.
  *
  * Combo presets (CapCut "Combo" style in/out animations): Zoom+Fade,
- * Slide+Bounce, Pop+Fade, Spin+Zoom, Slide+Fade, Bounce+Fade,
+ * Slide+Bounce, Pop+Fade, Spin+Zoom, Slide+Fade, Tilt+Zoom,
  * Spring entrances with buttery overshoot.
  *
  * Each preset generates real, mathematically interpolated [KeyframeTrack] instances with
@@ -44,6 +45,19 @@ enum class AnimationPresetType(val displayName: String, val category: String) {
     POP_FADE_IN("Pop Fade In", "Combo"),
     SPIN_ZOOM_IN("Spin Zoom In", "Combo"),
     SLIDE_FADE_UP("Rise Fade Up", "Combo"),
+    // Expanded real-keyframe presets
+    SWING_IN("Swing In", "In"),
+    ROCK_VERTICAL("Float Up/Down", "Loop"),
+    PENDULUM("Pendulum", "Loop"),
+    WHIP_LEFT("Whip Left", "In"),
+    WHIP_RIGHT("Whip Right", "In"),
+    DROP_IN("Drop In", "In"),
+    UNFOLD("Unfold", "In"),
+    HEARTBEAT("Heartbeat", "Loop"),
+    FLOAT_GLIDE("Drift", "Loop"),
+    CRASH_ZOOM("Crash Zoom", "In"),
+    MINI_ZOOM_OUT("Mini Zoom", "In"),
+    TILT_ZOOM_IN("Tilt Zoom", "Combo"),
 }
 
 object AnimationPresets {
@@ -56,8 +70,9 @@ object AnimationPresets {
         startMs: Long = 0L,
         durationMs: Long = 1000L
     ): KeyframeTrack {
-        val endMs = startMs + durationMs.coerceAtLeast(300L)
-        val midMs = startMs + durationMs / 2
+        val safeDur = durationMs.coerceAtLeast(300L)
+        val endMs = startMs + safeDur
+        val midMs = startMs + safeDur / 2
 
         val keyframes: List<Keyframe> = when (type) {
             AnimationPresetType.ZOOM_IN -> listOf(
@@ -96,9 +111,9 @@ object AnimationPresets {
             )
 
             AnimationPresetType.BOUNCE -> {
-                val q1 = startMs + durationMs / 4
-                val q2 = startMs + durationMs / 2
-                val q3 = startMs + (durationMs * 3) / 4
+                val q1 = startMs + safeDur / 4
+                val q2 = startMs + safeDur / 2
+                val q3 = startMs + (safeDur * 3) / 4
                 listOf(
                     Keyframe(UUID.randomUUID().toString(), startMs, translateY = -0.6f, curve = KeyframeCurve.EASE_IN),
                     Keyframe(UUID.randomUUID().toString(), q1, translateY = 0.0f, curve = KeyframeCurve.EASE_OUT),
@@ -109,7 +124,7 @@ object AnimationPresets {
             }
 
             AnimationPresetType.SHAKE -> {
-                val step = durationMs / 6
+                val step = safeDur / 6
                 listOf(
                     Keyframe(UUID.randomUUID().toString(), startMs, translateX = 0f, curve = KeyframeCurve.LINEAR),
                     Keyframe(UUID.randomUUID().toString(), startMs + step, translateX = -0.08f, translateY = 0.04f, curve = KeyframeCurve.LINEAR),
@@ -196,6 +211,111 @@ object AnimationPresets {
             AnimationPresetType.SLIDE_FADE_UP -> listOf(
                 Keyframe(UUID.randomUUID().toString(), startMs, translateY = 0.5f, opacity = 0.0f, curve = KeyframeCurve.EASE_OUT),
                 Keyframe(UUID.randomUUID().toString(), endMs, translateY = 0.0f, opacity = 1.0f, curve = KeyframeCurve.EASE_IN_OUT)
+            )
+
+            // ---- Expanded real-keyframe presets ----
+            AnimationPresetType.SWING_IN -> {
+                val t1 = startMs + (safeDur * 3) / 10
+                val t2 = startMs + (safeDur * 6) / 10
+                val t3 = startMs + (safeDur * 8) / 10
+                listOf(
+                    Keyframe(UUID.randomUUID().toString(), startMs, rotationDeg = -18f, scale = 0.85f, opacity = 0.0f, curve = KeyframeCurve.EASE_OUT),
+                    Keyframe(UUID.randomUUID().toString(), t1, rotationDeg = 10f, scale = 1.02f, opacity = 1.0f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), t2, rotationDeg = -5f, scale = 1.0f, opacity = 1.0f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), t3, rotationDeg = 2f, scale = 1.0f, opacity = 1.0f, curve = KeyframeCurve.EASE_OUT),
+                    Keyframe(UUID.randomUUID().toString(), endMs, rotationDeg = 0f, scale = 1.0f, opacity = 1.0f, curve = KeyframeCurve.LINEAR)
+                )
+            }
+
+            AnimationPresetType.ROCK_VERTICAL -> {
+                val q1 = startMs + safeDur / 4
+                val q3 = startMs + (safeDur * 3) / 4
+                listOf(
+                    Keyframe(UUID.randomUUID().toString(), startMs, translateY = 0f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), q1, translateY = -0.06f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), q3, translateY = 0.06f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), endMs, translateY = 0f, curve = KeyframeCurve.LINEAR)
+                )
+            }
+
+            AnimationPresetType.PENDULUM -> {
+                val q1 = startMs + safeDur / 4
+                val q3 = startMs + (safeDur * 3) / 4
+                listOf(
+                    Keyframe(UUID.randomUUID().toString(), startMs, rotationDeg = 0f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), q1, rotationDeg = -8f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), q3, rotationDeg = 8f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), endMs, rotationDeg = 0f, curve = KeyframeCurve.LINEAR)
+                )
+            }
+
+            AnimationPresetType.WHIP_LEFT -> listOf(
+                Keyframe(UUID.randomUUID().toString(), startMs, translateX = 1.25f, rotationDeg = 8f, scale = 1.15f, opacity = 0.35f, curve = KeyframeCurve.EASE_OUT),
+                Keyframe(UUID.randomUUID().toString(), endMs, translateX = 0f, rotationDeg = 0f, scale = 1.0f, opacity = 1.0f, curve = KeyframeCurve.OVERSHOOT)
+            )
+
+            AnimationPresetType.WHIP_RIGHT -> listOf(
+                Keyframe(UUID.randomUUID().toString(), startMs, translateX = -1.25f, rotationDeg = -8f, scale = 1.15f, opacity = 0.35f, curve = KeyframeCurve.EASE_OUT),
+                Keyframe(UUID.randomUUID().toString(), endMs, translateX = 0f, rotationDeg = 0f, scale = 1.0f, opacity = 1.0f, curve = KeyframeCurve.OVERSHOOT)
+            )
+
+            AnimationPresetType.DROP_IN -> {
+                val q1 = startMs + (safeDur * 45) / 100
+                val q2 = startMs + (safeDur * 70) / 100
+                val q3 = startMs + (safeDur * 86) / 100
+                listOf(
+                    Keyframe(UUID.randomUUID().toString(), startMs, translateY = -0.9f, scale = 1.1f, opacity = 0.0f, curve = KeyframeCurve.EASE_IN),
+                    Keyframe(UUID.randomUUID().toString(), q1, translateY = 0.0f, scale = 0.96f, opacity = 1.0f, curve = KeyframeCurve.EASE_OUT),
+                    Keyframe(UUID.randomUUID().toString(), q2, translateY = -0.14f, scale = 1.02f, opacity = 1.0f, curve = KeyframeCurve.EASE_IN),
+                    Keyframe(UUID.randomUUID().toString(), q3, translateY = 0.0f, scale = 0.99f, opacity = 1.0f, curve = KeyframeCurve.EASE_OUT),
+                    Keyframe(UUID.randomUUID().toString(), endMs, translateY = 0.0f, scale = 1.0f, opacity = 1.0f, curve = KeyframeCurve.LINEAR)
+                )
+            }
+
+            AnimationPresetType.UNFOLD -> listOf(
+                Keyframe(UUID.randomUUID().toString(), startMs, scale = 0.08f, rotationDeg = -18f, opacity = 0.0f, curve = KeyframeCurve.EASE_OUT),
+                Keyframe(UUID.randomUUID().toString(), endMs, scale = 1.0f, rotationDeg = 0f, opacity = 1.0f, curve = KeyframeCurve.SPRING)
+            )
+
+            AnimationPresetType.HEARTBEAT -> {
+                val b1 = startMs + (safeDur * 18) / 100
+                val b2 = startMs + (safeDur * 34) / 100
+                val b3 = startMs + (safeDur * 52) / 100
+                val b4 = startMs + (safeDur * 72) / 100
+                listOf(
+                    Keyframe(UUID.randomUUID().toString(), startMs, scale = 1.0f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), b1, scale = 1.14f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), b2, scale = 1.0f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), b3, scale = 1.22f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), b4, scale = 1.0f, curve = KeyframeCurve.LINEAR),
+                    Keyframe(UUID.randomUUID().toString(), endMs, scale = 1.0f, curve = KeyframeCurve.LINEAR)
+                )
+            }
+
+            AnimationPresetType.FLOAT_GLIDE -> {
+                val q1 = startMs + safeDur / 3
+                val q2 = startMs + (safeDur * 2) / 3
+                listOf(
+                    Keyframe(UUID.randomUUID().toString(), startMs, translateX = 0f, translateY = 0f, scale = 1.0f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), q1, translateX = 0.035f, translateY = -0.025f, scale = 1.05f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), q2, translateX = -0.035f, translateY = 0.02f, scale = 1.03f, curve = KeyframeCurve.EASE_IN_OUT),
+                    Keyframe(UUID.randomUUID().toString(), endMs, translateX = 0f, translateY = 0f, scale = 1.0f, curve = KeyframeCurve.LINEAR)
+                )
+            }
+
+            AnimationPresetType.CRASH_ZOOM -> listOf(
+                Keyframe(UUID.randomUUID().toString(), startMs, scale = 2.6f, opacity = 0.15f, curve = KeyframeCurve.EASE_OUT),
+                Keyframe(UUID.randomUUID().toString(), endMs, scale = 1.0f, opacity = 1.0f, curve = KeyframeCurve.OVERSHOOT)
+            )
+
+            AnimationPresetType.MINI_ZOOM_OUT -> listOf(
+                Keyframe(UUID.randomUUID().toString(), startMs, scale = 1.18f, opacity = 0.7f, curve = KeyframeCurve.EASE_OUT),
+                Keyframe(UUID.randomUUID().toString(), endMs, scale = 1.0f, opacity = 1.0f, curve = KeyframeCurve.LINEAR)
+            )
+
+            AnimationPresetType.TILT_ZOOM_IN -> listOf(
+                Keyframe(UUID.randomUUID().toString(), startMs, rotationDeg = -14f, scale = 0.65f, opacity = 0.0f, curve = KeyframeCurve.EASE_OUT),
+                Keyframe(UUID.randomUUID().toString(), endMs, rotationDeg = 0f, scale = 1.0f, opacity = 1.0f, curve = KeyframeCurve.OVERSHOOT)
             )
         }
 

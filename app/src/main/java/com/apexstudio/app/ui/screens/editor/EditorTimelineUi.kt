@@ -18,6 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -35,6 +41,7 @@ import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.presentation.state.TIMELINE_MAX_ZOOM
 import com.apexstudio.app.presentation.state.TIMELINE_MIN_ZOOM
 import com.apexstudio.app.ui.theme.EditorPalette
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import com.apexstudio.editor.thumbnail.TimelineThumbnailBackfill
 import com.apexstudio.editor.thumbnail.TimelineThumbnailSourceKey
 import com.apexstudio.editor.thumbnail.TimelineThumbnailRequestPass
@@ -194,8 +201,12 @@ fun TimelineTrackArea(
     val cellWidthPx = remember(density) {
         (FILMSTRIP_CELL_DP * density.density).roundToInt().coerceAtLeast(32)
     }
+    // Decode at the tallest filmstrip lane so V1 thumbnails fill their
+    // 76dp row at native pixel density instead of being upscaled from a
+    // 48dp tile (the main cause of soft/blurry timeline thumbnails).
     val cellHeightPx = remember(density) {
-        (48 * density.density).roundToInt().coerceAtLeast(24)
+        (com.apexstudio.app.ui.components.MAIN_VIDEO_LANE_HEIGHT_DP * density.density)
+            .roundToInt().coerceAtLeast(24)
     }
 
     // Visible-window filmstrip frames: (source identity, clip-relative output ms) -> bitmap. Only the visible window (+1 viewport buffer) is ever
@@ -422,7 +433,7 @@ fun TimelineTrackArea(
                 onZoomIn = { onSetZoom((state.timelineZoom * 1.25f).coerceAtMost(TIMELINE_MAX_ZOOM)) },
                 onZoomOut = { onSetZoom((state.timelineZoom / 1.25f).coerceAtLeast(TIMELINE_MIN_ZOOM)) },
                 onZoomReset = { onSetZoom(1.0f) },
-                modifier = Modifier.weight(1f, fill = false)
+                modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.width(4.dp))
             if (showLayerControls) {
@@ -584,16 +595,36 @@ fun BottomTimelineActionRow(
                         .size(44.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(if (!canEditKeyframe) EditorPalette.BgElevated else if (hasKeyframeAtPlayhead) EditorPalette.NeonCyan.copy(alpha = 0.18f) else EditorPalette.BgElevated)
+                        .border(1.dp, if (hasKeyframeAtPlayhead && canEditKeyframe) EditorPalette.NeonCyan else EditorPalette.BorderGlass, RoundedCornerShape(10.dp))
                         .clickable(enabled = canEditKeyframe, onClick = onToggleKeyframe, role = Role.Button)
+                        .testTag("timeline-keyframe-toggle-button")
                         .semantics { contentDescription = if (!canEditKeyframe) "Keyframe editing unavailable" else if (hasKeyframeAtPlayhead) "Remove keyframe at playhead" else "Add keyframe at playhead" },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = if (hasKeyframeAtPlayhead) "−KF" else "+KF",
-                        color = if (!canEditKeyframe) EditorPalette.TextMuted else if (hasKeyframeAtPlayhead) EditorPalette.NeonCyan else EditorPalette.TextPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    // CapCut-style diamond: filled with a minus when a keyframe exists at the playhead,
+                    // outlined with a plus when tapping will add one.
+                    val diamondColor = if (!canEditKeyframe) EditorPalette.TextMuted else EditorPalette.NeonCyan
+                    Canvas(Modifier.size(20.dp)) {
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
+                        val r = size.width * 0.40f
+                        val diamond = Path().apply {
+                            moveTo(cx, cy - r)
+                            lineTo(cx + r, cy)
+                            lineTo(cx, cy + r)
+                            lineTo(cx - r, cy)
+                            close()
+                        }
+                        val arm = r * 0.38f
+                        if (hasKeyframeAtPlayhead && canEditKeyframe) {
+                            drawPath(diamond, diamondColor)
+                            drawLine(Color.Black.copy(alpha = 0.85f), Offset(cx - arm, cy), Offset(cx + arm, cy), 2f, cap = StrokeCap.Round)
+                        } else {
+                            drawPath(diamond, color = diamondColor, style = Stroke(width = 1.8f, join = StrokeJoin.Round))
+                            drawLine(diamondColor, Offset(cx - arm, cy), Offset(cx + arm, cy), 1.6f, cap = StrokeCap.Round)
+                            if (canEditKeyframe) drawLine(diamondColor, Offset(cx, cy - arm), Offset(cx, cy + r), 1.6f, cap = StrokeCap.Round)
+                        }
+                    }
                 }
                 TimelinePrecisionButton(
                     icon = Icons.Default.FastForward,
@@ -639,21 +670,15 @@ private fun TimelinePrecisionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
-            .semantics { contentDescription = if (enabled) description else "Keyframe editing unavailable" },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (enabled) EditorPalette.TextSecondary else EditorPalette.TextMuted,
-            modifier = Modifier.size(19.dp)
-        )
-    }
+    PremiumGroupedButton(
+        icon = icon,
+        label = "",
+        onClick = onClick,
+        enabled = enabled,
+        height = 40.dp,
+        modifier = modifier,
+        contentDescription = if (enabled) description else "Keyframe editing unavailable"
+    )
 }
 
 

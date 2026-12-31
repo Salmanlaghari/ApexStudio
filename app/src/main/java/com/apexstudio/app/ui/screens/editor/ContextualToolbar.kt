@@ -154,6 +154,7 @@ fun ContextualBottomToolbar(
     premiumBeatSync: Boolean = true,
     premiumObjectTracking: Boolean = true,
     onText: () -> Unit,
+    onGroupAddText: () -> Unit = {},
     onDraw: () -> Unit = {},
     onEffects: () -> Unit,
     onMagic: () -> Unit = {},
@@ -1010,7 +1011,12 @@ fun ContextualBottomToolbar(
                 option.onClick()
                 showGroupTools = null
             },
-            onDismiss = { showGroupTools = null }
+            onDismiss = { showGroupTools = null },
+            onAddText = if (kind == GroupToolsKind.TEXT) ({
+                onBeforeToolAction()
+                onGroupAddText()
+                showGroupTools = null
+            }) else null
         )
     }
 }

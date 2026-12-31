@@ -631,6 +631,21 @@ fun EditorBottomToolbarSection(
         },
         isTrackSolo = selectedAudioTrack?.isSolo == true,
         onText = { vm.openTextHub() },
+        onGroupAddText = {
+            val clip = state.project?.clips?.firstOrNull {
+                it.id == state.selectedClipId && it.trackIndex == 0 &&
+                    (it.type == ClipType.VIDEO || it.type == ClipType.IMAGE)
+            } ?: state.project?.clips?.firstOrNull {
+                it.trackIndex == 0 && (it.type == ClipType.VIDEO || it.type == ClipType.IMAGE)
+            } ?: state.project?.clips?.firstOrNull()
+            if (clip != null) {
+                vm.addTextOverlay(clip.id)
+            } else {
+                android.widget.Toast.makeText(
+                    context, "Add a video clip first, then add text", android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        },
         onDraw = onDraw,
         onEffects = onEffectsWorkspace,
         onStickers = { vm.openStickerPanel() },

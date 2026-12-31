@@ -32,7 +32,7 @@ fun EditorViewModel.mainClipFreeTransform(): FreeClipTransform? {
 }
 
 /** The persisted base transform of [clip] as a [FreeClipTransform] (zoom 1). */
-internal fun freeTransformOfClip(clip: com.apexstudio.app.domain.model.MediaClip): FreeClipTransform {
+internal fun EditorViewModel.freeTransformOfClip(clip: com.apexstudio.app.domain.model.MediaClip): FreeClipTransform {
     if (clip.isOverlayLayerClip) {
         val base = FreeClipTransform(
             centerX = clip.pipX,
@@ -79,7 +79,11 @@ fun EditorViewModel.applyMainClipFreeTransform(
         return false
     }
     _state.update { current ->
-        if (current.project?.id == state.project?.id) current.copy(project = updated) else current
+        if (current.project?.id == state.project?.id && current.project != null) {
+            current.copy(project = current.project.copy(
+                clips = current.project.clips.map { if (it.id == clip.id) updated else it }
+            ))
+        } else current
     }
     if (persist) {
         persistProject()
@@ -104,7 +108,11 @@ fun EditorViewModel.applyOverlayClipFreeTransform(
         return false
     }
     _state.update { current ->
-        if (current.project?.id == state.project?.id) current.copy(project = updated) else current
+        if (current.project?.id == state.project?.id && current.project != null) {
+            current.copy(project = current.project.copy(
+                clips = current.project.clips.map { if (it.id == clip.id) updated else it }
+            ))
+        } else current
     }
     if (persist) {
         persistProject()

@@ -6,7 +6,6 @@ import com.apexstudio.app.domain.model.KeyframeCurve
 import com.apexstudio.app.domain.model.KeyframeTrack
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.transform.FreeClipTransform
-import com.apexstudio.app.domain.model.transform.freeTransformOfClip
 import com.apexstudio.app.domain.model.transform.persistFreeTransformToClip
 import com.apexstudio.app.domain.model.SpeedCurveMath
 import com.apexstudio.app.domain.model.timeline.BeatSyncZoom

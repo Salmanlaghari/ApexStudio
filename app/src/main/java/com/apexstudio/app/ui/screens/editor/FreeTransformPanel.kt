@@ -13,7 +13,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.values.dashed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +32,9 @@ import com.apexstudio.app.domain.model.transform.normalizeRotationDeg
 import com.apexstudio.app.domain.model.transform.percentToZoom
 import com.apexstudio.app.domain.model.transform.zoomToPercent
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import com.apexstudio.app.presentation.viewmodel.applyOverlayClipFreeTransform
+import com.apexstudio.app.presentation.viewmodel.mainClipFreeTransform
+import com.apexstudio.app.presentation.viewmodel.setSelectedClipFreeTransform
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /**
@@ -61,7 +63,7 @@ fun FreeTransformPanel(
     val palette = MaterialTheme.colorScheme
 
     // Read the current free transform from the ViewModel.
-    val freeTransform: FreeClipTransform? = if (isOverlay) {
+    val freeTransform: FreeClipTransform = if (isOverlay) {
         clip?.let { com.apexstudio.app.domain.model.transform.FreeClipTransform(
             centerX = it.pipX,
             centerY = it.pipY,

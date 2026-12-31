@@ -294,12 +294,12 @@ class PipOverlayCanvasTest {
                     },
                     onScaleOverlayClip = { _, _, _ -> },
                     onRotateOverlayClip = { _, _, _ -> },
+                    onFreeTransformOverlayClip = { _, _, _ -> },
                     onOverlayGestureEnd = {
                         gestureEndId = it
                         gestureEndCount++
                     },
                     onRemoveOverlayClip = {},
-                    onFreeTransformOverlayClip = { _, _, _ -> },
                     overlayIsVideo = mapOf("pip-image" to true),
                 )
             }
@@ -346,9 +346,9 @@ class PipOverlayCanvasTest {
                     },
                     onScaleOverlayClip = { _, _, _ -> },
                     onRotateOverlayClip = { _, _, _ -> },
+                    onFreeTransformOverlayClip = { _, _, _ -> },
                     onOverlayGestureEnd = { gestureEndCount++ },
                     onRemoveOverlayClip = {},
-                    onFreeTransformOverlayClip = { _, _, _ -> },
                     overlayIsVideo = mapOf("pip-image" to true),
                 )
             }
@@ -461,9 +461,9 @@ class PipOverlayCanvasTest {
                         assertEquals(false, persist)
                         rotations += delta
                     },
+                    onFreeTransformOverlayClip = { _, _, _ -> },
                     onOverlayGestureEnd = { gestureEndCount++ },
                     onRemoveOverlayClip = {},
-                    onFreeTransformOverlayClip = { _, _, _ -> },
                     overlayIsVideo = mapOf("pip-image" to false),
                 )
             }
@@ -501,9 +501,9 @@ class PipOverlayCanvasTest {
                         persistFlags += persist
                     },
                     onRotateOverlayClip = { _, _, _ -> },
+                    onFreeTransformOverlayClip = { _, _, _ -> },
                     onOverlayGestureEnd = { gestureEndCount++ },
                     onRemoveOverlayClip = {},
-                    onFreeTransformOverlayClip = { _, _, _ -> },
                     overlayIsVideo = mapOf("pip-image" to true),
                 )
             }
@@ -536,8 +536,8 @@ class PipOverlayCanvasTest {
                     onSelectOverlayClip = {},
                     onMoveOverlayClip = { _, x, y, _ -> dx += x; dy += y },
                     onScaleOverlayClip = { _, _, _ -> }, onRotateOverlayClip = { _, _, _ -> },
-                    onOverlayGestureEnd = {}, onRemoveOverlayClip = {},
                     onFreeTransformOverlayClip = { _, _, _ -> },
+                    onOverlayGestureEnd = {}, onRemoveOverlayClip = {},
                     overlayIsVideo = mapOf("pip-image" to true)
                 )
             }
@@ -571,8 +571,8 @@ class PipOverlayCanvasTest {
                     onSelectOverlayClip = {}, onMoveOverlayClip = { _, _, _, _ -> },
                     onScaleOverlayClip = { _, value, _ -> scale = value },
                     onRotateOverlayClip = { _, _, _ -> }, onOverlayGestureEnd = {},
-                    onRemoveOverlayClip = {}, onFreeTransformOverlayClip = { _, _, _ -> },
-                    overlayIsVideo = mapOf("pip-image" to true)
+                    onFreeTransformOverlayClip = { _, _, _ -> },
+                    onRemoveOverlayClip = {}, overlayIsVideo = mapOf("pip-image" to true)
                 )
             }
         }
@@ -610,9 +610,9 @@ class PipOverlayCanvasTest {
                     onMoveOverlayClip = { _, _, _, _ -> },
                     onScaleOverlayClip = { _, scale, _ -> lastScale = scale },
                     onRotateOverlayClip = { _, delta, _ -> lastRotationDelta = delta },
+                    onFreeTransformOverlayClip = { _, _, _ -> },
                     onOverlayGestureEnd = { gestureEndCount++ },
                     onRemoveOverlayClip = {},
-                    onFreeTransformOverlayClip = { _, _, _ -> },
                     overlayIsVideo = mapOf("pip-image" to true),
                 )
             }
@@ -666,9 +666,9 @@ class PipOverlayCanvasTest {
                     onMoveOverlayClip = { _, _, _, _ -> moveCount++ },
                     onScaleOverlayClip = { _, scale, _ -> lastScale = scale },
                     onRotateOverlayClip = { _, delta, _ -> lastRotationDelta = delta },
+                    onFreeTransformOverlayClip = { _, _, _ -> },
                     onOverlayGestureEnd = { endCount++ },
                     onRemoveOverlayClip = {},
-                    onFreeTransformOverlayClip = { _, _, _ -> },
                     overlayIsVideo = mapOf("pip-image" to true),
                 )
             }

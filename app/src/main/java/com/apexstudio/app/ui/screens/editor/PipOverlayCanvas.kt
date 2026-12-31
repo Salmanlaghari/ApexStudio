@@ -672,9 +672,7 @@ fun PipOverlayCanvas(
                                             deltaRotationDeg = angleDelta,
                                             focalFrame = freeFocalFrame
                                         )
-                                        latestOnFreeTransform?.invoke(
-                                            id, updated, persist = false
-                                        )
+                                        latestOnFreeTransform?.invoke(id, updated, false)
                                     } else {
                                         var angleDelta = angle - baseAngle
                                         while (angleDelta <= -180f) angleDelta += 360f
@@ -745,9 +743,7 @@ fun PipOverlayCanvas(
                                                 deltaRotationDeg = 0f,
                                                 focalFrame = freeFocalFrame
                                             )
-                                            latestOnFreeTransform?.invoke(
-                                                targetId!!, updated, persist = false
-                                            )
+                                            latestOnFreeTransform?.invoke(targetId!!, updated, false)
                                         } else {
                                             applyTransform(
                                                 targetId!!,
@@ -1162,6 +1158,8 @@ private fun PipOverlayItem(
 
     val safeScale = overlayZoomScale(eff.scale)
     val box = pipBoxSizePx(clip, canvasWpx, safeScale)
+    val boxWpx = box.first
+    val boxHpx = box.second
     val (safeX, safeY) = clampOverlayCenter(
         eff.x, eff.y, canvasWpx, canvasHpx, box.first, box.second, eff.rotationDeg
     )
@@ -1223,6 +1221,12 @@ private fun PipOverlayItem(
         val isBlended = clip.overlayBlend != OverlayBlend.NORMAL
         val isLiveVideo = isVideo == true && overlayPlayer != null &&
             overlayPlayerClipId == clip.id
+        val borderModifier = if (borderPx > 0.5f) {
+            Modifier.border(
+                width = with(density) { borderPx.toDp() },
+                color = Color(clip.overlayBorderColor)
+            )
+        } else Modifier
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1289,12 +1293,7 @@ private fun PipOverlayItem(
                 )
                 // Border (properties panel): drawn inside the box so
                 // it never changes the box layout.
-                .then(
-                    if (borderPx > 0.5f) Modifier.border(
-                        width = with(density) { borderPx.toDp() },
-                        color = Color(clip.overlayBorderColor)
-                    ) else Modifier
-                )
+                .then(borderModifier)
         ) {
             when {
                 // Live video overlay through the dedicated player.

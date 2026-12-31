@@ -48,6 +48,9 @@ private fun brollTime(ms: Long): String {
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
 
+/** Inline tappable action chip (Box/Text). Must be @Composable so it can be
+ * used from composable contexts such as LyricBrollLineCard.
+ */
 @Composable
 fun LyricBrollAction(label: String, color: Color, enabled: Boolean = true, onClick: () -> Unit) {
     Box(

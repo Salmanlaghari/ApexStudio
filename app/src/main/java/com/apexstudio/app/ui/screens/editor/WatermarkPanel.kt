@@ -597,6 +597,11 @@ private fun DrawScope.drawPngDesignPreview(
     )
 }
 
+/**
+ * Row-based labelled slider row used by the watermark manual controls.
+ * Must be @Composable: it composes Row/Text/Spacer and the caller-supplied
+ * slider lambda, so it can only be invoked from composable context.
+ */
 @Composable
 private fun controlRow(
     label: String,

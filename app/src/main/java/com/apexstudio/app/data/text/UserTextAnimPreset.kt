@@ -35,7 +35,11 @@ class UserTextAnimPresetStore private constructor(private val storageDir: File) 
 
     fun load(): List<UserTextAnimPreset> = read() ?: emptyList()
 
-    /** Null when the store file exists but cannot be read or decoded. */
+    /**
+     * Null when the store file exists but cannot be read or decoded
+     * (corrupt/unreadable JSON). Callers treat null as "cannot
+     * determine current contents" and MUST NOT write over it.
+     */
     private fun read(): List<UserTextAnimPreset>? {
         if (!file.exists()) return emptyList()
         val text = runCatching { file.readText() }
@@ -45,6 +49,11 @@ class UserTextAnimPresetStore private constructor(private val storageDir: File) 
         return decode(text)
     }
 
+    /**
+     * Persists [preset]. Returns the new full list, or null when the
+     * current store is corrupt/unreadable (so we never silently overwrite
+     * and destroy existing presets) or the preset fails validation.
+     */
     fun save(preset: UserTextAnimPreset): List<UserTextAnimPreset>? {
         val clean = validated(preset) ?: return null
         val stored = read() ?: return null
@@ -56,11 +65,17 @@ class UserTextAnimPresetStore private constructor(private val storageDir: File) 
 
     fun delete(id: String): List<UserTextAnimPreset>? {
         val stored = read() ?: return null
+        if (stored.none { it.id == id }) return stored
         val next = stored.filterNot { it.id == id }
         write(next)
         return next
     }
 
+    /**
+     * Renames [id] to [newName]. Returns the new full list, or null when
+     * the store is corrupt/unreadable, the id is unknown, or the name is
+     * blank/duplicate.
+     */
     fun rename(id: String, newName: String): List<UserTextAnimPreset>? {
         val name = newName.trim()
         if (name.isEmpty()) return null
@@ -87,6 +102,16 @@ class UserTextAnimPresetStore private constructor(private val storageDir: File) 
         fun encode(presets: List<UserTextAnimPreset>): String =
             json.encodeToString(kotlinx.serialization.builtins.ListSerializer(UserTextAnimPreset.serializer()), presets)
 
+        /**
+         * Decodes [text] into presets.
+         *
+         * Returns null when [text] is not decodable JSON (corrupt store) —
+         * callers must treat that as "unknown" and refuse to overwrite.
+         * A blank string is treated as empty (no presets) only because
+         * [write] never produces a blank file; if the file is blank on
+         * disk it is still decoded as empty rather than null so a fresh
+         * install is not mistaken for corruption.
+         */
         fun decode(text: String): List<UserTextAnimPreset>? {
             if (text.isBlank()) return emptyList()
             return try {
@@ -95,6 +120,7 @@ class UserTextAnimPresetStore private constructor(private val storageDir: File) 
                     text
                 ).mapNotNull { validated(it) }.distinctBy { it.id }
             } catch (e: Exception) {
+                android.util.Log.e("UserTextAnimPresetStore", "Failed to decode presets", e)
                 null
             }
         }

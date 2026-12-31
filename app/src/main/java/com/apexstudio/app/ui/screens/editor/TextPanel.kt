@@ -4231,7 +4231,11 @@ private fun SavedPresetsTab(
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier
                                 .clickable {
-                                    presets = store.delete(preset.id)
+                                    // If the store is corrupt/unreadable,
+                                    // delete refuses to write and returns
+                                    // null — keep the current list rather
+                                    // than clobbering presets with empty.
+                                    store.delete(preset.id)?.let { presets = it }
                                     if (renamingId == preset.id) {
                                         renamingId = null
                                         nameField = ""

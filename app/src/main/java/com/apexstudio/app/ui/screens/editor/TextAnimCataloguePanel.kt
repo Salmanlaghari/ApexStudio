@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -30,7 +31,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
@@ -46,22 +46,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.text.StaggerMode
 import com.apexstudio.app.data.text.TextAnimPreset
 import com.apexstudio.app.data.text.TextAnimPresetRegistry
+import com.apexstudio.app.data.text.TextAnimPresetRegistry.Params
 import com.apexstudio.app.data.text.defaultParams
 import com.apexstudio.app.data.text.engineId
-import com.apexstudio.app.data.text.TextAnimationAssist
 import com.apexstudio.app.data.text.MIN_DURATION_MS
 import com.apexstudio.app.data.text.MAX_DURATION_MS
+import com.apexstudio.app.data.text.TextAnimationAssist
 import com.apexstudio.app.data.text.TextAnimationCatalogue
 import com.apexstudio.app.data.text.UserTextAnimPreset
 import com.apexstudio.app.data.text.UserTextAnimPresetStore
@@ -237,7 +240,6 @@ fun TextAnimCataloguePanel(
                 items(filtered, key = { it.id }) { preset ->
                     PresetCard(
                         preset = preset,
-                        params = if (selectedPreset?.id == preset.id) params else preset.defaultParams,
                         displayText = displayText,
                         selected = selectedPreset?.id == preset.id,
                         isFav = preset.id in favIds,
@@ -287,12 +289,22 @@ fun TextAnimCataloguePanel(
                             fontSize = 12.sp,
                             maxLines = 1
                         )
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(4.dp))
                         IconButton(
-                            onClick = { customPresets = store.delete(custom.id) ?: customPresets },
-                            modifier = Modifier.semantics { contentDescription = "Delete ${custom.name}" }
+                            onClick = {
+                                // Separate tap from the row: deleting a
+                                // custom preset must not also select it.
+                                store.delete(custom.id)?.let { customPresets = it }
+                            },
+                            modifier = Modifier
+                                .clearAndSetSemantics { contentDescription = "Delete ${custom.name}" }
                         ) {
-                            Text("✕", color = colors.textSecondary, fontSize = 14.sp)
+                            Text(
+                                text = "✕",
+                                color = colors.textSecondary,
+                                fontSize = 14.sp,
+                                modifier = Modifier.padding(2.dp)
+                            )
                         }
                     }
                 }
@@ -520,7 +532,6 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
 @Composable
 private fun PresetCard(
     preset: TextAnimPreset,
-    params: TextAnimPresetRegistry.Params,
     displayText: String,
     selected: Boolean,
     isFav: Boolean,
@@ -528,6 +539,12 @@ private fun PresetCard(
     onToggleFav: () -> Unit
 ) {
     val colors = ApexThemeTokens.current
+    // Each card renders its OWN preset's default tuning (not the
+    // currently-selected preset's params), so every thumbnail shows the
+    // motion that preset actually defines. Sliders/buttons for editing
+    // live in the selected-preset detail section below, keyed to the
+    // selected preset only.
+    val params: Params = preset.defaultParams
     // A full loop of the preset's own cycle (hold + outro + gap), so the
     // thumbnail loops through intro -> hold -> outro -> restart exactly as
     // the engine's preview cycle does. Shared with the real cycle math.
@@ -558,6 +575,8 @@ private fun PresetCard(
     // Sample the REAL engine at the playhead inside the loop so the
     // thumbnail animates with the exact same code the canvas and export use.
     val phaseMs = (loopP * loopMs).toLong() % loopMs
+    // Rebuild the overlay when the loop length or text changes — keying on
+    // preset.id alone would keep a stale endMs/window from a previous loop.
     val sampleOverlay = remember(preset.id, loopMs, displayText) {
         TextOverlay(
             id = "preview_${preset.id}",
@@ -600,14 +619,22 @@ private fun PresetCard(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            // Measure the preview area so the engine's fraction offsets
+            // (transXFrac/transYFrac are fractions of frame width/height)
+            // can be converted to actual pixels for the graphicsLayer.
+            var previewSize by remember { mutableStateOf(IntSize.Zero) }
             Box(
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .onGloballyPositioned { previewSize = it.size },
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedPreviewText(
                     frame = frame,
                     text = displayText,
-                    baseColor = colors.textPrimary
+                    baseColor = colors.textPrimary,
+                    size = previewSize
                 )
             }
             Text(
@@ -650,13 +677,18 @@ private fun PresetCard(
 private fun AnimatedFrame(
     frame: com.apexstudio.app.data.text.TextAnimEngine.State,
     text: String,
-    baseColor: Color
+    baseColor: Color,
+    size: IntSize = IntSize.Zero
 ) {
     val alpha = frame.alpha.coerceIn(0f, 1f)
     if (alpha <= 0.002f) {
         Text(text, color = baseColor.copy(alpha = 0f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         return
     }
+    // transXFrac/transYFrac are fractions of the frame width/height, so
+    // convert to pixels before assigning to graphicsLayer translation.
+    val dxPx = frame.transXFrac * size.width.toFloat()
+    val dyPx = frame.transYFrac * size.height.toFloat()
     Text(
         text = text,
         color = baseColor.copy(alpha = alpha),
@@ -668,8 +700,8 @@ private fun AnimatedFrame(
         modifier = Modifier.graphicsLayer {
             scaleX = frame.scaleX.coerceIn(0.01f, 2f)
             scaleY = frame.scaleY.coerceIn(0.01f, 2f)
-            translationX = frame.transXFrac * size.width
-            translationY = frame.transYFrac * size.height
+            translationX = dxPx
+            translationY = dyPx
             rotationZ = frame.rotZDeg
         }
     )
@@ -679,7 +711,8 @@ private fun AnimatedFrame(
 private fun AnimatedPreviewText(
     frame: com.apexstudio.app.data.text.TextAnimEngine.State,
     text: String,
-    baseColor: Color
+    baseColor: Color,
+    size: IntSize = IntSize.Zero
 ) {
-    AnimatedFrame(frame = frame, text = text, baseColor = baseColor)
+    AnimatedFrame(frame = frame, text = text, baseColor = baseColor, size = size)
 }

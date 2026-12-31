@@ -104,9 +104,9 @@ class TextAnimEngineRegistryTest {
     @Test
     fun `duration is clamped to the supported range`() {
         val p = TextAnimPresetRegistry.Params(durationMs = 1L)
-        assertEquals(TextAnimPresetRegistry.MIN_DURATION_MS, p.clamped().durationMs)
+        assertEquals(MIN_DURATION_MS, p.clamped().durationMs)
         val p2 = TextAnimPresetRegistry.Params(durationMs = 999_999L)
-        assertEquals(TextAnimPresetRegistry.MAX_DURATION_MS, p2.clamped().durationMs)
+        assertEquals(MAX_DURATION_MS, p2.clamped().durationMs)
         val p3 = TextAnimPresetRegistry.Params(durationMs = 500L)
         assertEquals(500L, p3.clamped().durationMs)
     }

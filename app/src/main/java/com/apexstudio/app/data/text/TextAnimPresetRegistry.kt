@@ -16,6 +16,12 @@ import com.apexstudio.app.domain.model.TextOverlay
  * there are no duplicated hardcoded lists, and [render] delegates to the same
  * [TextAnimEngine] the export uses, so preview = export by construction.
  */
+/** Clamp bounds for text animation parameter values. */
+const val MIN_DURATION_MS = 200L
+const val MAX_DURATION_MS = 10_000L
+const val MIN_INTENSITY = 0f
+const val MAX_INTENSITY = 1f
+
 object TextAnimPresetRegistry {
 
     /** In / out / loop phase of a preset. */
@@ -40,21 +46,14 @@ object TextAnimPresetRegistry {
         )
     }
 
-    companion object {
-        const val MIN_DURATION_MS = 200L
-        const val MAX_DURATION_MS = 10_000L
-        const val MIN_INTENSITY = 0f
-        const val MAX_INTENSITY = 1f
-    }
-
     /** Single source of truth: every text animation preset, defined once. */
     val presets: List<TextAnimPreset> = TextAnimationCatalogue.presets
 
     fun categories(): List<String> = presets.map { it.category }.distinct()
     fun byCategory(cat: String): List<TextAnimPreset> =
-        presets.filter { it.category.equals(cat, ignoreCase = true) }
+        presets.filter { it.category.lowercase().equals(cat.lowercase()) }
     fun find(id: String): TextAnimPreset? =
-        presets.firstOrNull { it.id.equals(id, ignoreCase = true) }
+        presets.firstOrNull { it.id.lowercase().equals(id.lowercase()) }
     fun search(query: String): List<TextAnimPreset> = TextAnimationCatalogue.search(query)
 
     // ------------------------------------------------------------------
@@ -92,8 +91,8 @@ object TextAnimPresetRegistry {
         val outro = TextAnimEngine.normalizeOutro(preset.outro)
         val durationMs = if (intro != "NONE") preset.introMs else preset.outroMs.coerceAtLeast(MIN_DURATION_MS)
         return Params(
-            durationMs = durationMs.coerceAtLeast(MIN_DURATION_MS),
-            intensity = preset.staggerAmount.coerceIn(0f, 1f),
+            durationMs = durationMs.coerceIn(MIN_DURATION_MS, MAX_DURATION_MS),
+            intensity = preset.staggerAmount.coerceIn(MIN_INTENSITY, MAX_INTENSITY),
             direction = defaultDirection(engineIdOf(preset))
         )
     }

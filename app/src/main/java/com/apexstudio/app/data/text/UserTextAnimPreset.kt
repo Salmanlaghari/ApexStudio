@@ -103,7 +103,7 @@ class UserTextAnimPresetStore private constructor(private val storageDir: File) 
             if (preset.id.isBlank() || preset.name.isBlank()) return null
             return preset.copy(
                 name = preset.name.trim().take(48),
-                durationMs = preset.durationMs.coerceIn(TextAnimPresetRegistry.MIN_DURATION_MS, TextAnimPresetRegistry.MAX_DURATION_MS),
+                durationMs = preset.durationMs.coerceIn(MIN_DURATION_MS, MAX_DURATION_MS),
                 intensity = preset.intensity.coerceIn(0f, 1f)
             )
         }

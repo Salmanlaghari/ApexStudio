@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -52,6 +53,10 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.text.StaggerMode
 import com.apexstudio.app.data.text.TextAnimPreset
 import com.apexstudio.app.data.text.TextAnimPresetRegistry
+import com.apexstudio.app.data.text.TextAnimPresetRegistry.defaultParams
+import com.apexstudio.app.data.text.TextAnimPresetRegistry.engineId
+import com.apexstudio.app.data.text.MIN_DURATION_MS
+import com.apexstudio.app.data.text.MAX_DURATION_MS
 import com.apexstudio.app.data.text.TextAnimationCatalogue
 import com.apexstudio.app.data.text.UserTextAnimPreset
 import com.apexstudio.app.data.text.UserTextAnimPresetStore
@@ -260,14 +265,13 @@ fun TextAnimCataloguePanel(
                             .border(1.dp, colors.border, RoundedCornerShape(10.dp))
                             .clickable {
                                 val base = TextAnimPresetRegistry.find(custom.basePresetId) ?: return@clickable
-                                val params = TextAnimPresetRegistry.Params(
+                                val customParams = TextAnimPresetRegistry.Params(
                                     durationMs = custom.durationMs,
                                     intensity = custom.intensity,
                                     direction = custom.direction
                                 )
                                 selectedPreset = base
-                                params = params
-                                onPreview(base, params)
+                                onPreview(base, customParams)
                             }
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -358,9 +362,15 @@ fun TextAnimCataloguePanel(
                 }
 
                 Text(
-                    text = "This preset on your text (${params.durationMs}ms · strength ${(params.intensity * 100).toInt()}%" +
-                        if (params.direction != null) " · ${params.direction!!.lowercase()}" else "") +
-                        " — edited per text, saved with the project.",
+                    text = buildString {
+                        append("This preset on your text (")
+                        append(params.durationMs)
+                        append("ms · strength ")
+                        append((params.intensity * 100).toInt())
+                        append("%")
+                        if (params.direction != null) append(" · ").append(params.direction.lowercase())
+                        append(" — edited per text, saved with the project.")
+                    },
                     color = colors.textSecondary,
                     fontSize = 11.sp
                 )
@@ -374,7 +384,7 @@ fun TextAnimCataloguePanel(
                 Slider(
                     value = params.durationMs.toFloat(),
                     onValueChange = { params = params.copy(durationMs = it.toLong()) },
-                    valueRange = TextAnimPresetRegistry.MIN_DURATION_MS.toFloat()..TextAnimPresetRegistry.MAX_DURATION_MS.toFloat(),
+                    valueRange = MIN_DURATION_MS.toFloat()..MAX_DURATION_MS.toFloat(),
                     modifier = Modifier.fillMaxWidth()
                 )
 

@@ -66,6 +66,7 @@ import com.apexstudio.app.domain.model.VideoFitMode
 import com.apexstudio.app.domain.model.resolveMaskAt
 import com.apexstudio.app.domain.model.toVideoAdjustments
 import com.apexstudio.app.domain.model.timeline.animationKeyframeTimes
+import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.state.ProjectSaveStatus
 import com.apexstudio.app.presentation.viewmodel.*
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
@@ -3601,19 +3602,7 @@ private fun EditorScreenContent(
             onImportLocalAudio = importPhoneMusic
         )
     }
-    if (activeEditorPanel == EditorPanelKey.SPEED) SpeedPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.STICKER) StickerPanelOverlay(state = state, vm = vm)
-    NovaLayersOverlay(state = state, vm = vm)
-    StockLibraryOverlay(state = state, vm = vm)
-    ScriptToVideoOverlay(state = state, vm = vm)
-    if (state.sadSongOpen) {
-        SadSongOverlay(vm = vm, onDismiss = { vm.closeSadSongModal() })
-    }
-    UpscaleSheetOverlay(state = state, vm = vm)
-    AeScriptsOverlay(state = state, vm = vm)
-    NovaToolsOverlay(state = state, vm = vm)
-    LayoutPickerOverlay(state = state, vm = vm)
-    AdvancedSettingsOverlay(state = state, vm = vm)
+    EditorCoreToolOverlays(state = state, vm = vm, activeEditorPanel = activeEditorPanel)
     if (activeEditorPanel == EditorPanelKey.SIGNATURE) SignaturePanelOverlay(
         state = state,
         vm = vm,
@@ -3629,9 +3618,7 @@ private fun EditorScreenContent(
             )
         }
     )
-    if (activeEditorPanel == EditorPanelKey.VOICE_RECORDER) VoiceRecorderOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.TTS_VOICEOVER) TtsVoiceoverOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.AR_FILTER) ArFilterPanelOverlay(state = state, vm = vm)
+    EditorVoiceToolOverlays(state = state, vm = vm, activeEditorPanel = activeEditorPanel)
     if (activeEditorPanel == EditorPanelKey.COVER) CoverPanelOverlay(
         state = state,
         vm = vm,
@@ -3647,25 +3634,13 @@ private fun EditorScreenContent(
             )
         }
     )
-    if (activeEditorPanel == EditorPanelKey.CHROMA_KEY) ChromaKeyPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.MASK) MaskPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.PIN_SWAY) PinSwayPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.CAMERA_TRACKING) CameraTrackingPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.WATERMARK) WatermarkPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.BEAT_SYNC) BeatSyncPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.OBJECT_TRACKING) ObjectTrackingPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.SLICE_REVEAL) SliceRevealPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.TEXT_MASK) TextMaskPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.OVERLAY_PROPERTIES) OverlayPropertiesPanelOverlay(state = state, vm = vm)
-    if (state.freeTransformOpen) FreeTransformPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.HELP) HelpDialogOverlay(state = state, vm = vm)
+    EditorClipToolOverlays(state = state, vm = vm, activeEditorPanel = activeEditorPanel)
     if (activeEditorPanel == EditorPanelKey.MARKER_LIST) MarkerListPanelOverlay(
         state = state,
         vm = vm,
         onSeekToMarker = { targetMs -> seekPlayerAndState(targetMs) }
     )
-    if (activeEditorPanel == EditorPanelKey.MARKER_DIALOG) MarkerDialogOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.KEYFRAME) KeyframePanelOverlay(state = state, vm = vm)
+    EditorMarkerToolOverlays(state = state, vm = vm, activeEditorPanel = activeEditorPanel)
 
     // ---- Phase 3 overlays ----
     // Compound clips: nest render progress (with cancel) + result message.
@@ -3782,6 +3757,71 @@ private fun EditorScreenContent(
             )
         }
     )
+}
+
+
+/**
+ * Keep editor overlay call trees outside the oversized content composable.
+ * EditorScreenContent is close to ART's DEX verifier register limit on device.
+ */
+@Composable
+private fun EditorCoreToolOverlays(
+    state: EditorState,
+    vm: EditorViewModel,
+    activeEditorPanel: EditorPanelKey?,
+) {
+    if (activeEditorPanel == EditorPanelKey.SPEED) SpeedPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.STICKER) StickerPanelOverlay(state = state, vm = vm)
+    NovaLayersOverlay(state = state, vm = vm)
+    StockLibraryOverlay(state = state, vm = vm)
+    ScriptToVideoOverlay(state = state, vm = vm)
+    if (state.sadSongOpen) SadSongOverlay(vm = vm, onDismiss = { vm.closeSadSongModal() })
+    UpscaleSheetOverlay(state = state, vm = vm)
+    AeScriptsOverlay(state = state, vm = vm)
+    NovaToolsOverlay(state = state, vm = vm)
+    LayoutPickerOverlay(state = state, vm = vm)
+    AdvancedSettingsOverlay(state = state, vm = vm)
+}
+
+@Composable
+private fun EditorVoiceToolOverlays(
+    state: EditorState,
+    vm: EditorViewModel,
+    activeEditorPanel: EditorPanelKey?,
+) {
+    if (activeEditorPanel == EditorPanelKey.VOICE_RECORDER) VoiceRecorderOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.TTS_VOICEOVER) TtsVoiceoverOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.AR_FILTER) ArFilterPanelOverlay(state = state, vm = vm)
+}
+
+@Composable
+private fun EditorClipToolOverlays(
+    state: EditorState,
+    vm: EditorViewModel,
+    activeEditorPanel: EditorPanelKey?,
+) {
+    if (activeEditorPanel == EditorPanelKey.CHROMA_KEY) ChromaKeyPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.MASK) MaskPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.PIN_SWAY) PinSwayPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.CAMERA_TRACKING) CameraTrackingPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.WATERMARK) WatermarkPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.BEAT_SYNC) BeatSyncPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.OBJECT_TRACKING) ObjectTrackingPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.SLICE_REVEAL) SliceRevealPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.TEXT_MASK) TextMaskPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.OVERLAY_PROPERTIES) OverlayPropertiesPanelOverlay(state = state, vm = vm)
+    if (state.freeTransformOpen) FreeTransformPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.HELP) HelpDialogOverlay(state = state, vm = vm)
+}
+
+@Composable
+private fun EditorMarkerToolOverlays(
+    state: EditorState,
+    vm: EditorViewModel,
+    activeEditorPanel: EditorPanelKey?,
+) {
+    if (activeEditorPanel == EditorPanelKey.MARKER_DIALOG) MarkerDialogOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.KEYFRAME) KeyframePanelOverlay(state = state, vm = vm)
 }
 
 

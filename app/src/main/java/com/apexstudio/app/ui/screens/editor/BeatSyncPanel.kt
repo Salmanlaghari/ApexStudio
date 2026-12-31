@@ -101,7 +101,7 @@ fun BeatSyncPanel(
                 label = "Clear",
                 onClick = { vm.closeBeatSyncPanel() },
                 modifier = Modifier.weight(1f),
-                testTag = "beat_sync_clear"
+                tag = "beat_sync_clear"
             )
         }
 
@@ -256,7 +256,7 @@ fun BeatSyncPanel(
             label = "Close",
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(),
-            testTag = "beat_sync_close"
+            tag = "beat_sync_close"
         )
     }
 }

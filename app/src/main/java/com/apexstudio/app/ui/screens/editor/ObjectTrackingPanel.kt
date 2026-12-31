@@ -167,7 +167,7 @@ fun ObjectTrackingPanel(
             label = "Close",
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(),
-            testTag = "object_tracking_close"
+            tag = "object_tracking_close"
         )
     }
 }

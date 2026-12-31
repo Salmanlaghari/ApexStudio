@@ -453,7 +453,7 @@ fun WatermarkPanel(
             label = "Done",
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(),
-            testTag = "watermark_done"
+            tag = "watermark_done"
         )
     }
 }
@@ -516,7 +516,63 @@ private fun PngDesignThumbnail(
             Canvas(
                 modifier = Modifier.size(44.dp, 24.dp)
             ) {
-                drawPngDesignPreview(design, textMeasurer)
+                val w = size.width
+                val h = size.height
+                val cx = w / 2f
+                val cy = h / 2f
+                val base = when (design.style) {
+                    "badge" -> ApexPalette.NeonPurple
+                    "gradient" -> Color(0xFFBC6C25)
+                    "outline" -> Color.Transparent
+                    "glass" -> ApexPalette.NeonPurple.copy(alpha = 0.45f)
+                    "neon" -> Color(0xFF00F0FF)
+                    "gold" -> Color(0xFFFFD700)
+                    "mono" -> Color.White
+                    "minimal" -> ApexPalette.NeonPurple.copy(alpha = 0.25f)
+                    "rounded" -> ApexPalette.NeonPurple
+                    "shadow" -> ApexPalette.NeonPurple
+                    else -> ApexPalette.NeonPurple
+                }
+                // Drop shadow hint for shadow style.
+                if (design.style == "shadow") {
+                    drawRoundRect(
+                        color = Color.Black.copy(alpha = 0.35f),
+                        topLeft = Offset(2f, 2f),
+                        size = Size(w - 4f, h - 4f),
+                        cornerRadius = CornerRadius(6f, 6f)
+                    )
+                }
+                drawRoundRect(
+                    color = base,
+                    topLeft = Offset(1f, 1f),
+                    size = Size(w - 2f, h - 2f),
+                    cornerRadius = CornerRadius(6f, 6f),
+                    style = if (design.style == "outline") Stroke(width = 2f) else Fill
+                )
+                if (design.style == "neon") {
+                    drawRoundRect(
+                        color = Color(0xFF00F0FF).copy(alpha = 0.35f),
+                        topLeft = Offset(1f, 1f),
+                        size = Size(w - 2f, h - 2f),
+                        cornerRadius = CornerRadius(6f, 6f),
+                        style = Stroke(width = 1f)
+                    )
+                }
+                // Text placeholder "Ax".
+                val textResult = textMeasurer.measure(
+                    text = AnnotatedString("Ax"),
+                    style = TextStyle(
+                        color = if (design.style == "mono") Color.Black else Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    softWrap = false,
+                    maxLines = 1
+                )
+                drawText(
+                    textLayoutResult = textResult,
+                    topLeft = Offset(cx - textResult.size.width / 2f, cy - textResult.size.height / 2f)
+                )
             }
             Text(
                 text = design.label,
@@ -532,70 +588,6 @@ private fun PngDesignThumbnail(
             )
         }
     }
-}
-
-/** Draws a small representative preview of a PNG design (badge/gradient/etc.) using Canvas. */
-private fun DrawScope.drawPngDesignPreview(
-    design: WatermarkPngDesign,
-    textMeasurer: TextMeasurer
-) {
-    val w = size.width
-    val h = size.height
-    val cx = w / 2f
-    val cy = h / 2f
-    val base = when (design.style) {
-        "badge" -> ApexPalette.NeonPurple
-        "gradient" -> Color(0xFFBC6C25)
-        "outline" -> Color.Transparent
-        "glass" -> ApexPalette.NeonPurple.copy(alpha = 0.45f)
-        "neon" -> Color(0xFF00F0FF)
-        "gold" -> Color(0xFFFFD700)
-        "mono" -> Color.White
-        "minimal" -> ApexPalette.NeonPurple.copy(alpha = 0.25f)
-        "rounded" -> ApexPalette.NeonPurple
-        "shadow" -> ApexPalette.NeonPurple
-        else -> ApexPalette.NeonPurple
-    }
-    // Drop shadow hint for shadow style.
-    if (design.style == "shadow") {
-        drawRoundRect(
-            color = Color.Black.copy(alpha = 0.35f),
-            topLeft = Offset(2f, 2f),
-            size = Size(w - 4f, h - 4f),
-            cornerRadius = CornerRadius(6f, 6f)
-        )
-    }
-    drawRoundRect(
-        color = base,
-        topLeft = Offset(1f, 1f),
-        size = Size(w - 2f, h - 2f),
-        cornerRadius = CornerRadius(6f, 6f),
-        style = if (design.style == "outline") Stroke(width = 2f) else Fill
-    )
-    if (design.style == "neon") {
-        drawRoundRect(
-            color = Color(0xFF00F0FF).copy(alpha = 0.35f),
-            topLeft = Offset(1f, 1f),
-            size = Size(w - 2f, h - 2f),
-            cornerRadius = CornerRadius(6f, 6f),
-            style = Stroke(width = 1f)
-        )
-    }
-    // Text placeholder "Ax".
-    val textResult = textMeasurer.measure(
-        text = AnnotatedString("Ax"),
-        style = TextStyle(
-            color = if (design.style == "mono") Color.Black else Color.White,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold
-        ),
-        softWrap = false,
-        maxLines = 1
-    )
-    drawText(
-        textLayoutResult = textResult,
-        topLeft = Offset(cx - textResult.size.width / 2f, cy - textResult.size.height / 2f)
-    )
 }
 
 /**

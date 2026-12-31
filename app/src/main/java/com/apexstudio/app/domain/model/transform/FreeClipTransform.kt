@@ -80,7 +80,7 @@ data class FreeClipTransform(
         panY: Float,
         zoomFactor: Float,
         deltaRotationDeg: Float,
-        focalFrame: Float? = null
+        focalFrame: FloatArray? = null
     ): FreeClipTransform {
         val current = sanitized()
         val focal = focalFrame ?: floatArrayOf(current.centerX, current.centerY)
@@ -124,15 +124,15 @@ data class FreeClipTransform(
 
     /** Same as [applyGesture] with a pan-only delta (focal = clip centre). */
     fun pan(dx: Float, dy: Float): FreeClipTransform =
-        applyGesture(dx, 1f, 0f, floatArrayOf(centerX, centerY))
+        applyGesture(dx, dy, 1f, 0f, floatArrayOf(centerX, centerY))
 
     /** Same as [applyGesture] with a scale-only delta (focal = clip centre). */
     fun scale(factor: Float): FreeClipTransform =
-        applyGesture(0f, factor, 0f, floatArrayOf(centerX, centerY))
+        applyGesture(0f, 0f, factor, 0f, floatArrayOf(centerX, centerY))
 
     /** Same as [applyGesture] with a rotation-only delta (focal = clip centre). */
     fun rotate(deltaDeg: Float): FreeClipTransform =
-        applyGesture(0f, 1f, deltaDeg, floatArrayOf(centerX, centerY))
+        applyGesture(0f, 0f, 1f, deltaDeg, floatArrayOf(centerX, centerY))
 
     /** Absolute values with a fresh pivot at the clip centre (reset pivot). */
     fun withPivotAtCenter(): FreeClipTransform = copy(pivotX = 0.5f, pivotY = 0.5f)
@@ -190,14 +190,12 @@ sealed interface ClipGuideLine {
     val horizontal: Boolean
 
     data class Vertical(val xPx: Float) : ClipGuideLine {
-        override val xPx: Float get() = this.xPx
         override val yPx: Float get() = 0f
         override val horizontal: Boolean get() = false
     }
 
     data class Horizontal(val yPx: Float) : ClipGuideLine {
         override val xPx: Float get() = 0f
-        override val yPx: Float get() = this.yPx
         override val horizontal: Boolean get() = true
     }
 

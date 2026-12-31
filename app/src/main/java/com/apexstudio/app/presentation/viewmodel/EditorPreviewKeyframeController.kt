@@ -140,7 +140,7 @@ fun EditorViewModel.transformSelectedClipFree(
     panFrame: Float,
     zoomFactor: Float,
     rotationDeltaDeg: Float,
-    focalFrame: Float? = null,
+    focalFrame: FloatArray? = null,
     persist: Boolean = true
 ): Boolean {
     val state = _state.value

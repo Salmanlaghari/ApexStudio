@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,6 +57,8 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.text.StaggerMode
 import com.apexstudio.app.data.text.TextAnimPreset
 import com.apexstudio.app.data.text.TextAnimPresetRegistry
+import com.apexstudio.app.data.text.TextAnimPresetRegistry.defaultParams
+import com.apexstudio.app.data.text.TextAnimPresetRegistry.engineId
 import com.apexstudio.app.data.text.TextAnimationAssist
 import com.apexstudio.app.data.text.MIN_DURATION_MS
 import com.apexstudio.app.data.text.MAX_DURATION_MS

@@ -1556,6 +1556,47 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
     )
 }
 
+/**
+ * Auto-cut the selected clip at every detected beat inside its timeline span.
+ * Segments shorter than [minSegmentMs] are never produced: beats too close to
+ * an edge or to another cut are skipped. Splits run from the tail toward the
+ * head so each split point stays inside the shrinking original clip. One undo
+ * entry per cut (matching splitClip), so the whole auto-cut is undoable step
+ * by step. Does nothing when there are no beat markers or no usable cut point.
+ */
+fun EditorViewModel.splitClipAtBeats(
+    clipId: String,
+    minSegmentMs: Long = 600L
+) {
+    val project = _state.value.project ?: return
+    val clip = project.clips.firstOrNull { it.id == clipId } ?: return
+    val beats = _state.value.beatMarkersMs
+    if (beats.isEmpty()) return
+    val clips = project.clips
+    val isMain = isMainTrack(clip)
+    val spanStart = if (isMain) v1StartBefore(clips, clipId) else clip.timelineOffsetMs
+    val span = if (isMain) clip.effectiveDurationMs() else clip.overlayTimelineDurationMs()
+    val spanEnd = spanStart + span
+    val lo = spanStart + minSegmentMs
+    val hi = spanEnd - minSegmentMs
+    if (hi <= lo) return
+    // Candidate cut points strictly inside, spaced at least minSegmentMs apart
+    // (greedy from the head), then applied tail-to-head.
+    val candidates = beats.filter { it > lo && it < hi }
+        .sorted()
+    val selected = mutableListOf<Long>()
+    var lastCut = spanStart - minSegmentMs
+    for (b in candidates) {
+        if (b - lastCut >= minSegmentMs) {
+            selected += b
+            lastCut = b
+        }
+    }
+    if (selected.isEmpty()) return
+    for (b in selected.reversed()) {
+        splitClip(clipId, b)
+    }
+}
 
 fun EditorViewModel.duplicateClip(clipId: String) {
     pushUndo()

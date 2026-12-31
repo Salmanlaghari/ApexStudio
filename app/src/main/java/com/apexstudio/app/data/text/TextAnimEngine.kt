@@ -131,14 +131,43 @@ object TextAnimEngine {
         // intro fades in over 250ms instead of hard-cutting at startMs.
         // Caption/karaoke slices are exempt. Same math preview + export.
         val smooth = TextAnimationEngine.smoothAddAlpha(overlay, timeMs)
-        val combined = (intro + outro).let {
+        var combined = (intro + outro).let {
             if (smooth >= 1f) it else it.copy(alpha = (it.alpha * smooth).coerceIn(0f, 1f))
         }
+        // Manual per-text options (persisted with the project): intensity
+        // scales the preset's motion and direction flips travel where
+        // supported. Applied here so preview (AnimatedTextOverlayView) and
+        // export (TextOverlayGlEffect) stay identical — both sample this
+        // function on the same overlay.
+        combined = applyManualOptions(combined, overlay)
         if (overlay.staggerMode.uppercase() == "WHOLE") return combined
         val dur = if (fittedIntroMs > 0L) fittedIntroMs else overlay.animationDurationMs.coerceAtLeast(200L)
         val start = overlay.animationWindowStartMs ?: overlay.startMs
         val p = ((timeMs - start).toFloat() / dur.toFloat()).coerceIn(0f, 1f)
         return combined.copy(staggerProgress = p)
+    }
+
+    /** Applies per-text intensity/direction to an engine state. Intensity 0 = static. */
+    private fun applyManualOptions(state: State, overlay: TextOverlay): State {
+        val intensity = overlay.animationIntensity.coerceIn(0f, 1f)
+        val direction = overlay.animationDirection?.uppercase()
+        // LEFT/RIGHT set horizontal travel direction; UP/DOWN vertical.
+        // Null = the preset's natural direction (multiplier 1).
+        val signX = when (direction) { "LEFT" -> -1f; "RIGHT" -> 1f; else -> 1f }
+        val signY = when (direction) { "UP" -> 1f; "DOWN" -> -1f; else -> 1f }
+        return State(
+            alpha = state.alpha,
+            scaleX = 1f + (state.scaleX - 1f) * intensity,
+            scaleY = 1f + (state.scaleY - 1f) * intensity,
+            transXFrac = state.transXFrac * intensity * signX,
+            transYFrac = state.transYFrac * intensity * signY,
+            rotXDeg = state.rotXDeg * intensity,
+            rotYDeg = state.rotYDeg * intensity,
+            rotZDeg = state.rotZDeg * intensity,
+            blurFrac = state.blurFrac * intensity,
+            charsToShow = state.charsToShow,
+            staggerProgress = state.staggerProgress
+        )
     }
 
     /**
@@ -294,13 +323,38 @@ object TextAnimEngine {
     // ------------------------------------------------------------------
 
     /** Canonical intro ids; legacy ids from older panels map here. */
-    fun normalizeIntro(type: String): String = when (type.uppercase()) {
+    fun normalizeIntro(type: String): String = when (legacyMap(type).uppercase()) {
         "FADE" -> "FADE_IN"
         "POP" -> "POP_SPRING"
-        else -> type.uppercase()
+        else -> legacyMap(type).uppercase()
     }
 
-    fun normalizeOutro(type: String): String = type.uppercase()
+    fun normalizeOutro(type: String): String = legacyMap(type).uppercase()
+
+    /**
+     * Engine ids the renderer actually implements (canonical plus the
+     * legacy aliases normalizeIntro/Outro accept). Used by the preset
+     * registry's backward-compat pass-through check.
+     */
+    private val KNOWN_ENGINE_IDS = setOf(
+        "NONE", "FADE_IN", "SLIDE_UP", "SLIDE_DOWN", "SLIDE_LEFT", "SLIDE_RIGHT",
+        "SLIDE_BOUNCE", "TYPEWRITER", "POP_SPRING", "BLUR_IN", "ZOOM_IN", "DROP_IN",
+        "PULSE", "BOUNCE", "SPIN_IN", "GLITCH_IN", "WAVE_IN",
+        "3D_FLIP_X", "FLIP_3D_X", "3D_ROTATE_Y", "ROTATE_3D_Y",
+        "3D_DEPTH_WARP", "DEPTH_WARP", "3D_SWING", "SWING_3D",
+        "3D_TUMBLE", "TUMBLE_3D", "3D_ISOMETRIC", "ISOMETRIC_3D",
+        "SLIDE_LEFT_OUT", "SLIDE_UP_OUT", "SHRINK", "ZOOM_OUT", "BLUR_OUT", "FADE_OUT"
+    )
+
+    /** True when [id] is an engine id this renderer can animate. */
+    fun isKnownEngineId(id: String): Boolean = id in KNOWN_ENGINE_IDS
+
+    /**
+     * Maps legacy animation ids (older projects / template slots) to current
+     * engine ids. Unknown ids pass through (uppercased); already-valid engine
+     * ids return unchanged.
+     */
+    fun legacyMap(oldId: String): String = com.apexstudio.app.data.text.TextAnimPresetRegistry.legacyMap(oldId)
 
     private fun computeIntro(overlay: TextOverlay, timeMs: Long, forExport: Boolean, fittedDurationMs: Long): State {
         val type = normalizeIntro(overlay.animationType)

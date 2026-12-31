@@ -51,6 +51,8 @@ fun TtsVoiceoverPanel(
     modifier: Modifier = Modifier
 ) {
     var text by rememberSaveable { mutableStateOf("") }
+    var demoMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    
     val selectedAvailability = selectedVoiceId?.let { availability[it] }
 
     Column(
@@ -140,6 +142,15 @@ fun TtsVoiceoverPanel(
             modifier = Modifier.align(Alignment.End)
         )
 
+        Spacer(Modifier.height(8.dp))
+        Text("Demo voice checker", color = ApexPalette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(4.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(Triple("Urdu", "ur", "السلام علیکم، یہ ایپیکس اسٹوڈیو کی آواز کا نمونہ ہے۔"), Triple("Hindi", "hi", "नमस्ते, यह ApexStudio की आवाज़ का नमूना है।"), Triple("English", "en", "Hello, this is an ApexStudio voice sample.")).forEach { (label, lang, sample) ->
+                Button(enabled = !generating && voices.isNotEmpty(), onClick = { val match = voices.firstOrNull { it.locale.language == lang && availability[it.id] == TtsAvailability.Available }; if (match != null) { text = sample; onVoiceSelected(match.id); demoMessage = label + " voice ready. Tap Generate Voiceover to hear it." } else { demoMessage = label + " voice is not installed on this device. Install voice data in TTS settings, then reopen." } }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ApexPalette.NeonCyan)) { Text(label, color = ApexPalette.BgDeep) }
+            }
+        }
+        demoMessage?.let { Spacer(Modifier.height(4.dp)); Text(it, color = ApexPalette.TextSecondary, fontSize = 11.sp) }
         Spacer(Modifier.height(8.dp))
         Text(
             "Voice",

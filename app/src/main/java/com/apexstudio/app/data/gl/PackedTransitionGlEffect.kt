@@ -13,6 +13,7 @@ import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import com.apexstudio.app.data.export.ProjectTransitionTimeline
+import com.apexstudio.app.data.transition.TransitionEngine
 import java.nio.ByteBuffer
 import java.util.LinkedHashMap
 import java.util.Random
@@ -322,12 +323,29 @@ private class PackedTransitionProgram(
             if (type.startsWith(GlTransitionAdapterEffect.ID_PREFIX)) {
                 drawGlPro(inputTexId, presentationTimeUs, transition, type.removePrefix(GlTransitionAdapterEffect.ID_PREFIX))
             } else {
-                val builtinType = builtinType(type)
+                // Resolve through the same engine the picker and preview
+                // use so a direction variant and stored strength render
+                // identically in export (unified transition engine).
+                val resolved = TransitionEngine.resolve(
+                    type = type,
+                    durationMs = transition.transition.durationMs,
+                    intensity = transition.transition.intensity,
+                    direction = transition.transition.direction,
+                    easing = null,
+                    customPresets = emptyList()
+                )
+                val effectiveType = resolved?.exportTypeId ?: type
+                val builtinType = builtinType(effectiveType)
                     ?: throw IllegalArgumentException("Unsupported project transition '$type'")
                 val progress = PackedFrameGuard.progressAt(
                     projectTimeMs, transition.startMs, transition.durationMs.coerceAtLeast(1L)
                 )
-                drawBuiltin(inputTexId, progress, builtinType)
+                drawBuiltin(
+                    inputTexId,
+                    progress,
+                    builtinType,
+                    resolved?.intensity ?: transition.transition.intensity,
+                )
             }
             drawn = true
         } catch (e: VideoFrameProcessingException) {
@@ -400,7 +418,7 @@ private class PackedTransitionProgram(
         return programCache.getValue(glId)
     }
 
-    private fun drawBuiltin(inputTexId: Int, progress: Float, type: Int) {
+    private fun drawBuiltin(inputTexId: Int, progress: Float, type: Int, intensity: Float = 1f) {
         builtinProgram.use()
         builtinProgram.setSamplerTexIdUniform("uPacked", inputTexId, 0)
         builtinProgram.setSamplerTexIdUniform(
@@ -409,6 +427,7 @@ private class PackedTransitionProgram(
         builtinProgram.setFloatUniform("uProgress", progress)
         builtinProgram.setFloatUniform("uRatio", aspectRatio)
         builtinProgram.setIntUniform("uType", type)
+        builtinProgram.setFloatUniform("uIntensity", intensity.coerceIn(0f, 1f))
         builtinProgram.bindAttributesAndUniforms()
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
     }
@@ -462,6 +481,7 @@ uniform sampler2D uLastFrame;
 uniform float uProgress;
 uniform float uRatio;
 uniform int uType;
+uniform float uIntensity;
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
@@ -582,6 +602,8 @@ void main() {
     // which downstream compositors render as black/transparent. The
     // transition output is an opaque video frame: force alpha on every
     // branch, after all branches above have assigned fragColor.
+    // Strength: 1 keeps the full transition, 0 leaves the outgoing frame.
+    fragColor = mix(a, fragColor, clamp(uIntensity, 0.0, 1.0));
     fragColor.a = 1.0;
 }
 """

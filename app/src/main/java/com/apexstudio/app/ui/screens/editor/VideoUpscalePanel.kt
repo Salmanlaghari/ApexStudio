@@ -5,7 +5,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.data.video.EnhanceOptions
@@ -37,7 +39,7 @@ fun VideoUpscaleOverlay(vm: EditorViewModel, onClose: () -> Unit) {
         editor.project?.id == target?.first && editor.selectedClipId == clip.id &&
         editor.project?.clips?.firstOrNull { it.id == clip.id } == clip
     VideoUpscalePanel(eligible, progress,
-        onApply = { opts -> target?.let { vm.applyExistingVideoUpscale(it.first, it.second, opts) } },
+        onApply = { opts -> target?.let { vm.applyExistingVideoUpscale(it.first, it.second, opts, opts.addAsNew) } },
         onCancel = vm::cancelExistingVideoUpscale,
         onClose = { if (progress.processing) vm.cancelExistingVideoUpscale(); onClose() },
         sourceDurationMs = clip?.durationMs,
@@ -82,6 +84,10 @@ internal fun VideoUpscalePanel(
             it, trimStartMs, trimEndMs, 0, effectiveOptions
         )
     }
+    // Upscale factor: 3 = bundled ESPCN AI model; 2 / 4 = client-side fallback scaler.
+    var upscaleScale by remember { mutableStateOf(3) }
+    // Keep the original asset untouched by default: add the enhanced render as a new clip.
+    var addAsNew by remember { mutableStateOf(true) }
     ModalBottomSheet(onDismissRequest = onClose,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = ApexPalette.BgSurface) {
@@ -141,6 +147,30 @@ internal fun VideoUpscalePanel(
                     modifier = Modifier.testTag("enhance_output_4k")
                 )
             }
+
+            Text("Upscale factor", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val scales = listOf(2 to "2×", 3 to "3×", 4 to "4×")
+                scales.forEach { (factor, label) ->
+                    val ai = factor == 3
+                    FilterChip(
+                        selected = upscaleScale == factor,
+                        onClick = { upscaleScale = factor },
+                        label = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (ai) "$label (AI model)" else "$label (client-side)")
+                                if (!ai) Text(" · fallback", style = MaterialTheme.typography.labelSmall)
+                            }
+                        },
+                        modifier = Modifier.testTag("enhance_scale_$factor")
+                    )
+                }
+            }
+            Text(
+                "3× uses the bundled ESPCN AI model. 2× / 4× use the on-device scaler (no model, no network).",
+                style = MaterialTheme.typography.bodySmall,
+                color = ApexPalette.TextSecondary
+            )
 
             if (effectiveOptions.rangeMode == EnhanceRangeMode.FULL &&
                 effectiveOptions.fpsCap == 60 && effectiveOptions.output4k) {
@@ -203,8 +233,37 @@ internal fun VideoUpscalePanel(
             } else if (progress.outputUri == null && progress.message.isNotBlank()) {
                 Text(progress.message, modifier = Modifier.testTag("video_upscale_status"))
             }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Switch(
+                    checked = addAsNew,
+                    onCheckedChange = { addAsNew = it },
+                    colors = androidx.compose.material3.SwitchDefaults.colors(
+                        checkedThumbColor = Color(0xFF7F52FF),
+                        checkedTrackColor = Color(0xFF7F52FF).copy(alpha = 0.5f)
+                    )
+                )
+                Column {
+                    Text(
+                        if (addAsNew) "Add as new clip (keep original)" else "Replace original clip",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ApexPalette.TextPrimary
+                    )
+                    Text(
+                        if (addAsNew) "Original asset stays untouched; Undo restores it."
+                            else "The enhanced render replaces this clip's media.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ApexPalette.TextSecondary
+                    )
+                }
+            }
+
             Button(
-                onClick = { onApply(effectiveOptions) },
+                onClick = {
+                    onApply(effectiveOptions.copy(scale = upscaleScale, addAsNew = addAsNew))
+                },
                 enabled = eligible && !progress.processing && progress.outputUri == null,
                 modifier = Modifier.fillMaxWidth().testTag("apply_project_video_upscale")
             ) { Text("Enhance video") }

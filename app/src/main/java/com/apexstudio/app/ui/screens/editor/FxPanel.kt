@@ -27,8 +27,10 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Texture
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
@@ -53,6 +55,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.data.effects.CustomEffectPreset
+import com.apexstudio.app.data.effects.CustomEffectPresetStore
 import com.apexstudio.app.data.fx.DownloadedFxEffect
 import com.apexstudio.app.data.fx.FxPreset
 import com.apexstudio.app.data.packs.download.PackManager
@@ -90,6 +94,13 @@ fun FxPanel(
     var recentSearches by remember(context) {
         mutableStateOf(FxSearchCatalog.loadRecent(context))
     }
+    var customPresets by remember(context) {
+        mutableStateOf(CustomEffectPresetStore.load(context))
+    }
+    var savePresetDialogOpen by remember { mutableStateOf(false) }
+    var savePresetName by remember { mutableStateOf("") }
+    var renamePresetTarget by remember { mutableStateOf<CustomEffectPreset?>(null) }
+    var renamePresetName by remember { mutableStateOf("") }
     val uniqueDownloadedEffects = remember(downloadedEffects) {
         uniqueDownloadedFxEffects(downloadedEffects)
     }
@@ -261,6 +272,84 @@ fun FxPanel(
             )
         }
 
+        // Custom effect presets (save / rename / delete), persisted via CustomEffectPresetStore.
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Custom presets",
+                color = ApexPalette.TextSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+            )
+            if (activeFxId != null) {
+                Text(
+                    "Save",
+                    color = ApexPalette.NeonCyan,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { savePresetDialogOpen = true }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        }
+        if (customPresets.isEmpty()) {
+            Text(
+                "No custom presets yet. Apply an effect, then tap Save.",
+                color = ApexPalette.TextTertiary,
+                fontSize = 10.sp,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        } else {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(customPresets, key = { it.id }) { preset ->
+                    Column(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(ApexPalette.BgElevated)
+                            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(10.dp))
+                            .clickable { onFxSelected(preset.effectId) }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            preset.name,
+                            color = ApexPalette.TextPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                "Rename",
+                                color = ApexPalette.NeonCyan,
+                                fontSize = 9.sp,
+                                modifier = Modifier.clickable {
+                                    renamePresetTarget = preset
+                                    renamePresetName = preset.name
+                                }
+                            )
+                            Text(
+                                "Delete",
+                                color = ApexPalette.NeonAmber,
+                                fontSize = 9.sp,
+                                modifier = Modifier.clickable {
+                                    customPresets = CustomEffectPresetStore.remove(customPresets, preset.id)
+                                    CustomEffectPresetStore.save(context, customPresets)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
         } // end scrollable controls
 
         if (onKeyframesClick != null) {
@@ -289,6 +378,78 @@ fun FxPanel(
                 )
             }
         }
+    }
+    if (savePresetDialogOpen && activeFxId != null) {
+        AlertDialog(
+            onDismissRequest = { savePresetDialogOpen = false },
+            title = { Text("Save custom effect preset", color = ApexPalette.TextPrimary) },
+            text = {
+                OutlinedTextField(
+                    value = savePresetName,
+                    onValueChange = { savePresetName = it },
+                    singleLine = true,
+                    label = { Text("Preset name") },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = ApexPalette.TextPrimary,
+                        unfocusedTextColor = ApexPalette.TextPrimary,
+                        cursorColor = ApexPalette.NeonCyan
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val updated = CustomEffectPresetStore.add(
+                        customPresets,
+                        savePresetName,
+                        activeFxId,
+                        mapOf("intensity" to intensity, "speed" to speed)
+                    )
+                    if (updated != null) {
+                        customPresets = updated
+                        CustomEffectPresetStore.save(context, updated)
+                        savePresetName = ""
+                        savePresetDialogOpen = false
+                    }
+                }) { Text("Save", color = ApexPalette.NeonCyan) }
+            },
+            dismissButton = {
+                TextButton(onClick = { savePresetDialogOpen = false }) {
+                    Text("Cancel", color = ApexPalette.TextSecondary)
+                }
+            }
+        )
+    }
+    renamePresetTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { renamePresetTarget = null },
+            title = { Text("Rename preset", color = ApexPalette.TextPrimary) },
+            text = {
+                OutlinedTextField(
+                    value = renamePresetName,
+                    onValueChange = { renamePresetName = it },
+                    singleLine = true,
+                    label = { Text("Preset name") },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = ApexPalette.TextPrimary,
+                        unfocusedTextColor = ApexPalette.TextPrimary,
+                        cursorColor = ApexPalette.NeonCyan
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val updated = CustomEffectPresetStore.rename(customPresets, target.id, renamePresetName)
+                    customPresets = updated
+                    CustomEffectPresetStore.save(context, updated)
+                    renamePresetTarget = null
+                }) { Text("Rename", color = ApexPalette.NeonCyan) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renamePresetTarget = null }) {
+                    Text("Cancel", color = ApexPalette.TextSecondary)
+                }
+            }
+        )
     }
 }
 

@@ -108,6 +108,11 @@ class EditorViewModel(
      */
     internal var captionJob: Job? = null
 
+    /** AI Auto Edit analysis job, pre-cut base state and small PCM cache (instance scoped). */
+    internal var autoEditJob: Job? = null
+    internal var autoEditBaseState: EditorState? = null
+    internal var autoEditPcmCache: Pair<String, FloatArray>? = null
+
     /**
      * Caption-translation UI state (ML Kit Translate, on-device).
      * Instance-scoped for the same reason as [_captionUi].
@@ -190,6 +195,9 @@ class EditorViewModel(
      */
     internal var ttsSynthesizer: com.apexstudio.app.data.tts.TtsSynthesizer? = null
     internal var ttsGenerationJob: Job? = null
+    internal var ttsPreviewJob: Job? = null
+    internal var ttsPreviewPlayer: android.media.MediaPlayer? = null
+    internal var ttsPreviewFile: java.io.File? = null
 
     /** Test seam: when set, used to create the synthesizer instead of the stock engine. */
     internal var ttsSynthesizerFactory: (() -> com.apexstudio.app.data.tts.TtsSynthesizer)? = null
@@ -362,6 +370,20 @@ class EditorViewModel(
                             actualExportSummary = st.actualExportSummary
                         )
                     }
+                    // Auto-publish every finished export to Gallery (MediaStore) so it
+                    // appears there without tapping Save after export completes.
+                    val completedUri = st.outputUri
+                    val appContext = context
+                    if (appContext != null && completedUri != null &&
+                        !st.isExporting && st.error == null
+                    ) {
+                        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching {
+                                com.apexstudio.app.data.export.ExportGalleryPublisher
+                                    .publishCompletedOutputOnce(appContext.applicationContext, completedUri)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -388,6 +410,7 @@ class EditorViewModel(
         hdVideoExportJob?.cancel()
         photoAiEnhanceJob?.cancel()
         ttsGenerationJob?.cancel()
+        stopTtsVoicePreview()
         ttsSynthesizer?.shutdown()
         endGestureEditing()
         audioEngine?.stopRecording()

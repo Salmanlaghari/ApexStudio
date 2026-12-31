@@ -35,7 +35,7 @@ import kotlin.math.abs
  * makes migration idempotent.
  */
 
-/** The 7 CapCut-style curve presets, mapped onto the real [KeyframeCurve]. */
+/** The 8 CapCut-style curve presets, mapped onto the real [KeyframeCurve]. */
 enum class KeyframeCurvePreset(val label: String, val curve: KeyframeCurve) {
     LINEAR("Linear", KeyframeCurve.LINEAR),
     EASE_IN("Ease In", KeyframeCurve.EASE_IN),
@@ -43,6 +43,7 @@ enum class KeyframeCurvePreset(val label: String, val curve: KeyframeCurve) {
     EASE_IN_OUT("Ease In Out", KeyframeCurve.EASE_IN_OUT),
     SMOOTH_BEZIER("Smooth (Bezier)", KeyframeCurve.BEZIER),
     SPRING("Spring", KeyframeCurve.SPRING),
+    BOUNCE("Bounce", KeyframeCurve.BOUNCE),
     HOLD("Hold", KeyframeCurve.HOLD)
 }
 

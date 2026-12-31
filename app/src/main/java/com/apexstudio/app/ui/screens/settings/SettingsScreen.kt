@@ -52,6 +52,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,9 +70,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.BuildConfig
-import com.apexstudio.app.data.magic.MagicStudioDesign
 import com.apexstudio.app.data.auth.AuthRepository
 import com.apexstudio.app.data.auth.DeleteAccountResult
+import com.apexstudio.app.data.cache.CacheBudgetManager
+import com.apexstudio.app.data.cache.PerformanceCacheManager
+import com.apexstudio.app.data.magic.MagicStudioDesign
+import com.apexstudio.app.data.packs.download.PackManifestRepo
+import com.apexstudio.app.data.preview.PreviewQualityOptions
 import com.apexstudio.app.data.social.SocialLink
 import com.apexstudio.app.data.social.SocialLinks
 import com.apexstudio.app.ui.components.AppTopBar
@@ -80,7 +85,9 @@ import com.apexstudio.app.ui.components.BuildIdentityDialog
 import com.apexstudio.app.ui.components.GlassCard
 import com.apexstudio.app.ui.theme.ApexPalette
 import com.apexstudio.app.ui.theme.ApexThemeOption
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val SUPPORT_EMAIL = "laghariprince2@gmail.com"
 const val PRIVACY_POLICY_URL = "https://salmanlaghari.github.io/apexstudio/privacy/"
@@ -119,6 +126,16 @@ fun SettingsScreen(
     val premiumAnimations by premiumAnimationsFlow.collectAsState(initial = true)
     val magicDesignFlow = remember(context) { SettingsPreferences.magicStudioDesign(context) }
     val magicDesign by magicDesignFlow.collectAsState(initial = MagicStudioDesign.TABLE)
+    val lowEndModeFlow = remember(context) { SettingsPreferences.lowEndPerformanceMode(context) }
+    val lowEndMode by lowEndModeFlow.collectAsState(initial = false)
+    var cacheUsageBytes by remember { mutableStateOf<Long?>(null) }
+    var cacheMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(lowEndMode) {
+        cacheUsageBytes = withContext(Dispatchers.IO) {
+            PerformanceCacheManager.usageBytes(context.applicationContext)
+        }
+    }
     var showBuildIdentity by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
@@ -354,19 +371,6 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(14.dp))
 
-                VideoChoiceRow(
-                    title = "Preview quality",
-                    subtitle = "Auto adjusts to your phone. High is sharper but uses more battery. " +
-                        "Balanced stays smoother on slower phones. This never changes your exported video.",
-                    options = listOf("Auto", "High", "Balanced"),
-                    selected = videoPrefs.previewQuality,
-                    testTagPrefix = "settings-preview-quality",
-                    onSelect = { choice ->
-                        scope.launch { SettingsPreferences.setPreviewQuality(context, choice) }
-                    }
-                )
-                Spacer(Modifier.height(14.dp))
-
                 VideoToggleRow(
                     title = "Ultra Smooth HDR look by default",
                     subtitle = "When you open a project with no colour changes yet, the bright " +
@@ -485,7 +489,15 @@ fun SettingsScreen(
             cornerRadius = 22.dp
         ) {
             Column {
-                SettingsSectionTitle("Premium editor options")
+                SettingsSectionTitle("Performance")
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Low-End Performance Mode (Kamzor Phone Mode) lightens preview rendering, " +
+                        "uses a smaller cache, and runs RAM/storage checks before export. " +
+                        "Export keeps your chosen resolution/quality and saved effect settings. " +
+                        "It is manual and remembered across restarts.",
+)
+              SettingsSectionTitle("Premium editor options")
                 Text(
                     "Turn editor features on or off. Off hides/disables that tool in the editor; " +
                         "nothing is deleted and you can turn it back on anytime.",
@@ -493,6 +505,103 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
+                VideoToggleRow(
+                    title = "Low-End Performance Mode (Kamzor Phone Mode)",
+                    subtitle = "ON: reduced preview resolution, lighter preview effects, a smaller " +
+                        "preview cache, and export preflight warnings. OFF: current preview settings. " +
+                        "The app never turns this on for you.",
+                    checked = lowEndMode,
+                    testTag = "settings-low-end-performance-mode",
+                    onCheckedChange = { enabled ->
+                        scope.launch {
+                            SettingsPreferences.setLowEndPerformanceMode(context, enabled)
+                            if (enabled) {
+                                val result = withContext(Dispatchers.IO) {
+                                    PerformanceCacheManager.enforceLowEndLimit(context.applicationContext)
+                                }
+                                cacheUsageBytes = withContext(Dispatchers.IO) {
+                                    PerformanceCacheManager.usageBytes(context.applicationContext)
+                                }
+                                cacheMessage = if (result.evictedFiles > 0) {
+                                    "Preview cache trimmed to ${PackManifestRepo.formatSize(result.afterBytes)} " +
+                                        "(low-end limit ${PackManifestRepo.formatSize(result.limitBytes)})."
+                                } else {
+                                    "Preview cache is within the low-end limit " +
+                                        "(${PackManifestRepo.formatSize(result.limitBytes)})."
+                                }
+                            } else {
+                                cacheMessage = "Low-End Performance Mode is off. Normal preview and cache limits are back."
+                            }
+                        }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+                VideoChoiceRow(
+                    title = "Preview resolution",
+                    subtitle = if (lowEndMode) {
+                        "Low-End Auto is a 540p baseline; choose 720p or 540p manually. " +
+                            "Export resolution is never changed."
+                    } else {
+                        "Auto follows your phone. High is 720p, Balanced is 540p. " +
+                            "Export resolution is never changed."
+                    },
+                    options = PreviewQualityOptions.options(lowEndMode),
+                    selected = PreviewQualityOptions.canonical(videoPrefs.previewQuality, lowEndMode),
+                    testTagPrefix = "settings-preview-resolution",
+                    onSelect = { choice ->
+                        scope.launch { SettingsPreferences.setPreviewQuality(context, choice) }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Preview cache",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            if (cacheUsageBytes == null) {
+                                "Checking cache usage…"
+                            } else {
+                                val limitBytes = if (lowEndMode) {
+                                    CacheBudgetManager.LOW_END_CACHE_LIMIT_BYTES
+                                } else {
+                                    CacheBudgetManager.DEFAULT_CACHE_LIMIT_BYTES
+                                }
+                                "${PackManifestRepo.formatSize(cacheUsageBytes!!)} used of " +
+                                    PackManifestRepo.formatSize(limitBytes) +
+                                    if (lowEndMode) " low-end limit" else " normal limit"
+                            },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        cacheMessage?.let {
+                            Text(
+                                it,
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    PerformanceCacheManager.clean(context.applicationContext)
+                                }
+                                cacheUsageBytes = withContext(Dispatchers.IO) {
+                                    PerformanceCacheManager.usageBytes(context.applicationContext)
+                                }
+                                cacheMessage = "Preview cache cleaned."
+                            }
+                        },
+                        enabled = cacheUsageBytes != null
+                    ) {
+                        Text("Clean")
+                    }
+                }
 
                 PremiumEditorToggleRow(
                     title = "Watermark",

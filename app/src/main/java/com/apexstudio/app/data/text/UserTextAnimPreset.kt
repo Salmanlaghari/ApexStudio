@@ -29,7 +29,7 @@ data class UserTextAnimPreset(
  * Constructed with a [File] so it can be exercised without an Android
  * [Context]; use [companion.forContext] from UI.
  */
-class UserTextAnimPresetStore private constructor(private val storageDir: File) {
+class UserTextAnimPresetStore internal constructor(private val storageDir: File) {
 
     private val file = File(storageDir, "user_text_anim_presets.json")
 

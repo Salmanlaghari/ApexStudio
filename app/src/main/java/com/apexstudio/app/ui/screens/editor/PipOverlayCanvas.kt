@@ -82,6 +82,9 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.transform.FreeClipTransform
+import com.apexstudio.app.domain.model.transform.evaluateSnaps
+import com.apexstudio.app.domain.model.transform.persistFreeTransformToClip
 import com.apexstudio.app.data.effect.VideoCropGlEffect
 import com.apexstudio.app.data.effect.WorkspaceEffectGlEffect
 import com.apexstudio.app.domain.model.OverlayBlend
@@ -357,6 +360,9 @@ fun PipOverlayCanvas(
     onMoveOverlayClip: (id: String, dx: Float, dy: Float, persist: Boolean) -> Unit,
     onScaleOverlayClip: (id: String, scale: Float, persist: Boolean) -> Unit,
     onRotateOverlayClip: (id: String, deltaDeg: Float, persist: Boolean) -> Unit,
+    // FREE transform (pinch zoom / two-finger rotate / drag) applied as one
+    // unified matrix; persists through pipX/pipY/pipScale/pipRotationDeg.
+    onFreeTransformOverlayClip: (id: String, free: FreeClipTransform, persist: Boolean) -> Unit,
     onOverlayGestureEnd: (id: String) -> Unit,
     onRemoveOverlayClip: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -545,6 +551,19 @@ fun PipOverlayCanvas(
                         var baseDistance = 0f
                         var baseAngle = 0f
                         var downPos = down.position
+                        // FREE TRANSFORM (pinch zoom / two-finger rotate / drag).
+                        // The overlay's clip-level free transform (zoom beyond the
+                        // old 0.9 export cap, rotation past 180°, pan) is applied
+                        // by accumulating ONE matrix from the gesture base, so a
+                        // finger add/lift never jumps: the focal point under the
+                        // fingers stays fixed and the base is re-seeded from the
+                        // CURRENT transform (including the free part) on mode
+                        // changes, never from stale pre-free values.
+                        var freeBase: FreeClipTransform? = null
+                        var freeBaseCentroid = Offset.Zero
+                        var freeBaseDistance = 0f
+                        var freeBaseAngle = 0f
+                        var freeFocalFrame = floatArrayOf(0.5f, 0.5f)
                         try {
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Main)
@@ -577,42 +596,90 @@ fun PipOverlayCanvas(
                                     val angle = atan2(p1.y - p0.y, p1.x - p0.x) *
                                         (180f / Math.PI.toFloat())
                                     if (gestureMode != 2 && event.changes.any { it.isConsumed }) continue
+                                    val clip = latestClips.firstOrNull { it.id == id }
+                                        ?: continue
                                     if (gestureMode != 2) {
                                         gestureMode = 2
                                         claimed = true
                                         if (id != latestSelectedId) latestOnSelect(id)
-                                        val clip = latestClips.firstOrNull { it.id == id }
-                                            ?: continue
-                                        base = safeTransform(clip).first
+                                        val (effective, _, _) = safeTransform(clip)
+                                        base = effective
                                         baseCentroid = centroid
                                         baseDistance = distance.coerceAtLeast(1f)
                                         baseAngle = angle
+                                        // Seed the free transform from the clip's
+                                        // current value (persisted base + any live
+                                        // free transform) at the finger centroid.
+                                        freeBase = currentFreeTransform(clip)
+                                        freeBaseCentroid = centroid
+                                        freeBaseDistance = distance.coerceAtLeast(1f)
+                                        freeBaseAngle = angle
+                                        freeFocalFrame = framePoint(
+                                            centroid, canvasWpx, canvasHpx
+                                        )
                                     }
                                     val b = base ?: continue
-                                    var angleDelta = angle - baseAngle
-                                    while (angleDelta <= -180f) angleDelta += 360f
-                                    while (angleDelta > 180f) angleDelta -= 360f
-                                    applyTransform(
-                                        id,
-                                        b.x + (centroid.x - baseCentroid.x) / canvasWpx,
-                                        b.y + (centroid.y - baseCentroid.y) / canvasHpx,
-                                        b.scale * (distance / baseDistance),
-                                        b.rotationDeg + angleDelta,
-                                        persist = false
-                                    )
+                                    val fb = freeBase
+                                    if (fb != null) {
+                                        // Unified: pan (centroid delta) + pinch
+                                        // (distance ratio) + rotate (angle delta)
+                                        // in ONE matrix anchored at the finger
+                                        // focal point. Re-seeding on mode change
+                                        // keeps the focal point pinned so a finger
+                                        // add/lift never jumps.
+                                        val zoomFactor = if (freeBaseDistance > 0f) {
+                                            distance / freeBaseDistance
+                                        } else 1f
+                                        var angleDelta = angle - freeBaseAngle
+                                        while (angleDelta <= -180f) angleDelta += 360f
+                                        while (angleDelta > 180f) angleDelta -= 360f
+                                        val panX = (centroid.x - freeBaseCentroid.x) / canvasWpx
+                                        val panY = (centroid.y - freeBaseCentroid.y) / canvasHpx
+                                        val updated = fb.applyGesture(
+                                            panX = panX,
+                                            panY = panY,
+                                            zoomFactor = zoomFactor,
+                                            deltaRotationDeg = angleDelta,
+                                            focalFrame = freeFocalFrame
+                                        )
+                                        latestOnFreeTransform?.invoke(
+                                            id, updated, persist = false
+                                        )
+                                    } else {
+                                        var angleDelta = angle - baseAngle
+                                        while (angleDelta <= -180f) angleDelta += 360f
+                                        while (angleDelta > 180f) angleDelta -= 360f
+                                        applyTransform(
+                                            id,
+                                            b.x + (centroid.x - baseCentroid.x) / canvasWpx,
+                                            b.y + (centroid.y - baseCentroid.y) / canvasHpx,
+                                            b.scale * (distance / baseDistance),
+                                            b.rotationDeg + angleDelta,
+                                            persist = false
+                                        )
+                                    }
                                     event.changes.forEach { it.consume() }
                                 } else if (targetId != null) {
                                     val pos = pressed[0].position
                                     if (gestureMode == 2) {
                                         // One finger lifted mid-transform:
-                                        // re-seed drag from the remaining
-                                        // finger so the overlay does not jump.
+                                        // re-seed the free transform from the
+                                        // CURRENT value and the remaining finger
+                                        // so the overlay does not jump.
                                         gestureMode = 1
                                         val clip = latestClips.firstOrNull {
                                             it.id == targetId
                                         } ?: continue
-                                        base = safeTransform(clip).first
+                                        val (effective, _, _) = safeTransform(clip)
+                                        base = effective
                                         baseCentroid = pos
+                                        freeBase = currentFreeTransform(clip)
+                                        freeBaseCentroid = pos
+                                        freeBaseDistance = 0f
+                                        freeBaseAngle = 0f
+                                        freeFocalFrame = framePoint(
+                                            pos, canvasWpx, canvasHpx
+                                        )
                                     } else if (!claimed &&
                                         !pressed[0].isConsumed &&
                                         (pos - downPos).getDistance() >
@@ -634,14 +701,33 @@ fun PipOverlayCanvas(
                                     }
                                     if (claimed && base != null) {
                                         val b = base!!
-                                        applyTransform(
-                                            targetId!!,
-                                            b.x + (pos.x - baseCentroid.x) / canvasWpx,
-                                            b.y + (pos.y - baseCentroid.y) / canvasHpx,
-                                            b.scale,
-                                            b.rotationDeg,
-                                            persist = false
-                                        )
+                                        val fb = freeBase
+                                        if (fb != null && gestureMode == 2) {
+                                            // One finger still down after a
+                                            // two-finger transform: continue
+                                            // panning in the same matrix, anchored
+                                            // at the last focal point, so the
+                                            // overlay follows 1:1 without jumping.
+                                            val updated = fb.applyGesture(
+                                                panX = (pos.x - freeBaseCentroid.x) / canvasWpx,
+                                                panY = (pos.y - freeBaseCentroid.y) / canvasHpx,
+                                                zoomFactor = 1f,
+                                                deltaRotationDeg = 0f,
+                                                focalFrame = freeFocalFrame
+                                            )
+                                            latestOnFreeTransform?.invoke(
+                                                targetId!!, updated, persist = false
+                                            )
+                                        } else {
+                                            applyTransform(
+                                                targetId!!,
+                                                b.x + (pos.x - baseCentroid.x) / canvasWpx,
+                                                b.y + (pos.y - baseCentroid.y) / canvasHpx,
+                                                b.scale,
+                                                b.rotationDeg,
+                                                persist = false
+                                            )
+                                        }
                                         event.changes.forEach { it.consume() }
                                     }
                                 }
@@ -652,32 +738,38 @@ fun PipOverlayCanvas(
                     }
                 }
         ) {
-            // CapCut-style snap-to-center alignment guides when selected overlay nears center
+            // CapCut-style snap-to-center alignment guides when the selected
+            // overlay's UNIFIED free transform centre is near the frame
+            // centre (X position Centre / Y position Centre). The guide is
+            // drawn from the same free transform the gesture uses, so it
+            // tracks zoom/rotation/pan and snaps out as soon as the user
+            // keeps dragging (snap tolerance, escapable).
             val selectedOverlay = activeClips.firstOrNull { it.id == selectedId }
             if (selectedOverlay != null) {
-                val snapX = kotlin.math.abs(selectedOverlay.pipX - 0.5f) < 0.025f
-                val snapY = kotlin.math.abs(selectedOverlay.pipY - 0.5f) < 0.025f
-                if (snapX || snapY) {
+                val free = currentFreeTransform(selectedOverlay)
+                val snap = evaluateSnaps(free)
+                if (snap.anySnap) {
                     val snapGuideColor = ApexPalette.NeonCyan.copy(alpha = 0.85f)
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
-                        if (snapX) {
-                            drawLine(
-                                color = snapGuideColor,
-                                start = Offset(size.width / 2f, 0f),
-                                end = Offset(size.width / 2f, size.height),
-                                strokeWidth = 1.5.dp.toPx(),
-                                pathEffect = dash
-                            )
-                        }
-                        if (snapY) {
-                            drawLine(
-                                color = snapGuideColor,
-                                start = Offset(0f, size.height / 2f),
-                                end = Offset(size.width, size.height / 2f),
-                                strokeWidth = 1.5.dp.toPx(),
-                                pathEffect = dash
-                            )
+                        snap.guideLinesFor(size.width, size.height).forEach { line ->
+                            if (line is ClipGuideLine.Vertical) {
+                                drawLine(
+                                    color = snapGuideColor,
+                                    start = Offset(line.xPx, 0f),
+                                    end = Offset(line.xPx, size.height),
+                                    strokeWidth = 1.5.dp.toPx(),
+                                    pathEffect = dash
+                                )
+                            } else {
+                                drawLine(
+                                    color = snapGuideColor,
+                                    start = Offset(0f, line.yPx),
+                                    end = Offset(size.width, line.yPx),
+                                    strokeWidth = 1.5.dp.toPx(),
+                                    pathEffect = dash
+                                )
+                            }
                         }
                     }
                 }
@@ -696,6 +788,7 @@ fun PipOverlayCanvas(
                         onMoveOverlayClip = onMoveOverlayClip,
                         onScaleOverlayClip = onScaleOverlayClip,
                         onRotateOverlayClip = onRotateOverlayClip,
+                        onFreeTransformOverlayClip = onFreeTransformOverlayClip,
                         onSelectOverlayClip = onSelectOverlayClip,
                         onOverlayGestureEnd = onOverlayGestureEnd,
                         onRemoveOverlayClip = onRemoveOverlayClip,
@@ -707,15 +800,43 @@ fun PipOverlayCanvas(
     }
 }
 
-private fun pipBoxSizePx(clip: MediaClip, canvasWpx: Float, scale: Float): Pair<Float, Float> {
-    // Lower bound is not MIN: a portrait overlay in a landscape frame
-    // must shrink below MIN or its height leaves the frame.
-    val w = canvasWpx * scale.coerceIn(0.01f, MediaClipPipScale.MAX)
-    // Preserve the selected crop's aspect, not the original uncropped source. Otherwise a square
-    // crop of a landscape overlay is stretched back into a landscape box. Export uses this too.
-    val aspect = croppedOverlayAspect(clip.overlayAspect, clip.videoCrop)
-    return w to (w / aspect)
+/** Screen-space point -> normalised frame point (0..1, left/top origin). */
+internal fun framePoint(pointer: Offset, canvasWpx: Float, canvasHpx: Float): FloatArray =
+    floatArrayOf(
+        if (canvasWpx > 0f) pointer.x / canvasWpx else 0.5f,
+        if (canvasHpx > 0f) pointer.y / canvasHpx else 0.5f
+    )
+
+/**
+ * Current unified free transform of an overlay clip, expressed relative to the
+ * persisted base (zoom 1 == the clip's pipScale). The gesture seeds from this
+ * value, so after the first free gesture the next delta starts from the CURRENT
+ * matrix (persisted base * free zoom) instead of the old base — what makes a
+ * two-finger gesture continuous across finger add/lift and snap/persist.
+ */
+internal fun currentFreeTransform(clip: MediaClip): FreeClipTransform {
+    if (!clip.isOverlayLayerClip) return FreeClipTransform()
+    val baseScale = clip.pipScale.coerceAtLeast(0.0001f)
+    return FreeClipTransform(
+        centerX = clip.pipX,
+        centerY = clip.pipY,
+        // Absolute scale expressed relative to the persisted base (1 = base).
+        zoom = clip.pipScale / baseScale,
+        rotationDeg = clip.pipRotationDeg,
+        rawRotationDeg = clip.pipRotationDeg
+    )
 }
+
+/**
+ * Write a free transform onto an overlay clip through the SAME persistence
+ * path the VM uses (pipX/pipY/pipScale/pipRotationDeg), so the preview and
+ * the export PiP effect agree. Live updates use persist=false equivalent by
+ * writing the project clip and letting the screen's VM flush on gesture end.
+ */
+internal fun applyFreeTransformToOverlayClip(
+    clip: MediaClip,
+    free: FreeClipTransform
+): MediaClip = persistFreeTransformToClip(clip, free, playheadMs = 0L)
 
 /** Handle rectangles match the control layout, expressed in item-local pixels. */
 private fun pipHandleLocalHitTest(
@@ -903,6 +1024,7 @@ private fun PipOverlayItem(
     onMoveOverlayClip: (id: String, dx: Float, dy: Float, persist: Boolean) -> Unit,
     onScaleOverlayClip: (id: String, scale: Float, persist: Boolean) -> Unit,
     onRotateOverlayClip: (id: String, deltaDeg: Float, persist: Boolean) -> Unit,
+    onFreeTransformOverlayClip: (id: String, free: FreeClipTransform, persist: Boolean) -> Unit,
     onSelectOverlayClip: (String?) -> Unit,
     onOverlayGestureEnd: (id: String) -> Unit,
     onRemoveOverlayClip: (String) -> Unit,
@@ -918,6 +1040,7 @@ private fun PipOverlayItem(
     val latestOnRotate by rememberUpdatedState(onRotateOverlayClip)
     val latestOnGestureEnd by rememberUpdatedState(onOverlayGestureEnd)
     val latestOnUpsertKeyframe by rememberUpdatedState(onUpsertOverlayKeyframe)
+    val latestOnFreeTransform by rememberUpdatedState(onFreeTransformOverlayClip)
     val eff = effectiveOverlayTransform(clip, currentTimeMs)
     // NOTE: the gesture helpers below run in long-lived pointerInput
     // coroutines — they must NOT capture hasKeyframes from composition

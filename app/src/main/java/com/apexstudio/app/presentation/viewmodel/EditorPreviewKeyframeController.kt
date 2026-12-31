@@ -5,6 +5,9 @@ import com.apexstudio.app.domain.model.Keyframe as LegacyKeyframe
 import com.apexstudio.app.domain.model.KeyframeCurve
 import com.apexstudio.app.domain.model.KeyframeTrack
 import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.transform.FreeClipTransform
+import com.apexstudio.app.domain.model.transform.freeTransformOfClip
+import com.apexstudio.app.domain.model.transform.persistFreeTransformToClip
 import com.apexstudio.app.domain.model.SpeedCurveMath
 import com.apexstudio.app.domain.model.timeline.BeatSyncZoom
 import com.apexstudio.app.domain.model.timeline.BeatZoomDirection
@@ -117,6 +120,75 @@ private fun normalizeRotationDeg(deg: Float): Float {
  * Call with persist = false on every live move and persist = true when the
  * gesture ends (same contract as the text canvas).
  */
+/**
+ * Apply one free-clip transform delta (pan + zoom + rotate) to the selected
+ * MAIN clip at the live playhead using the unified transform model.
+ *
+ * Unlike [transformSelectedClipAtPlayhead] this does NOT clamp to the old
+ * ±1 position / 0.1..4 scale ranges: zoom is a multiplicative factor up to
+ * [ZOOM_MAX] (800%) and rotation accumulates through 360 degrees. The focal
+ * point passed by the caller (finger centroid) is kept anchored, so a
+ * pinch/rotate never jumps.
+ *
+ * @param focalFrame normalised frame point under the fingers (null = centre).
+ * @param panFrame frame-space offset added to the clip centre.
+ * @param zoomFactor multiplicative size factor.
+ * @param rotationDeltaDeg additive degrees (screen-clockwise).
+ * @param persist false while streaming, true on gesture end (writes the project).
+ */
+fun EditorViewModel.transformSelectedClipFree(
+    panFrame: Float,
+    zoomFactor: Float,
+    rotationDeltaDeg: Float,
+    focalFrame: Float? = null,
+    persist: Boolean = true
+): Boolean {
+    val state = _state.value
+    val clipId = state.selectedClipId ?: return false
+    val clip = state.project?.clips?.firstOrNull { it.id == clipId } ?: return false
+    if (clip.isOverlayLayerClip) return false
+    if (clip.keyframes.keyframes.isEmpty()) return false
+    val playheadMs = livePlayheadMs().coerceIn(0L, (state.project?.durationMs ?: 0L))
+    val base = freeTransformOfClip(clip)
+    val focal = focalFrame ?: floatArrayOf(base.centerX, base.centerY)
+    val next = base.applyGesture(panFrame, 0f, zoomFactor, rotationDeltaDeg, focal)
+    return applyMainClipFreeTransform(next, persist = persist)
+}
+
+/**
+ * Apply a fully computed free transform to the selected MAIN clip
+ * (used by numeric editors and by gesture end).
+ */
+fun EditorViewModel.setSelectedClipFreeTransform(
+    free: FreeClipTransform,
+    persist: Boolean = true
+): Boolean = applyMainClipFreeTransform(free, persist = persist)
+
+/**
+ * Reset the selected MAIN clip's free transform: back to 100% / 0 degrees /
+ * frame centre (or keep the position when [keepPosition]).
+ */
+fun EditorViewModel.resetSelectedClipFreeTransform(keepPosition: Boolean = false): Boolean {
+    val clipId = _state.value.selectedClipId ?: return false
+    val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return false
+    if (clip.isOverlayLayerClip) return false
+    if (clip.keyframes.keyframes.isEmpty()) return false
+    val next = freeTransformOfClip(clip).resetTransform(keepPosition = keepPosition)
+    return setSelectedClipFreeTransform(next, persist = true)
+}
+
+/**
+ * Reset the selected OVERLAY clip's free transform: back to its persisted
+ * pipX/pipY/pipScale/pipRotationDeg.
+ */
+fun EditorViewModel.resetSelectedOverlayFreeTransform(): Boolean {
+    val clipId = _state.value.selectedClipId ?: return false
+    val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return false
+    if (!clip.isOverlayLayerClip) return false
+    val next = FreeClipTransform()
+    return applyOverlayClipFreeTransform(clipId, next, persist = true)
+}
+
 fun EditorViewModel.transformSelectedClipAtPlayhead(
     panXFraction: Float,
     panYFraction: Float,

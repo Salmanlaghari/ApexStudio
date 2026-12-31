@@ -316,6 +316,9 @@ fun ContextualBottomToolbar(
     // track / keyframes). Only shown when the selected clip is an
     // overlay — see [isOverlaySelected].
     onOverlayProps: () -> Unit,
+    // Free transform panel: X/Y position, zoom %, rotation degrees,
+    // centre snap, reset for the selected clip's unified free transform.
+    onFreeTransform: () -> Unit = {},
     onCenterOverlay: () -> Unit = {},
     // True when the selected clip is an overlay (PiP) clip. The VIDEO
     // clip bar then also shows the "Properties" entry.
@@ -634,6 +637,7 @@ fun ContextualBottomToolbar(
                 // centre/size rescue, opacity, border, split, trim —
                 // then delete/duplicate/hide. The rest follows below.
                 add(CtxToolItem("Move & Transform", Icons.Default.OpenWith, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
+                add(CtxToolItem("Free Transform", Icons.Default.Scale, tint = ApexPalette.NeonCyan, onClick = onFreeTransform))
                 add(CtxToolItem("Center", Icons.Default.CenterFocusStrong, tint = ApexPalette.NeonCyan, onClick = onCenterOverlay, contentDescription = "Overlay ko centre mein bara karo"))
                 add(CtxToolItem("Opacity & Blend", Icons.Default.Opacity, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
                 add(CtxToolItem("Border & Shadow", Icons.Default.BorderStyle, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
@@ -1872,6 +1876,10 @@ fun EditorBottomToolbarSection(
         // Overlay properties panel (only shown in the clip bar when
         // the selected clip is an overlay — see isOverlaySelected).
         onOverlayProps = { vm.openOverlayPropsPanel() },
+        // Free transform panel for the selected clip's unified free
+        // transform (X/Y position, zoom %, rotation degrees, centre snap,
+        // reset).
+        onFreeTransform = { vm.openFreeTransformPanel() },
         isOverlaySelected = state.project?.clips?.firstOrNull {
             it.id == state.selectedClipId
         }?.isOverlayLayerClip == true,

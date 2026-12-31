@@ -1673,6 +1673,34 @@ fun OverlayPropertiesPanelOverlay(
     }
 }
 
+/** Free transform panel overlay — X/Y position, zoom %, rotation degrees,
+ * centre snap, and reset for the selected clip's unified free transform. */
+@Composable
+fun FreeTransformPanelOverlay(
+    state: EditorState,
+    vm: EditorViewModel
+) {
+    if (!state.freeTransformOpen) return
+    val selectedClip = state.project?.clips?.firstOrNull { it.id == state.selectedClipId } ?: return
+    val isOverlay = selectedClip.isOverlayLayerClip
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(com.apexstudio.app.ui.theme.EditorPalette.Surface.copy(alpha = 0.9f))
+            .clickable { vm.closeFreeTransformPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            FreeTransformPanel(
+                clip = selectedClip,
+                vm = vm,
+                isOverlay = isOverlay,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+    }
+}
+
 /** Help dialog overlay. */
 @Composable
 fun HelpDialogOverlay(
@@ -2873,6 +2901,14 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             },
             onRotateOverlayClip = { id, deltaDeg, persist ->
                 vm.rotateOverlayClip(id, deltaDeg, persist)
+            },
+            // FREE TRANSFORM (pinch zoom / two-finger rotate / drag) for
+            // overlays: one unified matrix per gesture, anchored at the
+            // finger focal point, zoom up to ZOOM_MAX and rotation past
+            // 180 degrees. The VM persists pipX/pipY/pipScale/pipRotationDeg
+            // so preview and the export PiP effect agree.
+            onFreeTransformOverlayClip = { id, free, persist ->
+                vm.applyOverlayClipFreeTransform(id, free, persist)
             },
             onOverlayGestureEnd = { vm.persistOverlayClipGesture(it) },
             onRemoveOverlayClip = { vm.removeOverlayClip(it) },

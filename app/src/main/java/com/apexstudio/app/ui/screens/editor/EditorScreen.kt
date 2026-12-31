@@ -3482,6 +3482,7 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.SLICE_REVEAL) SliceRevealPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.TEXT_MASK) TextMaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.OVERLAY_PROPERTIES) OverlayPropertiesPanelOverlay(state = state, vm = vm)
+    if (state.freeTransformOpen) FreeTransformPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.HELP) HelpDialogOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.MARKER_LIST) MarkerListPanelOverlay(
         state = state,

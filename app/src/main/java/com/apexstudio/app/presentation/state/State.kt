@@ -322,6 +322,9 @@ data class EditorState(
     // selected overlay clip. Opened from the clip bar's "Properties"
     // action while an overlay is selected.
     val overlayPropsOpen: Boolean = false,
+    // Free transform panel: X/Y position, zoom %, rotation degrees,
+    // centre snap, reset for the selected clip's unified free transform.
+    val freeTransformOpen: Boolean = false,
     val royaltyMusicDialogOpen: Boolean = false,
     val arFilterPanelOpen: Boolean = false,
     val activeArFilterId: String? = null,

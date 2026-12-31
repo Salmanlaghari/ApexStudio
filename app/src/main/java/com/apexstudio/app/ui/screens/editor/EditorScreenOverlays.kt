@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -1937,34 +1938,70 @@ fun OpacityPanelOverlay(
 ) {
     if (!state.opacityPanelOpen) return
     val clipId = state.selectedClipId ?: return
-    val project = state.project ?: return
-    val clip = project.sharedVideoClip(clipId) ?: return
-    var opacity by remember(clip.id) { mutableStateOf(clip.opacity) }
-    LaunchedEffect(clip.id) { opacity = clip.opacity }
+    val clip = state.project?.clips?.firstOrNull { it.id == clipId }
+        ?: state.project?.sharedVideoClip(clipId)?.let { shared ->
+            com.apexstudio.app.domain.model.MediaClip(
+                id = shared.id,
+                name = shared.sourceName.ifBlank { "Overlay" },
+                uri = shared.uri,
+                type = com.apexstudio.app.domain.model.ClipType.VIDEO,
+                inMs = shared.inMs,
+                outMs = shared.outMs,
+                speed = shared.speed,
+                trimStartMs = shared.trimStartMs,
+                trimEndMs = shared.trimEndMs,
+                opacity = shared.opacity,
+                volume = shared.volume,
+                isOverlay = shared.isOverlayLayerClip,
+                trackIndex = shared.trackIndex,
+                keyframes = com.apexstudio.app.domain.model.KeyframeTrack()
+            )
+        } ?: return
+    val effectiveOpacity = vm.clipOpacityAtPlayhead(clipId)
+    val hasKeys = vm.clipHasOpacityKeyframe(clipId)
+    val keyCount = state.project?.syncSharedTimeline()
+        ?.sharedVideoClip(clipId)?.opacityKeyframes?.size ?: 0
+    val playheadMs = state.playerPositionMs
+    var dragging by remember { mutableStateOf(false) }
+    var draft by remember(clipId, playheadMs) { mutableStateOf(effectiveOpacity) }
+    LaunchedEffect(clipId, playheadMs, dragging) {
+        if (!dragging) draft = effectiveOpacity
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent)
-            .clickable { vm.setOpacityPanelOpen(false) }
+            .clickable { onClose() }
             .testTag("opacity-panel-overlay"),
         contentAlignment = Alignment.BottomCenter
     ) {
+        // Capture band outside the sheet so taps outside close it; the sheet
+        // itself never covers the timeline/dock.
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
             OpacityPanel(
-                opacity = opacity,
-                onChange = { vm.setClipOpacityPreview(clipId, it); opacity = it },
-                onConfirm = { vm.setClipOpacity(clipId, opacity) },
-                hasKeyframes = clip.opacityKeyframes.isNotEmpty(),
-                keyframeCount = clip.opacityKeyframes.size,
+                opacity = draft,
+                onChange = { value ->
+                    draft = value
+                    dragging = true
+                    vm.setClipOpacityLive(clipId, value)
+                },
+                onConfirm = {
+                    vm.commitClipOpacityLive(clipId)
+                    dragging = false
+                    draft = effectiveOpacity
+                    onClose()
+                },
+                hasKeyframes = hasKeys,
+                keyframeCount = keyCount,
                 onAddKeyframe = {
-                    vm.addKeyframe(
-                        clipId,
-                        state.playerPositionMs,
-                        AnimatedTransform.Identity.copy(opacity = opacity)
-                    )
+                    vm.addClipOpacityKeyframeAt(clipId, playheadMs)
+                    dragging = false
+                    draft = vm.clipOpacityAtPlayhead(clipId)
                 },
                 onRemoveKeyframe = {
-                    vm.removeClipOpacityKeyframeAt(clipId, state.playerPositionMs)
+                    vm.removeClipOpacityKeyframeAtPlayhead(clipId)
+                    dragging = false
+                    draft = vm.clipOpacityAtPlayhead(clipId)
                 },
                 onClose = onClose
             )

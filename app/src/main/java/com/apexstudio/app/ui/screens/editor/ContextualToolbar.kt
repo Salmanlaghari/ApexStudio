@@ -637,6 +637,11 @@ fun ContextualBottomToolbar(
                 add(CtxToolItem("Move & Transform", Icons.Default.OpenWith, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
                 add(CtxToolItem("Center", Icons.Default.CenterFocusStrong, tint = ApexPalette.NeonCyan, onClick = onCenterOverlay, contentDescription = "Overlay ko centre mein bara karo"))
                 add(CtxToolItem("Opacity & Blend", Icons.Default.Opacity, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
+                // Prince, 31 Dec 2026: Opacity bottom sheet (0-100% scrub for
+                // the selected clip, live preview, keyframe pins). Distinct
+                // from Properties so the sheet is reachable from both V1 and
+                // V2+ PiP clips without opening the full overlay panel.
+                add(CtxToolItem("Opacity", Icons.Default.Tune, tint = ApexPalette.NeonEmerald, onClick = onOpacity, contentDescription = "Opacity"))
                 add(CtxToolItem("Border & Shadow", Icons.Default.BorderStyle, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
                 add(CtxToolItem("Split", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onSplit, enabled = splitEnabled))
                 add(CtxToolItem("Trim", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onTrim))
@@ -1831,7 +1836,7 @@ fun EditorBottomToolbarSection(
         onMagic = { vm.openMagicPanel() },
         onQualityEnhance = onQualityEnhance,
         onAdjust = { vm.openAdjustmentsPanel() },
-        onOpacity = { vm.setOpacityPanelOpen(true) },
+        onOpacity = { vm.openOpacityPanel() },
         // Overlay: system photo/video picker → overlay (PiP) clip at
         // the playhead. Same picker path as the V2-track "+" button.
         // P4: same overlay (PiP) route and pending flags as before —

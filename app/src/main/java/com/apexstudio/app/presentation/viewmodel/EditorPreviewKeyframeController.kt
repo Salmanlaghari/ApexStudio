@@ -17,7 +17,6 @@ import com.apexstudio.app.domain.model.timeline.animationKeyframeTimes
 import com.apexstudio.app.domain.model.timeline.curveAt
 import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
-import com.apexstudio.app.domain.model.timeline.updateSharedKeyframeTrack
 import com.apexstudio.app.domain.model.timeline.upsertAnimationValue
 import com.apexstudio.app.presentation.state.EditorState
 import kotlinx.coroutines.flow.update
@@ -165,7 +164,8 @@ fun EditorViewModel.transformSelectedClipAtPlayhead(
     }
     val targetCurve = if (nearExisting) shared.curveAt(targetTime) else Curve.SMOOTH
     armPreviewTransformUndo()
-    val updated = project.updateSharedKeyframeTrack(legacyClip.id) { clip ->
+    val updated = project.syncSharedTimeline(importLegacyAnimation = true)
+        .updateSharedVideoClip(legacyClip.id) { clip ->
         var next = if (nearExisting) clip else clip.addAnimationKeyframe(targetTime, Curve.SMOOTH)
         changedX?.let {
             next = next.upsertAnimationValue(VideoAnimationProperty.POSITION_X, targetTime, it, targetCurve)
@@ -303,8 +303,8 @@ fun EditorViewModel.applyBeatSyncZoom(
     val pulses = BeatSyncZoom.scaleKeyframes(start, end, beats, direction, amount)
     if (pulses.isEmpty()) return false
     pushUndo()
-    val synced = project.syncSharedTimeline()
-    val updated = synced.updateSharedKeyframeTrack(clip.id) { current ->
+    val synced = project.syncSharedTimeline(importLegacyAnimation = true)
+    val updated = synced.updateSharedVideoClip(clip.id) { current ->
         // Replace the scale animation inside the clip window; pin every
         // property at the pulse times so the legacy mirror and the typed
         // timeline interpolate the same smooth segments (preview = export).

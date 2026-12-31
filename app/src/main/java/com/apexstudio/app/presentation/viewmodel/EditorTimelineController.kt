@@ -24,7 +24,6 @@ import com.apexstudio.app.domain.model.timeline.sharedKeyframeTrackFor
 import com.apexstudio.app.domain.model.timeline.sharedTextItem
 import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.domain.model.timeline.moveVideoClipsWithKeyframes
-import com.apexstudio.app.domain.model.timeline.removeOpacityKeyframeAt
 import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
 import com.apexstudio.app.domain.model.timeline.updateSharedKeyframeTrack
 import com.apexstudio.app.domain.model.timeline.updateSharedVideoClip
@@ -366,8 +365,8 @@ fun EditorViewModel.addKeyframe(clipId: String, timeMs: Long, transform: Animate
         saturation = transform.saturation ?: 1f,
         curve = KeyframeCurve.BEZIER
     )
-    val synced = project.syncSharedTimeline()
-    val updated = synced.updateSharedKeyframeTrack(clipId) { clip ->
+    val synced = project.syncSharedTimeline(importLegacyAnimation = true)
+    val updated = synced.updateSharedVideoClip(clipId) { clip ->
         clip.addAnimationKeyframe(targetTime, Curve.SMOOTH).replaceLegacyKeyframeAt(keyframe)
     }
     _state.update { current -> if (current.project?.id == project.id) current.copy(project = updated) else current }
@@ -376,7 +375,7 @@ fun EditorViewModel.addKeyframe(clipId: String, timeMs: Long, transform: Animate
 
 /**
  * CapCut-style auto-keyframe: change one keyframeable parameter at
- * [timeMs] (Key-frame Studio slider, V1 pinch-to-zoom, ...).
+ * [timeMs] (Key-frame Studio slider, V1 pinch-to-zoom, ).
  *
  * - A keyframe within 150ms of [timeMs] is UPDATED in place — only
  *   the changed parameter moves (all other fields, including the
@@ -449,7 +448,8 @@ fun EditorViewModel.upsertKeyframeParam(
         KeyframeRuntime.AutoKeyDecision.UPDATE_NEAR
     val targetTime = autoTarget.coerceIn(0L, project.durationMs.coerceAtLeast(0L))
     if (!nearEnough) pushUndo()
-    val updated = project.updateSharedKeyframeTrack(clipId) { current ->
+    val updated = project.syncSharedTimeline(importLegacyAnimation = true)
+        .updateSharedVideoClip(clipId) { current ->
         val seeded = if (nearEnough) current else current.addAnimationKeyframe(targetTime, Curve.SMOOTH)
         seeded.upsertAnimationValue(property, targetTime, value)
     }
@@ -511,7 +511,8 @@ fun EditorViewModel.updateKeyframe(clipId: String, keyframeId: String, transform
     if (targetTime == prior.timeMs && changed == prior) return
     // Time drags are continuous gestures; changing values or the curve is a discrete edit.
     if (targetTime == prior.timeMs && changed != prior) pushUndo()
-    val sharedUpdated = project.updateSharedKeyframeTrack(clipId) { current ->
+    val sharedUpdated = project.syncSharedTimeline(importLegacyAnimation = true)
+        .updateSharedVideoClip(clipId) { current ->
         val moved = if (targetTime == prior.timeMs) current else current.moveAnimationKeyframe(prior.timeMs, targetTime)
         moved.setAnimationCurveAt(targetTime, changed.curve.toTimelineCurve())
             .replaceLegacyKeyframeAt(changed.copy(timeMs = targetTime))
@@ -525,7 +526,8 @@ fun EditorViewModel.updateKeyframe(clipId: String, keyframeId: String, transform
 /** Apply transient curve-editor state to the live preview without saving or creating undo entries. */
 fun EditorViewModel.previewKeyframeCurve(clipId: String, keyframe: Keyframe) {
     val original = _state.value.project ?: return
-    val updated = original.updateSharedKeyframeTrack(clipId) { current ->
+    val updated = original.syncSharedTimeline(importLegacyAnimation = true)
+        .updateSharedVideoClip(clipId) { current ->
         current.setAnimationCurveAt(keyframe.timeMs, keyframe.curve.toTimelineCurve())
             .replaceLegacyKeyframeAt(keyframe)
     }.withExactLegacyKeyframe(clipId, keyframe)
@@ -537,7 +539,8 @@ fun EditorViewModel.previewKeyframeCurve(clipId: String, keyframe: Keyframe) {
 fun EditorViewModel.commitKeyframeCurve(clipId: String, originalKeyframe: Keyframe, editedKeyframe: Keyframe) {
     if (originalKeyframe == editedKeyframe) return
     val currentProject = _state.value.project ?: return
-    val restoredProject = currentProject.updateSharedKeyframeTrack(clipId) { current ->
+    val restoredProject = currentProject.syncSharedTimeline(importLegacyAnimation = true)
+        .updateSharedVideoClip(clipId) { current ->
         current.setAnimationCurveAt(originalKeyframe.timeMs, originalKeyframe.curve.toTimelineCurve())
             .replaceLegacyKeyframeAt(originalKeyframe)
     }.withExactLegacyKeyframe(clipId, originalKeyframe)
@@ -573,7 +576,8 @@ fun EditorViewModel.removeKeyframe(clipId: String, keyframeId: String) {
     val legacy = project.clips.firstOrNull { it.id == clipId } ?: return
     val selected = project.sharedKeyframeTrackFor(clipId, legacy.keyframes).keyframes.firstOrNull { it.id == keyframeId } ?: return
     pushUndo()
-    val updated = project.updateSharedKeyframeTrack(clipId) { it.removeAnimationKeyframeAt(selected.timeMs) }
+    val updated = project.syncSharedTimeline(importLegacyAnimation = true)
+        .updateSharedVideoClip(clipId) { it.removeAnimationKeyframeAt(selected.timeMs) }
     _state.update { state -> if (state.project?.id == original.id) state.copy(project = updated) else state }
     persistProject()
 }
@@ -584,7 +588,8 @@ fun EditorViewModel.clearKeyframes(clipId: String) {
     val project = original.syncSharedTimeline()
     if (project.sharedVideoClip(clipId)?.animationKeyframeTimes().isNullOrEmpty()) return
     pushUndo()
-    val updated = project.updateSharedKeyframeTrack(clipId) { it.clearAnimationKeyframes() }
+    val updated = project.syncSharedTimeline(importLegacyAnimation = true)
+        .updateSharedVideoClip(clipId) { it.clearAnimationKeyframes() }
     _state.update { state -> if (state.project?.id == original.id) state.copy(project = updated) else state }
     persistProject()
 }
@@ -596,7 +601,8 @@ fun EditorViewModel.pasteKeyframe(clipId: String, source: Keyframe, timeMs: Long
     if (project.clips.none { it.id == clipId }) return
     val targetTime = timeMs.coerceIn(0L, project.durationMs.coerceAtLeast(0L))
     pushUndo()
-    val updated = project.updateSharedKeyframeTrack(clipId) { clip ->
+    val updated = project.syncSharedTimeline(importLegacyAnimation = true)
+        .updateSharedVideoClip(clipId) { clip ->
         clip.copyAnimationKeyframe(source.timeMs, targetTime)
             .setAnimationCurveAt(targetTime, source.curve.toTimelineCurve())
             .replaceLegacyKeyframeAt(source.copy(timeMs = targetTime))
@@ -621,7 +627,7 @@ fun EditorViewModel.setOpacityPanelOpen(open: Boolean) =
 
 /** Live-preview opacity on the selected clip's shared video track (no persist). */
 fun EditorViewModel.setClipOpacityPreview(clipId: String, opacity: Float) {
-    val project = _state.value.project ?: return
+    val project = _state.value.project?.syncSharedTimeline(importLegacyAnimation = true) ?: return
     val updated = project.updateSharedVideoClip(clipId) { it.copy(opacity = opacity.coerceIn(0f, 1f)) }
     _state.update { s -> if (s.project?.id == project.id) s.copy(project = updated) else s }
 }
@@ -634,7 +640,7 @@ fun EditorViewModel.setClipOpacity(clipId: String, opacity: Float) {
 
 /** Remove only the opacity keyframe at [timeMs] on the clip's shared video track. */
 fun EditorViewModel.removeClipOpacityKeyframeAt(clipId: String, timeMs: Long) {
-    val project = _state.value.project ?: return
+    val project = _state.value.project?.syncSharedTimeline(importLegacyAnimation = true) ?: return
     val updated = project.updateSharedVideoClip(clipId) { clip ->
         clip.removeOpacityKeyframeAt(timeMs)
     }
@@ -1332,7 +1338,7 @@ fun EditorViewModel.trimClipWithMedia3Transformer(
         it.copy(
             isTransformerTrimming = true,
             transformerTrimProgress = 0f,
-            transformerTrimMessage = "Preparing Media3 Transformer cut...",
+            transformerTrimMessage = "Preparing Media3 Transformer cut",
             transformerTrimError = null
         )
     }
@@ -1351,7 +1357,7 @@ fun EditorViewModel.trimClipWithMedia3Transformer(
                         it.copy(
                             isTransformerTrimming = true,
                             transformerTrimProgress = result.progress,
-                            transformerTrimMessage = "Trimming clip via Media3 Transformer (${(result.progress * 100).toInt()}%)..."
+                            transformerTrimMessage = "Trimming clip via Media3 Transformer (${(result.progress * 100).toInt()}%)"
                         )
                     }
                 }

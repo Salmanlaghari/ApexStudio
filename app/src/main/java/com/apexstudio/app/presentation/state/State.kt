@@ -1,6 +1,8 @@
 package com.apexstudio.app.presentation.state
 
+import com.apexstudio.app.data.export.ExportPreflight
 import com.apexstudio.app.data.export.ExportProgressStage
+import com.apexstudio.app.data.export.ExportRequest
 import com.apexstudio.app.domain.model.*
 
 enum class ProjectSaveStatus {
@@ -254,7 +256,11 @@ data class EditorState(
     val stickerCropTargetId: String? = null,
     val novaLayersOpen: Boolean = false,
     val stockLibraryOpen: Boolean = false,
+    // Lyric-aware B-Roll suggestions (caption lines → free stock overlays).
+    val lyricBrollPanelOpen: Boolean = false,
+    val lyricBrollLines: List<com.apexstudio.app.presentation.state.LyricBrollLineUi> = emptyList(),
     val scriptToVideoOpen: Boolean = false,
+    val sadSongOpen: Boolean = false,
     val upscaleSheetOpen: Boolean = false,
     val watermarkPanelOpen: Boolean = false,
     val aeScriptsOpen: Boolean = false,
@@ -388,6 +394,10 @@ data class EditorState(
     val backgroundRemovalPreviewError: String? = null,
     // ---- Phase 3: Auto Clip / Music / History / Drafts ----
     val autoClipPanelOpen: Boolean = false,
+    // AI Auto Edit (Reels/Shorts): one-tap silence cuts, beat zoom, captions, safe zones.
+    val autoEditPanelOpen: Boolean = false,
+    val autoEdit: com.apexstudio.app.presentation.state.AutoEditUiState =
+        com.apexstudio.app.presentation.state.AutoEditUiState(),
     val musicLibraryPanelOpen: Boolean = false,
     val sfxLibraryPanelOpen: Boolean = false,
     val historyDraftsPanelOpen: Boolean = false,
@@ -544,7 +554,11 @@ data class ExportState(
     val error: String? = null,
     val isExportEngineReady: Boolean = false,
     val warning: String? = null,
-    val actualExportSummary: com.apexstudio.app.data.export.ActualExportSummary? = null
+    val actualExportSummary: com.apexstudio.app.data.export.ActualExportSummary? = null,
+    /** Warning (low RAM/storage/battery/heat) awaiting the user's Continue/Cancel. */
+    val pendingExportPreflight: ExportPreflight? = null,
+    /** Export parameters that must run after [pendingExportPreflight] is confirmed. */
+    val pendingExportRequest: ExportRequest? = null,
 )
 
 data class ColorToolState(

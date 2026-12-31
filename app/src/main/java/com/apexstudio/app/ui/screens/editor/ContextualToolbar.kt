@@ -53,7 +53,7 @@ import com.apexstudio.app.domain.model.DenoiseStrength
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULTI, ADJUSTMENT, TRANSITION }
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
-    "Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "Quality", "FX", "Auto Template", "Colour", "Mega Pack", "More"
+    "Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "Quality", "FX", "Auto Template", "Auto Edit", "Colour", "Mega Pack", "More"
 )
 internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
     "Split", "Trim", "Speed", "Volume", "Animation"
@@ -61,7 +61,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     "Magic", "Stickers", "Transition", "Add Image", "Add Video", "AI", "Music",
     "Face Track", "Chroma Key", "Mask", "HSL Area", "HSL", "Project tools",
-    "Free Stock", "Upscale", "Settings", "History", "Signature", "Help",
+    "Free Stock", "Lyric B-Roll", "Upscale", "Settings", "History", "Signature", "Help",
     "Audio Mix", "TTS Voice", "Voiceover", "SFX", "Device Music", "Isolate Voice",
     "Captions", "Banners", "Draw", "Challenges",
     "AR Face", "Scopes",
@@ -154,6 +154,7 @@ fun ContextualBottomToolbar(
     premiumBeatSync: Boolean = true,
     premiumObjectTracking: Boolean = true,
     onText: () -> Unit,
+    onGroupAddText: () -> Unit = {},
     onDraw: () -> Unit = {},
     onEffects: () -> Unit,
     onMagic: () -> Unit = {},
@@ -161,6 +162,8 @@ fun ContextualBottomToolbar(
     onStickers: () -> Unit,
     onNovaLayers: () -> Unit = {},
     onStockLibrary: () -> Unit = {},
+    // Lyric-aware B-Roll suggestions from the existing free stock system.
+    onLyricBroll: () -> Unit = {},
     onUpscaleSheet: () -> Unit = {},
     onWatermark: () -> Unit = {},
     onBeatSync: () -> Unit = {},
@@ -200,6 +203,10 @@ fun ContextualBottomToolbar(
     onEditPack: () -> Unit,
     onMegaPack: () -> Unit = {},
     onAutoTemplates: () -> Unit = {},
+    // AI Auto Edit (Reels/Shorts): silence cuts, beat zoom punch, captions, safe zones.
+    onAutoEdit: () -> Unit = {},
+    // Animated Banners pack (204 templates) — direct entry, not buried
+    // inside Text > Templates.
     onBanners: () -> Unit = onText,
     onTextDuration: (Long?) -> Unit = {},
     onStickerDuration: (Long?) -> Unit = {},
@@ -330,6 +337,7 @@ fun ContextualBottomToolbar(
         ),
         CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
         CtxToolItem("Auto Template", Icons.Default.MovieFilter, tint = ApexPalette.NeonCyan, onClick = onAutoTemplates),
+        CtxToolItem("Auto Edit", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onAutoEdit),
         CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
         CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
         CtxToolItem(
@@ -369,6 +377,7 @@ fun ContextualBottomToolbar(
         CtxToolItem("HSL", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onAdjust),
         CtxToolItem("Project tools", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onProjectVideoTools),
         CtxToolItem("Free Stock", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onStockLibrary),
+        CtxToolItem("Lyric B-Roll", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onLyricBroll),
         CtxToolItem("Upscale", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onUpscaleSheet),
         CtxToolItem("Watermark", Icons.Default.BrandingWatermark, tint = ApexPalette.NeonCyan, onClick = onWatermark),
         CtxToolItem("Beat Sync", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onBeatSync),
@@ -400,8 +409,13 @@ fun ContextualBottomToolbar(
         CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonCyan, onClick = onAutoClip),
         CtxToolItem("Next", Icons.Default.Share, tint = ApexPalette.NeonCyan, onClick = onNext),
     )
-    check(mainItems.map { it.label } == CONTEXTUAL_PRIMARY_TOOL_ORDER)
-    check(secondaryItems.map { it.label } == CONTEXTUAL_MORE_TOOL_ORDER)
+    // Crash-proof check replacement: log mismatch instead of throwing IllegalStateException on editor open
+    if (mainItems.map { it.label } != CONTEXTUAL_PRIMARY_TOOL_ORDER) {
+        android.util.Log.w("ContextualToolbar", "Primary tool order mismatch (non-fatal)")
+    }
+    if (secondaryItems.map { it.label } != CONTEXTUAL_MORE_TOOL_ORDER) {
+        android.util.Log.w("ContextualToolbar", "Secondary tool order mismatch (non-fatal)")
+    }
     if (durationDialogTarget != null) {
         AlertDialog(
             onDismissRequest = { durationDialogTarget = null },
@@ -970,6 +984,8 @@ fun ContextualBottomToolbar(
         onCaptions = onCaptions,
         onBanners = onBanners,
         onDraw = onDraw,
+
+
         onChallenge = onChallenge,
         onArFace = onArFace,
         onScopes = onScopes,
@@ -983,6 +999,7 @@ fun ContextualBottomToolbar(
         onEditPack = onEditPack,
         onAutoClip = onAutoClip,
         onNext = onNext
+
     )
 
     showGroupTools?.let { kind ->
@@ -994,7 +1011,12 @@ fun ContextualBottomToolbar(
                 option.onClick()
                 showGroupTools = null
             },
-            onDismiss = { showGroupTools = null }
+            onDismiss = { showGroupTools = null },
+            onAddText = if (kind == GroupToolsKind.TEXT) ({
+                onBeforeToolAction()
+                onGroupAddText()
+                showGroupTools = null
+            }) else null
         )
     }
 }

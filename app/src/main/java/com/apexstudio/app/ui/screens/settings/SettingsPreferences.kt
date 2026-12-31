@@ -73,6 +73,7 @@ object SettingsPreferences {
     private val timelinePaneHeightKey = floatPreferencesKey("editor_timeline_pane_height_dp")
     private val showTransformBoxKey = booleanPreferencesKey("editor_show_transform_box")
     private val premiumChromeKey = booleanPreferencesKey("editor_premium_chrome")
+    private val lowEndPerformanceModeKey = booleanPreferencesKey("editor_low_end_performance_mode")
     private val magicStudioDesignKey = stringPreferencesKey("magic_studio_design")
     /** Premium editor options: per-feature ON/OFF toggles that gate the editor tool entries. */
     private val premiumWatermarkKey = booleanPreferencesKey("premium_editor_watermark")
@@ -337,7 +338,23 @@ object SettingsPreferences {
         }
     }
 
-    /** Premium Editor Options: watermark tool. Default ON for new installs. */
+    /**
+     * User-controlled Low-End Performance Mode (Kamzor Phone Mode). Default
+     * OFF: the app never force-enables it from device RAM. When enabled it
+     * only lightens preview rendering and tightens the preview cache budget;
+     * export settings, saved effects and downloaded packs are untouched.
+     */
+    fun lowEndPerformanceMode(context: Context): Flow<Boolean> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { preferences -> preferences[lowEndPerformanceModeKey] ?: false }
+
+    suspend fun setLowEndPerformanceMode(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[lowEndPerformanceModeKey] = enabled
+        }
+    }
+  /** Premium Editor Options: watermark tool. Default ON for new installs. */
     fun premiumEditorWatermark(context: Context): Flow<Boolean> =
         context.applicationContext.apexSettingsStore.data.catch { error ->
             if (error is IOException) emit(emptyPreferences()) else throw error
@@ -411,7 +428,7 @@ object SettingsPreferences {
 
     private val VIDEO_EXPORT_RESOLUTIONS = setOf("720P", "1080P", "1440P", "4K")
     private val VIDEO_EXPORT_FPS = setOf(24, 30, 60)
-    private val VIDEO_PREVIEW_QUALITIES = setOf("Auto", "High", "Balanced")
+    private val VIDEO_PREVIEW_QUALITIES = setOf("Auto", "High", "Balanced", "720P", "540P")
     private val VIDEO_AUTOSAVE_INTERVALS_SEC = setOf(15, 30, 60)
     private val VIDEO_SLIDESHOW_PHOTO_SEC = setOf(1, 2, 3, 5)
 

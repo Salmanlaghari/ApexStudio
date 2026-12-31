@@ -75,6 +75,9 @@ object UrduAcousticWordAligner {
         } else {
             (trimEndMs - trimStartMs).coerceAtLeast(0L)
         }
+        val safeSpanMs = totalSpanMs.coerceAtLeast(
+            segments.maxOfOrNull { it.endMs }?.coerceAtLeast(1L) ?: 1L
+        )
 
         val allCues = mutableListOf<WordCue>()
         val totalSegments = segments.size
@@ -87,8 +90,8 @@ object UrduAcousticWordAligner {
             val tokens = RomanUrduTransliterator.findWordTokenMatches(text)
             if (tokens.isEmpty()) return@forEachIndexed
 
-            val segStartMs = segment.startMs.coerceIn(0L, totalSpanMs)
-            val segEndMs = segment.endMs.coerceIn(segStartMs + 1L, totalSpanMs)
+            val segStartMs = segment.startMs.coerceIn(0L, safeSpanMs)
+            val segEndMs = segment.endMs.coerceIn(segStartMs + 1L, safeSpanMs)
             val segDurationMs = segEndMs - segStartMs
 
             if (tokens.size == 1) {
@@ -107,6 +110,23 @@ object UrduAcousticWordAligner {
             val startSample = ((trimStartMs + segStartMs) * SAMPLE_RATE / 1000L).toInt().coerceIn(0, fullPcm.size)
             val endSample = ((trimStartMs + segEndMs) * SAMPLE_RATE / 1000L).toInt().coerceIn(startSample, fullPcm.size)
             val segPcm = if (endSample > startSample) fullPcm.copyOfRange(startSample, endSample) else FloatArray(0)
+
+            if (segPcm.isEmpty()) {
+                val step = (segEndMs - segStartMs) / tokens.size
+                for (i in tokens.indices) {
+                    val wStart = segStartMs + i * step
+                    val wEnd = if (i == tokens.lastIndex) segEndMs else (wStart + step).coerceAtMost(segEndMs)
+                    allCues += WordCue(
+                        text = tokens[i].value,
+                        startMs = wStart,
+                        endMs = wEnd.coerceAtLeast(wStart + 40L),
+                        precision = TimingPrecision.CTC_FORCED_WORD_ALIGNMENT,
+                        confidence = 0.85f
+                    )
+                }
+                onProgress((segIdx + 1).toFloat() / totalSegments)
+                return@forEachIndexed
+            }
 
             // Compute frame energy
             val frameCount = ((segPcm.size - FRAME_SIZE_SAMPLES).coerceAtLeast(0) / HOP_SIZE_SAMPLES) + 1

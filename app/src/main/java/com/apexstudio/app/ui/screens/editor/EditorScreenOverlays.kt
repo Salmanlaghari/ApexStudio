@@ -483,16 +483,16 @@ fun TransitionPickerOverlay(
     val anchorIndex = anchor?.let { clip -> mainClips.indexOfFirst { it.id == clip.id } } ?: -1
     val previousClip = if (anchorIndex > 0) mainClips.getOrNull(anchorIndex - 1) else null
     val nextClip = if (anchorIndex >= 0) mainClips.getOrNull(anchorIndex + 1) else null
-    val side: com.apexstudio.app.ui.screens.editor.TransitionSide =
+    val side: com.apexstudio.app.data.transition.TransitionSide =
         if (anchor != null && state.transitionPickerToClipId == anchor.id &&
             state.transitionPickerFromClipId != anchor.id
-        ) com.apexstudio.app.ui.screens.editor.TransitionSide.START
-        else com.apexstudio.app.ui.screens.editor.TransitionSide.FINISH
+        ) com.apexstudio.app.data.transition.TransitionSide.START
+        else com.apexstudio.app.data.transition.TransitionSide.FINISH
     val boundaryFrom: com.apexstudio.app.domain.model.MediaClip? =
-        if (side == com.apexstudio.app.ui.screens.editor.TransitionSide.START) previousClip ?: anchor
+        if (side == com.apexstudio.app.data.transition.TransitionSide.START) previousClip ?: anchor
         else anchor ?: fromClip
     val boundaryTo: com.apexstudio.app.domain.model.MediaClip? =
-        if (side == com.apexstudio.app.ui.screens.editor.TransitionSide.START) anchor ?: toClip
+        if (side == com.apexstudio.app.data.transition.TransitionSide.START) anchor ?: toClip
         else nextClip ?: toClip
 
     BoxWithConstraints(

@@ -2,6 +2,7 @@ package com.apexstudio.app.presentation.viewmodel
 
 import android.util.Log
 import com.apexstudio.app.data.export.ProjectTransitionTimeline
+import com.apexstudio.app.data.gl.PackedTransitionGlEffect
 import com.apexstudio.app.data.transition.TransitionApplyOptions
 import com.apexstudio.app.data.transition.TransitionEngine
 import com.apexstudio.app.data.transition.TransitionPresetLibrary

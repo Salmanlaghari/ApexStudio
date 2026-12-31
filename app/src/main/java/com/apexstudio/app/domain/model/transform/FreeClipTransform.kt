@@ -189,12 +189,12 @@ sealed interface ClipGuideLine {
     val yPx: Float
     val horizontal: Boolean
 
-    data class Vertical(val xPx: Float) : ClipGuideLine {
+    data class Vertical(override val xPx: Float) : ClipGuideLine {
         override val yPx: Float get() = 0f
         override val horizontal: Boolean get() = false
     }
 
-    data class Horizontal(val yPx: Float) : ClipGuideLine {
+    data class Horizontal(override val yPx: Float) : ClipGuideLine {
         override val xPx: Float get() = 0f
         override val horizontal: Boolean get() = true
     }

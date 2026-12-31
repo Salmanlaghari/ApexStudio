@@ -1,5 +1,6 @@
 package com.apexstudio.app.domain.model.transform
 
+import com.apexstudio.app.domain.model.AnimatedTransform
 import com.apexstudio.app.domain.model.KeyframeTrack
 import com.apexstudio.app.domain.model.MediaClip
 
@@ -72,16 +73,12 @@ fun persistFreeTransformToClip(
             )
         }
     val next = if (keyframes.isEmpty()) {
-        clip.copy(
-            // Main clips persist their base transform through the legacy
-            // position/scale/rotation fields used by older projects.
-            transform = clip.transform.copy(
-                position = clip.transform.position.copy(x = effective.translateX, y = effective.translateY),
-                scale = effective.scale,
-                rotationDeg = effective.rotationDeg
-            ),
-            keyframes = clip.keyframes
-        )
+        // Main clips without keyframes have no legacy transform field on
+        // MediaClip to write to (only pipX/pipY/pipScale/pipRotationDeg for
+        // overlays, and keyframes for main clips). The controller guards this
+        // path (applyMainClipFreeTransform returns false early), so it is
+        // unreachable — keep the clip unchanged.
+        clip
     } else {
         clip.copy(keyframes = clip.keyframes.withTransformAt(playheadMs, effective))
     }

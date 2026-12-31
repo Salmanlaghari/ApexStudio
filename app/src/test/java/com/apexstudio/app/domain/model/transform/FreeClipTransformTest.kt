@@ -140,10 +140,10 @@ class FreeClipTransformTest {
             FreeClipTransform(),
             pipX = 0.85f, pipY = 0.85f, pipScale = 0.25f, pipRotationDeg = 0f
         )
-        assertEquals(0.85f, p.x, 1e-6f)
-        assertEquals(0.85f, p.y, 1e-6f)
-        assertEquals(0.25f, p.scale, 1e-6f)
-        assertEquals(0f, p.rotationDeg, 1e-6f)
+        assertEquals(0.85f, p.x!!, 1e-6f)
+        assertEquals(0.85f, p.y!!, 1e-6f)
+        assertEquals(0.25f, p.scale!!, 1e-6f)
+        assertEquals(0f, p.rotationDeg!!, 1e-6f)
         assertTrue(overlayFreeTransformEqualsBase(
             FreeClipTransform(), 0.85f, 0.85f, 0.25f, 0f
         ))
@@ -155,10 +155,10 @@ class FreeClipTransformTest {
             FreeClipTransform(zoom = 2f, rawRotationDeg = 30f),
             pipX = 0.5f, pipY = 0.5f, pipScale = 0.25f, pipRotationDeg = 10f
         )
-        assertEquals(0.5f, p.x, 1e-6f)
-        assertEquals(0.5f, p.y, 1e-6f)
-        assertEquals(0.5f, p.scale, 1e-6f)
-        assertEquals(40f, p.rotationDeg, 1e-6f)
+        assertEquals(0.5f, p.x!!, 1e-6f)
+        assertEquals(0.5f, p.y!!, 1e-6f)
+        assertEquals(0.5f, p.scale!!, 1e-6f)
+        assertEquals(40f, p.rotationDeg!!, 1e-6f)
     }
 
     @Test
@@ -167,7 +167,7 @@ class FreeClipTransformTest {
             FreeClipTransform(rawRotationDeg = 400f),
             pipX = 0.5f, pipY = 0.5f, pipScale = 0.25f, pipRotationDeg = 0f
         )
-        assertEquals(40f, p.rotationDeg, 1e-6f)
+        assertEquals(40f, p.rotationDeg!!, 1e-6f)
     }
 
     @Test
@@ -176,12 +176,12 @@ class FreeClipTransformTest {
             FreeClipTransform(zoom = 100f),
             pipX = 0.5f, pipY = 0.5f, pipScale = 0.25f, pipRotationDeg = 0f
         )
-        assertEquals(MediaClipPipScaleConstants.MAX, p.scale, 1e-6f)
+        assertEquals(MediaClipPipScaleConstants.MAX, p.scale!!, 1e-6f)
         val small = freeToPersistedOverlay(
             FreeClipTransform(zoom = 0.001f),
             pipX = 0.5f, pipY = 0.5f, pipScale = 0.05f, pipRotationDeg = 0f
         )
-        assertEquals(MediaClipPipScaleConstants.MIN, small.scale, 1e-6f)
+        assertEquals(MediaClipPipScaleConstants.MIN, small.scale!!, 1e-6f)
     }
 
     @Test

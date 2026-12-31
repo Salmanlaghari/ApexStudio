@@ -7,18 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +48,9 @@ private fun brollTime(ms: Long): String {
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
 
+/** Inline tappable action chip (Box/Text). Must be @Composable so it can be
+ * used from composable contexts such as LyricBrollLineCard.
+ */
 @Composable
 fun LyricBrollAction(label: String, color: Color, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
@@ -64,7 +61,7 @@ fun LyricBrollAction(label: String, color: Color, enabled: Boolean = true, onCli
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
-        Text(label, color = if (enabled) color else ApexPalette.TextTertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = if (enabled) color else ApexPalette.TextTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -90,7 +87,7 @@ private fun LyricBrollLineCard(
             if (line.moodLabel != null) "Mood: ${line.moodLabel} • keywords: ${line.detectedKeywords.joinToString(", ")}"
             else "No mood detected. Type your own search word below.",
             color = if (line.moodLabel != null) ApexPalette.NeonCyan else ApexPalette.NeonAmber,
-            fontSize = 10.sp
+            fontSize = 11.sp
         )
         // Editable query (manual override) + Search
         Row(
@@ -122,7 +119,7 @@ private fun LyricBrollLineCard(
                 vm.searchLyricBrollLine(line.index)
             }
         }
-        line.error?.let { Text(it, color = ApexPalette.NeonAmber, fontSize = 10.sp) }
+        line.error?.let { Text(it, color = ApexPalette.NeonAmber, fontSize = 11.sp) }
 
         if (line.appliedClipId != null) {
             Row(
@@ -131,8 +128,8 @@ private fun LyricBrollLineCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Applied: ${line.appliedTitle.orEmpty()}", color = ApexPalette.NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text("Attribution: ${line.appliedAttribution.orEmpty()}", color = ApexPalette.TextSecondary, fontSize = 9.sp)
+                    Text("Applied: ${line.appliedTitle.orEmpty()}", color = ApexPalette.NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Attribution: ${line.appliedAttribution.orEmpty()}", color = ApexPalette.TextSecondary, fontSize = 11.sp)
                 }
                 LyricBrollAction("Remove", ApexPalette.NeonAmber) { vm.removeLyricBrollClip(line.index) }
             }
@@ -141,7 +138,7 @@ private fun LyricBrollLineCard(
         if (line.results.isNotEmpty()) {
             Text(
                 if (line.appliedClipId != null) "Pick a clip to replace the current B-Roll:" else "Pick a free stock clip to apply:",
-                color = ApexPalette.TextSecondary, fontSize = 10.sp
+                color = ApexPalette.TextSecondary, fontSize = 11.sp
             )
             line.results.forEach { item: StockItem ->
                 Row(
@@ -150,10 +147,10 @@ private fun LyricBrollLineCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(item.title.take(60), color = ApexPalette.TextPrimary, fontSize = 10.sp)
+                        Text(item.title.take(60), color = ApexPalette.TextPrimary, fontSize = 11.sp)
                         Text(
                             "${item.creator} • ${item.license} • ${item.source}",
-                            color = ApexPalette.TextTertiary, fontSize = 9.sp
+                            color = ApexPalette.TextTertiary, fontSize = 11.sp
                         )
                     }
                     LyricBrollAction(
@@ -167,7 +164,12 @@ private fun LyricBrollLineCard(
     }
 }
 
-/** Lyric-aware B-Roll bottom sheet. Nothing is applied until the user picks a clip. */
+/** Lyric-aware B-Roll bottom sheet. Nothing is applied until the user picks a clip.
+ *
+ * Compact bottom sheet below the preview and above the timeline/dock with a
+ * scrollable list (no fixed 380dp height that gets cut off) and default text
+ * sizes so results stay readable on small phones.
+ */
 @Composable
 fun LyricBrollPanel(
     state: EditorState,
@@ -176,74 +178,56 @@ fun LyricBrollPanel(
 ) {
     val lines = state.lyricBrollLines
     var fitToLine by remember { mutableStateOf(true) }
-    Column(
+    EditorCompactBottomSheet(
+        onDismiss = { vm.closeLyricBrollPanel() },
         modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            .background(ApexPalette.BgSurface.copy(alpha = 0.98f))
-            .border(1.dp, ApexPalette.NeonCyan.copy(alpha = 0.4f), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
+        EditorCompactSheetHeader(
+            title = "Lyric B-Roll",
+            subtitle = "Free stock suggestions from the current lyrics",
+            onClose = { vm.closeLyricBrollPanel() }
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
-                Text("Lyric B-Roll", color = ApexPalette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "Suggestions from free stock • nothing applies until you pick a clip",
-                    color = ApexPalette.TextTertiary, fontSize = 10.sp
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LyricBrollAction("Reload lines", ApexPalette.NeonCyan) { vm.refreshLyricBrollLines() }
-                LyricBrollAction("Search all", ApexPalette.NeonCyan) { vm.searchAllLyricBrollLines() }
-                Box(
-                    modifier = Modifier
-                        .padding(start = 6.dp)
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(ApexPalette.BgElevated)
-                        .clickable { vm.closeLyricBrollPanel() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.Close, contentDescription = "Close Lyric B-Roll", tint = ApexPalette.TextSecondary, modifier = Modifier.size(15.dp))
-                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                EditorCompactGhostButton("Reload lines", onClick = { vm.refreshLyricBrollLines() })
+                EditorCompactGhostButton("Search all", onClick = { vm.searchAllLyricBrollLines() })
             }
         }
-        Spacer(Modifier.height(6.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Fit clip duration to the lyric line", color = ApexPalette.TextPrimary, fontSize = 11.sp)
-                Text("Placement: Overlay (PiP) — works in preview and export", color = ApexPalette.TextSecondary, fontSize = 9.sp)
-                Text(StockMediaApi.COPYRIGHT_NOTICE, color = ApexPalette.TextTertiary, fontSize = 9.sp)
+                Text("Fit clip duration to the lyric line", color = ApexPalette.TextPrimary, fontSize = 12.sp)
+                Text("Placement: Overlay (PiP) — works in preview and export", color = ApexPalette.TextSecondary, fontSize = 11.sp)
+                Text(StockMediaApi.COPYRIGHT_NOTICE, color = ApexPalette.TextTertiary, fontSize = 11.sp)
             }
             Switch(checked = fitToLine, onCheckedChange = { fitToLine = it })
         }
-        Spacer(Modifier.height(6.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(380.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (lines.isEmpty()) {
                 Text(
                     "No lyric/caption lines found. Add captions first (Text → Captions) or import a subtitle file, then tap Reload lines.",
-                    color = ApexPalette.NeonAmber, fontSize = 11.sp
+                    color = ApexPalette.NeonAmber, fontSize = 12.sp
                 )
             } else {
                 lines.forEach { line ->
                     LyricBrollLineCard(line = line, fitToLine = fitToLine, vm = vm)
                 }
             }
-            Spacer(Modifier.height(6.dp))
         }
     }
 }

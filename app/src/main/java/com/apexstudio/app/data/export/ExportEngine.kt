@@ -44,8 +44,10 @@ import com.apexstudio.app.data.color.ColorStudioGrade
 import com.apexstudio.app.data.color.hasValidRenderParameters
 import com.apexstudio.app.data.color.isProjectColorGradeTarget
 import com.apexstudio.app.data.color.toLutTexture
-import com.apexstudio.app.domain.model.DenoiseStrength
+import com.apexstudio.app.domain.model.APEX_WATERMARK_DEFAULT_TEXT
+import com.apexstudio.app.domain.model.APEX_WATERMARK_OVERLAY_ID
 import com.apexstudio.app.domain.model.ChromaKeySettings
+import com.apexstudio.app.domain.model.DenoiseStrength
 import com.apexstudio.app.domain.model.hasValidParameters as hasValidChromaParameters
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.resolveMaskAt
@@ -2523,6 +2525,8 @@ class ExportEngine(private val context: Context) {
      * Position is normalized to the output frame, so it stays in the top-right
      * corner in 16:9, 9:16 and 1:1 and does not cover centre content. It is a
      * plain text overlay (same sprite renderer as captions), not an AI effect.
+     * The default copy is the short [APEX_WATERMARK_DEFAULT_TEXT] ("ApexStudio");
+     * the previous "A ApexStudio 4K" baked-in spelling was removed.
      */
     internal fun buildApexWatermarkExportEffects(
         aspectRatio: Float
@@ -2532,8 +2536,8 @@ class ExportEngine(private val context: Context) {
             TextOverlayGlEffect(
                 context,
                 TextOverlay(
-                    id = com.apexstudio.app.domain.model.APEX_WATERMARK_OVERLAY_ID,
-                    text = "A ApexStudio 4K",
+                    id = APEX_WATERMARK_OVERLAY_ID,
+                    text = APEX_WATERMARK_DEFAULT_TEXT,
                     x = 0.97f,
                     y = 0.048f,
                     sizeScale = 0.36f,

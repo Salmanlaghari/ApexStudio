@@ -344,21 +344,21 @@ internal fun QualityEnhanceSheetContent(
     var exportSelection by remember { mutableStateOf(QualityExportSelection()) }
     var selectedEnhanceMode by remember { mutableStateOf(QualityEnhanceMode.ORIGINAL) }
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 470.dp)
-            .testTag("quality_enhance_sheet"),
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        color = EditorPalette.BgSurface,
-        border = BorderStroke(1.dp, QualityAccentPurple.copy(alpha = 0.4f))
+    // Compact bottom sheet: anchored below the preview, above the timeline/dock,
+    // with a bounded max height and a scrollable body so it never covers the
+    // preview or hides it behind a full-screen dim. The export/upscale progress
+    // strip lives INSIDE the panel (see QualityExportStrip) so a running
+    // "Enhancing video" is visible while the preview stays visible.
+    EditorCompactBottomSheet(
+        onDismiss = onClose,
+        maxHeight = 560.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Header + Undo/Redo + Before/After split compare + Close
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -393,7 +393,7 @@ internal fun QualityEnhanceSheetContent(
                         compareEnabled = next
                         onCompareToggle(next, compareSplit)
                     },
-                    height = 44.dp,
+                    height = 40.dp,
                     testTag = "quality_compare_toggle",
                     contentDescription = "Before and after split compare"
                 )
@@ -402,7 +402,7 @@ internal fun QualityEnhanceSheetContent(
                     label = "",
                     onClick = onUndo,
                     enabled = state.canUndo,
-                    height = 44.dp,
+                    height = 40.dp,
                     testTag = "quality_undo_button",
                     contentDescription = "Undo"
                 )
@@ -411,7 +411,7 @@ internal fun QualityEnhanceSheetContent(
                     label = "",
                     onClick = onRedo,
                     enabled = state.canRedo,
-                    height = 44.dp,
+                    height = 40.dp,
                     testTag = "quality_redo_button",
                     contentDescription = "Redo"
                 )
@@ -419,7 +419,7 @@ internal fun QualityEnhanceSheetContent(
                     icon = Icons.Default.Close,
                     label = "",
                     onClick = onClose,
-                    height = 44.dp,
+                    height = 40.dp,
                     testTag = "quality_close_button",
                     contentDescription = "Close Quality Enhance"
                 )

@@ -772,6 +772,16 @@ data class TextMaskKeyframe(
 
 const val APEX_WATERMARK_OVERLAY_ID = "apexstudio-watermark"
 
+/**
+ * Default visible copy of the baked ApexStudio corner watermark. It used to read
+ * "A ApexStudio 4K" (with the legacy "A " prefix and the output-resolution
+ * suffix baked into the artwork); device users reported the preview and export
+ * showing a stray "A " and a 4K tag on 1080p/720p exports, so the default is
+ * now simply "ApexStudio". Keep this as the single source of truth for both
+ * the live preview and the export.
+ */
+const val APEX_WATERMARK_DEFAULT_TEXT = "ApexStudio"
+
 /** UI-only placeholder for empty text overlays; never persisted or rendered on export. */
 const val TEXT_OVERLAY_PLACEHOLDER = "TEXT"
 

@@ -40,12 +40,12 @@ internal object WorkspaceFilterThumbnailGenerator {
                     settings = com.apexstudio.app.data.drive.ShaderSettingsStore.get(id)
                         .copy(strength = strength),
                     animated = shader.isAnimated,
-                )?.asImageBitmap() ?: base.asImageBitmap()
+                )?.asImageBitmap() ?: base.copy(base.config ?: Bitmap.Config.ARGB_8888, false).asImageBitmap()
             } else {
                 applyPreset(base, id, strength).asImageBitmap()
             }
             } catch (_: Exception) {
-                base.asImageBitmap()
+                base.copy(base.config ?: Bitmap.Config.ARGB_8888, false).asImageBitmap()
             }
         }
         if (base !== source && !base.isRecycled) base.recycle()

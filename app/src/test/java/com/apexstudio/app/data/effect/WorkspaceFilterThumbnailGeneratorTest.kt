@@ -2,11 +2,16 @@ package com.apexstudio.app.data.effect
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import com.apexstudio.app.domain.model.WorkspaceFilterPresetAdditions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -158,6 +163,20 @@ class WorkspaceFilterThumbnailGeneratorTest {
         assertThrows(IllegalArgumentException::class.java) {
             WorkspaceFilterThumbnailGenerator.applyPreset(source, "unknown-effect")
         }
+    }
+
+    @Test
+    fun `generate fallback thumbnails are not recycled with their base`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val result = WorkspaceFilterThumbnailGenerator.generate(
+            context = context,
+            source = null,
+            presetIds = listOf("unknown-effect-id"),
+        )
+        assertEquals(1, result.size)
+        val bitmap = result.values.first().asAndroidBitmap()
+        assertFalse("Fallback thumbnail must stay usable after base is recycled", bitmap.isRecycled)
+        bitmap.getPixel(0, 0)
     }
 
 }

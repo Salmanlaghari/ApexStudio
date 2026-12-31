@@ -3,6 +3,7 @@ package com.apexstudio.app.data.text
 import com.apexstudio.app.domain.model.TextOverlay
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -188,10 +189,30 @@ class TextAnimEngineRegistryTest {
 
     @Test
     fun `engine sample equals registry render for the same params`() {
-        val preset = TextAnimPresetRegistry.presets.first { it.id.contains("kinetic", ignoreCase = true) }
+        // Pick a real kinetic, INTRO_OUTRO preset by id (no `|| true` fallback):
+        // POP_SPRING intro + FADE_OUT outro, so the outro must NOT reuse the
+        // intro engine id (see render()).
+        val preset = TextAnimPresetRegistry.presets.first {
+            it.id == "ae-kinetic-pop-burst"
+        }
         val params = TextAnimPresetRegistry.Params(durationMs = 700L, intensity = 0.6f, direction = "RIGHT")
         val base = overlay()
-        val t = 900L
+        // Sample INSIDE the outro window so the outro actually runs: the
+        // cycle is intro + hold + outro + gap; pick a time after the intro
+        // span and before the cycle ends.
+        val cycle = TextAnimationAssist.cycleMs(
+            TextAnimationAssist.Candidate(
+                introType = preset.intro,
+                outroType = preset.outro,
+                introDurationMs = params.durationMs,
+                outroDurationMs = params.durationMs,
+                staggerMode = preset.stagger.name,
+                staggerAmount = params.intensity
+            ).clamped()
+        )
+        val introSpan = if (TextAnimEngine.normalizeIntro(preset.intro) == "NONE") 0L else params.durationMs
+        val t = introSpan + (cycle / 3L)  // inside the outro/hold region
+        assertTrue("sample time $t should be inside cycle $cycle", t in 0 until cycle)
         val viaRegistry = TextAnimPresetRegistry.render(preset, params, base, t)
         val viaEngine = TextAnimEngine.compute(
             base.copy(
@@ -209,6 +230,55 @@ class TextAnimEngineRegistryTest {
         assertEquals(viaEngine.alpha, viaRegistry.alpha, 0.0001f)
         assertEquals(viaEngine.scaleX, viaRegistry.scaleX, 0.0001f)
         assertEquals(viaEngine.transYFrac, viaRegistry.transYFrac, 0.0001f)
+    }
+
+    @Test
+    fun `intro_outro preset does not replay the intro as its outro`() {
+        val preset = TextAnimPresetRegistry.presets.first { it.id == "ae-kinetic-pop-burst" }
+        // The outro engine id must be the preset's OWN outro (FADE_OUT),
+        // not the intro engine id (POP_SPRING) — otherwise INTRO_OUTRO
+        // plays the entrance twice.
+        val outroId = TextAnimPresetRegistry.engineIdOf(preset)
+        val introNorm = TextAnimEngine.normalizeIntro(preset.intro)
+        val outroNorm = TextAnimEngine.normalizeOutro(preset.outro)
+        assertNotEquals(
+            "outro must not reuse the intro engine id",
+            introNorm,
+            outroNorm
+        )
+        // And the registry render must use the distinct outro id.
+        val params = TextAnimPresetRegistry.Params(durationMs = 600L, intensity = 1f)
+        val base = overlay()
+        val cycle = TextAnimationAssist.cycleMs(
+            TextAnimationAssist.Candidate(
+                introType = preset.intro,
+                outroType = preset.outro,
+                introDurationMs = params.durationMs,
+                outroDurationMs = params.durationMs,
+                staggerMode = preset.stagger.name,
+                staggerAmount = params.intensity
+            ).clamped()
+        )
+        val t = params.durationMs + cycle / 3L  // well past the intro
+        val state = TextAnimPresetRegistry.render(preset, params, base, t)
+        // FADE_OUT settles alpha toward 0; a wrongly-replayed POP_SPRING
+        // outro would still be mid-scale. Compare against an explicit
+        // engine compute with the real outro id.
+        val expected = TextAnimEngine.compute(
+            base.copy(
+                animationType = preset.intro,
+                animationDurationMs = params.durationMs,
+                animationIntensity = params.intensity,
+                animationDirection = params.direction,
+                outroAnimationType = preset.outro,  // real outro, not the intro id
+                outroAnimationDurationMs = params.durationMs,
+                staggerMode = "WHOLE",
+                staggerAmount = params.intensity
+            ),
+            t
+        )
+        assertEquals(expected.alpha, state.alpha, 0.0001f)
+        assertEquals(expected.scaleX, state.scaleX, 0.0001f)
     }
 
     // ------------------------------------------------------------------

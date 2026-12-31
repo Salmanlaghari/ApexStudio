@@ -164,8 +164,6 @@ fun PlaybackControlBar(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(sideBalanceWidth))
-                TransportIconButton(Icons.AutoMirrored.Filled.Undo, "Undo", canUndo, onUndo, buttonWidth = iconWidth)
-                TransportIconButton(Icons.AutoMirrored.Filled.Redo, "Redo", canRedo, onRedo, buttonWidth = iconWidth)
             }
             Row(
                 modifier = Modifier.weight(1f),

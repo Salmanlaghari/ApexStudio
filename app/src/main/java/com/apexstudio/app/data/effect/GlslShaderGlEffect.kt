@@ -79,7 +79,7 @@ class GlslShaderGlEffect(
                 } catch (e: Exception) {
                     throw VideoFrameProcessingException(
                         "Failed to compile downloaded filter shader",
-                        compiled.exceptionOrNull(),
+                        compiled.exceptionOrNull() ?: e,
                     )
                 }
                 fallbackProgram = true

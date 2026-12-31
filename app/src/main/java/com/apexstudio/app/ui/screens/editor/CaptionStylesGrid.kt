@@ -62,6 +62,7 @@ fun CaptionStylesGrid(
     enabled: Boolean = true,
     onSelectStyle: (String) -> Unit,
     onApplyToAllChange: (Boolean) -> Unit,
+    showApplyToAll: Boolean = true,
     onResetStyle: () -> Unit = { onSelectStyle(CaptionStyles.CLASSIC_ID) },
     onDone: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -160,7 +161,7 @@ fun CaptionStylesGrid(
         )
 
         // Footer: "Apply to all" checkmark toggle matching reference screenshot
-        Row(
+        if (showApplyToAll) Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .minimumInteractiveComponentSize()

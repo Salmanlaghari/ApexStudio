@@ -147,7 +147,7 @@ class KeyframeSystemTest {
     fun `dot derived per property filter opacity dot present only when opacity keys exist`() {
         val clip = videoClip().copy(
             opacityKeyframes = listOf(Keyframe(500L, 0.5f)),
-            scaleKeyframes = listOf(Keyframe(500L, 2f))
+            transform = Transform(scaleKeyframes = listOf(Keyframe(500L, 2f)))
         )
         assertTrue(clip.opacityKeyframes.isNotEmpty())
         assertTrue(clip.transform.scaleKeyframes.isNotEmpty())

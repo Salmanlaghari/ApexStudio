@@ -91,9 +91,7 @@ class KeyframeSystemTest {
         )
         // Playhead preview samples the same KeyframeTrack path as export (KeyframeAnimationEffect).
         assertEquals(0f, clip.opacityAt(0L), 0f)
-        // The outgoing key owns the typed timeline segment's EASE_IN curve.
-        assertEquals(0f, clip.opacityAt(0L), 0f)
-        // Midpoint on EASE_IN is t^2.
+        // The outgoing key owns the typed timeline segment's EASE_IN curve (t^2 at midpoint = 0.25).
         assertEquals(0.25f, clip.opacityAt(500L), 0.001f)
         assertEquals(1f, clip.opacityAt(1_000L), 0f)
     }

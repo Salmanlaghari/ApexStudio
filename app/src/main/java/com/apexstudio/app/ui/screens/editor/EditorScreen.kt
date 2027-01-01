@@ -3139,6 +3139,7 @@ private fun EditorScreenContent(
                 vm = vm,
                 mediaPicker = mediaPicker,
                 horizontalProjectLayout = horizontalProjectLayout,
+                overlayIsVideo = effectiveOverlayIsVideo,
                         onFaceTrack = { showLocalAnalysis = true; activateLocalEditorPanel(EditorPanelKey.LOCAL_ANALYSIS) },
                 // Grouped Effects sheet (Video/Body/Photo/Smart); the
                 // per-clip workspace stays reachable from its Video group.
@@ -3485,8 +3486,7 @@ private fun EditorScreenContent(
     // Photo Properties side panel (Opacity / Scale / Speed / Volume + PiP
     // frame) for the selected photo clip. Sits below the preview.
     val photoPropertiesClip = currentSelectedClip?.takeIf {
-        it.type == ClipType.IMAGE ||
-            (it.type == ClipType.OVERLAY && effectiveOverlayIsVideo[it.id] == false)
+        it.isPhotoClip(effectiveOverlayIsVideo)
     }
     if (activeEditorPanel == EditorPanelKey.PHOTO_PROPERTIES && state.photoPropertiesPanelOpen && photoPropertiesClip != null) {
         Box(

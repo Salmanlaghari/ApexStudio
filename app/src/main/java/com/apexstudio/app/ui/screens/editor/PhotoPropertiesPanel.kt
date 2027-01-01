@@ -45,10 +45,10 @@ import com.apexstudio.app.presentation.viewmodel.commitClipScaleLive
 import com.apexstudio.app.presentation.viewmodel.commitClipSpeedLive
 import com.apexstudio.app.presentation.viewmodel.commitClipVolumeLive
 import com.apexstudio.app.presentation.viewmodel.closePhotoPropertiesPanel
+import com.apexstudio.app.presentation.viewmodel.setClipScaleAtPlayheadLive
 import com.apexstudio.app.presentation.viewmodel.setClipOpacityKeyframeLive
 import com.apexstudio.app.presentation.viewmodel.setClipSpeedLive
 import com.apexstudio.app.presentation.viewmodel.setClipVolumeLive
-import com.apexstudio.app.presentation.viewmodel.setPhotoClipScaleAtPlayhead
 
 /** Premium purple tokens for the Photo Properties side panel. */
 private object PhotoPropertiesTokens {
@@ -79,19 +79,24 @@ fun PhotoPropertiesPanel(
     val baseSpeed = clip.speedMultiplier.coerceIn(0.1f, 10f)
     val baseVolume = (clip.volume.coerceIn(0f, 2f) / 2f).coerceIn(0f, 1f)
     // Local drafts keyed on the clip ONLY (not the playhead) so a playing
-    // timeline does not snap the slider back mid-drag. Values re-sync
-    // explicitly when the clip changes or when the user finishes a drag.
+    // timeline does not snap the slider mid-drag. They re-sync from the
+    // clip when the user is NOT dragging (playhead advanced externally or
+    // the clip changed), and on clip change.
     var opacity by remember(clip.id) { mutableStateOf(baseOpacity) }
     var scale by remember(clip.id) { mutableStateOf(baseScale) }
     var speed by remember(clip.id) { mutableStateOf(baseSpeed) }
     var volume by remember(clip.id) { mutableStateOf(baseVolume) }
+    var isDragging by remember(clip.id) { mutableStateOf(false) }
 
-    // Re-sync drafts when the selected clip changes.
-    LaunchedEffect(clip.id) {
-        opacity = baseOpacity
-        scale = baseScale
-        speed = baseSpeed
-        volume = baseVolume
+    // Re-sync drafts when the clip changes, or when the playhead moves
+    // while the user is NOT dragging a slider (external/playhead edits).
+    LaunchedEffect(clip.id, playheadMs, isDragging) {
+        if (!isDragging) {
+            opacity = baseOpacity
+            scale = baseScale
+            speed = baseSpeed
+            volume = baseVolume
+        }
     }
 
     Column(
@@ -153,26 +158,30 @@ fun PhotoPropertiesPanel(
             valueLabel = "${(opacity * 100).toInt()}%",
             value = opacity,
             valueRange = 0f..1f,
+            onDragStart = { isDragging = true },
             onChange = { newValue ->
                 opacity = newValue
                 vm.setClipOpacityKeyframeLive(clip.id, newValue, playheadMs)
             },
             onCommit = {
+                isDragging = false
                 vm.commitClipOpacityLive(clip.id)
             }
         )
-        // Scale: live update at the panel's playhead (not the VM's live
-        // playhead), commit on release.
+        // Scale: live scale-only key at the panel's playhead (non-persisting),
+        // commit on release.
         PropSlider(
             label = "Scale",
             valueLabel = "${(scale * 100).toInt()}%",
             value = scale,
             valueRange = 0.1f..8f,
+            onDragStart = { isDragging = true },
             onChange = { newValue ->
                 scale = newValue
-                vm.setPhotoClipScaleAtPlayhead(clip.id, newValue, playheadMs)
+                vm.setClipScaleAtPlayheadLive(clip.id, newValue, playheadMs)
             },
             onCommit = {
+                isDragging = false
                 vm.commitClipScaleLive(clip.id)
             }
         )
@@ -182,11 +191,13 @@ fun PhotoPropertiesPanel(
             valueLabel = "${"%.2f".format(speed)}x",
             value = speed,
             valueRange = 0.1f..10f,
+            onDragStart = { isDragging = true },
             onChange = { newValue ->
                 speed = newValue
                 vm.setClipSpeedLive(clip.id, newValue)
             },
             onCommit = {
+                isDragging = false
                 vm.commitClipSpeedLive(clip.id)
             }
         )
@@ -196,17 +207,20 @@ fun PhotoPropertiesPanel(
             valueLabel = "${(volume * 100).toInt()}%",
             value = volume,
             valueRange = 0f..1f,
+            onDragStart = { isDragging = true },
             onChange = { newValue ->
                 volume = newValue
                 vm.setClipVolumeLive(clip.id, newValue * 2f)
             },
             onCommit = {
+                isDragging = false
                 vm.commitClipVolumeLive(clip.id)
             }
         )
 
         Text(
-            text = "Values apply at the playhead and persist when you release a slider.",
+            text = "Opacity and Scale key the playhead; Speed and Volume are clip-wide. " +
+                "Values persist when you release a slider.",
             color = Color(0xFF9C93B8),
             fontSize = 11.sp
         )
@@ -219,6 +233,7 @@ private fun PropSlider(
     valueLabel: String,
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
+    onDragStart: () -> Unit = {},
     onChange: (Float) -> Unit,
     onCommit: () -> Unit = {}
 ) {
@@ -234,7 +249,10 @@ private fun PropSlider(
         Slider(
             value = value.coerceIn(valueRange.start, valueRange.endInclusive),
             valueRange = valueRange,
-            onValueChange = onChange,
+            onValueChange = { newValue ->
+                onDragStart()
+                onChange(newValue)
+            },
             onValueChangeFinished = onCommit,
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,

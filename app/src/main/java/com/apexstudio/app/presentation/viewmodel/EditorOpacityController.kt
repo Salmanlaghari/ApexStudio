@@ -1,11 +1,7 @@
 package com.apexstudio.app.presentation.viewmodel
 
-import com.apexstudio.app.domain.model.ClipType
-import com.apexstudio.app.domain.model.KeyframeParam
 import com.apexstudio.app.domain.model.timeline.Curve
 import com.apexstudio.app.domain.model.timeline.VideoAnimationProperty
-import com.apexstudio.app.domain.model.timeline.animationTransformAt
-import com.apexstudio.app.ui.screens.editor.hasKnownStillImageFilename
 import com.apexstudio.app.domain.model.timeline.removeOpacityKeyframeAt
 import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
@@ -107,14 +103,16 @@ fun EditorViewModel.clipOpacityAtPlayhead(clipId: String): Float {
  */
 fun EditorViewModel.setClipSpeedLive(clipId: String, multiplier: Float) {
     val clamped = multiplier.coerceIn(0.1f, 10f)
+    // Non-persisting: no refreshTimelineDuration() (that persists) and no
+    // disk write per tick. Duration refreshes on commit.
     updateClip(clipId, persist = false) { it.copy(speedMultiplier = clamped, speedPoints = emptyList()) }
     _state.update { it.copy(playbackSpeed = clamped) }
-    refreshTimelineDuration()
 }
 
 /** Commit a streamed speed drag (called from onValueChangeFinished). */
 fun EditorViewModel.commitClipSpeedLive(clipId: String) {
     persistProject()
+    refreshTimelineDuration()
 }
 
 /**
@@ -159,53 +157,49 @@ fun EditorViewModel.commitClipScaleLive(clipId: String) {
 }
 
 /**
- * Set the selected photo clip's scale (zoom) at [playheadMs].
- *
- * Scale is always keyframe-backed: a keyframe-less clip has no transform
- * field to write, so we seed a keyframe at [playheadMs] carrying the
- * clip's CURRENT effective opacity/volume (never identity — seeding
- * identity would silently pin opacity 1.00 / volume 1.00 over the clip
- * base), then upsert the SCALE value. Overlay layer clips store an
- * absolute overlay transform on the shared track, so the same upsert
- * path scales them; there is no separate pipScale field to write from a
- * slider.
+ * Live (non-persisting) scale at [playheadMs]: writes ONLY a SCALE key on
+ * the shared typed track via [VideoClip.upsertAnimationValue] SCALE, so it
+ * never writes OPACITY/VOLUME keys (which would override base values and
+ * conflict with clip-wide writes). Commit with [commitClipScaleLive].
  */
-fun EditorViewModel.setPhotoClipScaleAtPlayhead(clipId: String, scale: Float, playheadMs: Long) {
+fun EditorViewModel.setClipScaleAtPlayheadLive(clipId: String, scale: Float, playheadMs: Long) {
     val original = _state.value.project ?: return
-    val clip = original.clips.firstOrNull { it.id == clipId } ?: return
-    val clampedScale = scale.coerceIn(0.1f, 8f)
     val targetTime = playheadMs.coerceIn(0L, original.durationMs.coerceAtLeast(0L))
-    // Read the clip's CURRENT effective transform (not identity) so a
-    // seeded key preserves existing opacity/volume/saturation pins.
+    val clamped = scale.coerceIn(0.1f, 8f)
     val synced = original.syncSharedTimeline(importLegacyAnimation = true)
-    val shared = synced.sharedVideoClip(clipId)
-    val effective = shared?.animationTransformAt(targetTime)
-    if (clip.keyframes.keyframes.isEmpty()) {
-        // Seed a keyframe carrying the clip's effective transform (opacity,
-        // volume, scale, saturation all preserved) instead of identity.
-        if (effective != null) {
-            addKeyframe(clipId, targetTime, effective)
-        } else {
-            addKeyframe(clipId, targetTime)
-        }
+    val updated = synced.updateSharedVideoClip(clipId) { current ->
+        // Scale-only upsert: leaves opacity/volume/other tracks untouched.
+        current.upsertAnimationValue(
+            VideoAnimationProperty.SCALE, targetTime, clamped, curve = Curve.SMOOTH
+        )
     }
-    upsertKeyframeParam(clipId, targetTime, KeyframeParam.SCALE, clampedScale)
+    _state.update { current -> if (current.project?.id == original.id) current.copy(project = updated) else current }
 }
 
+/** Commit a streamed scale drag (called from onValueChangeFinished). */
+fun EditorViewModel.commitClipScaleLive(clipId: String) {
+    persistProject()
+}
+
+/**
+ * Set the selected photo clip's scale (zoom) at [playheadMs].
+ *
+ * Writes ONLY a SCALE key via [VideoClip.upsertAnimationValue] SCALE — never
+ * a full-keyframe seed, so it does not create/override OPACITY or VOLUME
+ * keys that would shadow the clip base values. A keyframe-less clip gets a
+ * scale-only key directly (no identity seed). Overlay layer clips store an
+ * absolute overlay transform on the shared track, so the same path scales
+ * them; there is no separate pipScale field to write from a slider.
+ */
 /** Open / close the Photo Properties side panel. */
-fun EditorViewModel.openPhotoPropertiesPanel() {
+fun EditorViewModel.openPhotoPropertiesPanel(overlayIsVideo: Map<String, Boolean> = emptyMap()) {
     val clipId = _state.value.selectedClipId
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
-    // Same predicate the photo edit sheet uses (see EditorScreen.photoEditClip):
-    // main-track IMAGE clips, or OVERLAY clips that resolved to a still image.
-    // NOTE: isOverlayLayerClip is true for EVERY ClipType.OVERLAY, so it must
-    // not be used to exclude overlays — test the resolved media kind instead.
-    val isPhoto = when (clip.type) {
-        ClipType.IMAGE -> true
-        ClipType.OVERLAY -> clip.hasKnownStillImageFilename()
-        else -> false
-    }
-    if (!isPhoto) return
+    // One shared predicate (domain MediaClip.isPhotoClip) — the same one the
+    // EditorScreen render uses — so open and render can never disagree.
+    // NOTE: isOverlayLayerClip is true for EVERY ClipType.OVERLAY, so it is
+    // deliberately not used here.
+    if (!clip.isPhotoClip(overlayIsVideo)) return
     _state.update { it.copy(photoPropertiesPanelOpen = true) }
 }
 

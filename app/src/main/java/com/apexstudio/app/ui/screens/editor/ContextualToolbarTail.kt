@@ -439,6 +439,9 @@ fun EditorBottomToolbarSection(
     vm: com.apexstudio.app.presentation.viewmodel.EditorViewModel,
     mediaPicker: com.apexstudio.app.data.picker.MediaPickerHelper,
     horizontalProjectLayout: Boolean = false,
+    // Resolved overlay video hints, shared with the Photo Properties open
+    // predicate so open and render use the same "is this a photo" logic.
+    overlayIsVideo: Map<String, Boolean> = emptyMap(),
     onAi: () -> Unit = {},
     onFaceTrack: () -> Unit = {},
     onDraw: () -> Unit = {},
@@ -975,7 +978,7 @@ fun EditorBottomToolbarSection(
         onPhotoMotion = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.MOTION) },
         onPhotoCanvas = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.CANVAS) },
         onPhotoAiEnhance = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.AI_ENHANCE) },
-        onPhotoProperties = { vm.openPhotoPropertiesPanel() },
+        onPhotoProperties = { _ -> vm.openPhotoPropertiesPanel(overlayIsVideo) },
         onCycleStickerCutout = {
             val sticker = selectedSticker
             if (sticker != null) {

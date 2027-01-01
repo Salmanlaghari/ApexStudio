@@ -11,6 +11,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.apexstudio.app.domain.model.WorkspaceEffectPresets
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,7 +77,10 @@ class WorkspaceFilterThumbnailGeneratorTest {
         val ids = listOf(
             "mono", "warm", "pixelate", "cartoon", "bubble", "hearts", "heartbeat", "ice",
             "split2", "split3", "vfx_chromatic_split", "vfx_scan_glitch", "vfx_light_leak",
-            "vfx_vignette", "vfx_edge_glow"
+            "vfx_vignette", "vfx_edge_glow", WorkspaceEffectPresets.FX_1994,
+            WorkspaceEffectPresets.FX_3D_GLASSES, WorkspaceEffectPresets.FX_ACID_BLOTTER,
+            WorkspaceEffectPresets.FX_APP_WINDOW, WorkspaceEffectPresets.FX_AURA,
+            WorkspaceEffectPresets.FX_BLURRED, WorkspaceEffectPresets.FX_CAMERA_SHAKE
         )
         ids.forEach { id ->
             val first = WorkspaceFilterThumbnailGenerator.applyPreset(source, id)
@@ -145,8 +149,10 @@ class WorkspaceFilterThumbnailGeneratorTest {
 
     @Test
     fun `every stack catalog entry has a renderable thumbnail preview`() {
-        val source = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).also {
-            Color.rgb(88, 112, 138)
+        val source = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply {
+            for (y in 0 until height) for (x in 0 until width) {
+                setPixel(x, y, Color.rgb(35 + x * 21, 48 + y * 19, 122 + (x + y) * 7))
+            }
         }
         val catalogIds = com.apexstudio.app.domain.model.EffectStack.catalog.map { it.id }
         catalogIds.filter { it != "colour_adjust" }.forEach { id ->
@@ -166,19 +172,18 @@ class WorkspaceFilterThumbnailGeneratorTest {
     }
 
     @Test
-    fun `generate fallback thumbnails are not recycled with their base`() {
-        runBlocking {
-            val context = ApplicationProvider.getApplicationContext<Context>()
-            val result = WorkspaceFilterThumbnailGenerator.generate(
-                context = context,
-                source = null,
-                presetIds = listOf("unknown-effect-id"),
-            )
-            assertEquals(1, result.size)
-            val bitmap = result.values.first().asAndroidBitmap()
-            assertFalse("Fallback thumbnail must stay usable after base is recycled", bitmap.isRecycled)
-            bitmap.getPixel(0, 0)
-        }
+    fun `generate fallback thumbnails are not recycled with their base`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val result = WorkspaceFilterThumbnailGenerator.generate(
+            context = context,
+            source = null,
+            presetIds = listOf("unknown-effect-id"),
+        )
+        assertEquals(1, result.size)
+        val bitmap = result.values.first().asAndroidBitmap()
+        assertFalse("Fallback thumbnail must stay usable after base is recycled", bitmap.isRecycled)
+        bitmap.getPixel(0, 0)
+        Unit
     }
 
 }

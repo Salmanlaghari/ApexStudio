@@ -77,7 +77,7 @@ class TransitionPreviewIntensityTest {
     }
 
     @Test
-    fun junctionIntensitySurvivesIntoThePreviewPlan() {
+    fun junctionIntensitySurvivesIntoTheTransitionPlan() {
         val clips = listOf(clip("v1", 0L, 10_000L), clip("v2", 10_000L, 20_000L))
         val junction = ClipTransition(
             id = "j",
@@ -87,20 +87,11 @@ class TransitionPreviewIntensityTest {
             durationMs = 500L,
             intensity = 0.25f
         )
-        val sample = buildBoundedTransitionPreviewSample(
-            clips[0], clips[1], "cross_dissolve", 500L
-        )!!
-        val planned = sample.plan.transitions.single().transition
+        val plan = ProjectTransitionTimeline.build(clips, listOf(junction))
+        val planned = plan.transitions.single().transition
         assertEquals(500L, planned.durationMs)
         assertEquals("cross_dissolve", planned.type)
-        @Suppress("unused")
-        val previewIntensityUnused = ClipTransition(
-    fromClipId = "",
-    toClipId = "",
-    type = "none",
-    durationMs = 1L,
-    intensity = 0f
-)
+        assertEquals(junction.intensity, planned.intensity, 0f)
         assertEquals(
             com.apexstudio.app.data.transition.TransitionEngine.resolve(
                 type = planned.type,

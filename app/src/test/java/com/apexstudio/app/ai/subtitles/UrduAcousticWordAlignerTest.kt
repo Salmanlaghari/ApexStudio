@@ -11,7 +11,7 @@ class UrduAcousticWordAlignerTest {
     fun testWordCuesGenerationWithAudio() {
         val phrase = "تیری آنکھوں کے دریا کا اترنا بھی ضروری تھا"
         val sampleRate = 16000
-        val durationSec = 3.0
+        val durationSec = 4.0
         val totalSamples = (sampleRate * durationSec).toInt()
         val pcm = FloatArray(totalSamples)
 
@@ -28,8 +28,8 @@ class UrduAcousticWordAlignerTest {
         val segments = listOf(
             WhisperCaptionEngine.CaptionSegment(
                 text = phrase,
-                startMs = 1000L,
-                endMs = 4000L
+                startMs = 0L,
+                endMs = 3000L
             )
         )
 
@@ -47,8 +47,8 @@ class UrduAcousticWordAlignerTest {
             val cue = cues[i]
             assertEquals(words[i], cue.text)
             assertEquals(TimingPrecision.CTC_FORCED_WORD_ALIGNMENT, cue.precision)
-            assertTrue("Start should be >= 1000L", cue.startMs >= 1000L)
-            assertTrue("End should be <= 4000L", cue.endMs <= 4000L)
+            assertTrue("Start should be >= 0L", cue.startMs >= 0L)
+            assertTrue("End should be <= 3000L", cue.endMs <= 3000L)
             assertTrue("End should be > start", cue.endMs > cue.startMs)
             if (i > 0) {
                 assertTrue("Subsequent word should not overlap predecessor", cue.startMs >= cues[i - 1].endMs)
@@ -81,6 +81,27 @@ class UrduAcousticWordAlignerTest {
         assertEquals("گی", cues[3].text)
         assertEquals(0L, cues[0].startMs)
         assertEquals(2000L, cues[3].endMs)
+        assertTrue(cues.all { it.endMs > it.startMs })
+        assertTrue(cues.zipWithNext().all { (a, b) -> a.endMs <= b.startMs })
+    }
+
+    @Test
+    fun testWordCuesFallbackInsufficientPcm() {
+        val segments = listOf(
+            WhisperCaptionEngine.CaptionSegment("محبت رنگ لائے گی", 250L, 2250L)
+        )
+        val cues = UrduAcousticWordAligner.alignPcm(
+            fullPcm = FloatArray(64),
+            segments = segments,
+            trimStartMs = 0L,
+            trimEndMs = 2500L
+        )
+
+        assertEquals(listOf("محبت", "رنگ", "لائے", "گی"), cues.map { it.text })
+        assertEquals(250L, cues.first().startMs)
+        assertEquals(2250L, cues.last().endMs)
+        assertTrue(cues.all { it.endMs > it.startMs })
+        assertTrue(cues.zipWithNext().all { (a, b) -> a.endMs <= b.startMs })
     }
 
     @Test

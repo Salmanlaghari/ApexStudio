@@ -44,8 +44,6 @@ object UrduAcousticWordAligner {
             decodeContext.ensureActive()
         } ?: throw IllegalArgumentException("Could not extract audio for Urdu word alignment")
 
-        if (fullPcm.isEmpty()) throw IllegalArgumentException("Audio stream is empty")
-
         coroutineContext.ensureActive()
         onProgress(0.3f)
 
@@ -111,19 +109,8 @@ object UrduAcousticWordAligner {
             val endSample = ((trimStartMs + segEndMs) * SAMPLE_RATE / 1000L).toInt().coerceIn(startSample, fullPcm.size)
             val segPcm = if (endSample > startSample) fullPcm.copyOfRange(startSample, endSample) else FloatArray(0)
 
-            if (segPcm.isEmpty()) {
-                val step = (segEndMs - segStartMs) / tokens.size
-                for (i in tokens.indices) {
-                    val wStart = segStartMs + i * step
-                    val wEnd = if (i == tokens.lastIndex) segEndMs else (wStart + step).coerceAtMost(segEndMs)
-                    allCues += WordCue(
-                        text = tokens[i].value,
-                        startMs = wStart,
-                        endMs = wEnd.coerceAtLeast(wStart + 40L),
-                        precision = TimingPrecision.CTC_FORCED_WORD_ALIGNMENT,
-                        confidence = 0.85f
-                    )
-                }
+            if (segPcm.size < FRAME_SIZE_SAMPLES || segDurationMs < maxOf(100L, tokens.size * 80L)) {
+                appendFallbackCues(allCues, tokens.map { it.value }, segStartMs, segEndMs)
                 onProgress((segIdx + 1).toFloat() / totalSegments)
                 return@forEachIndexed
             }
@@ -159,18 +146,18 @@ object UrduAcousticWordAligner {
 
             // Find speech boundaries within segment
             val maxEnergy = smoothed.maxOrNull() ?: 0f
+            if (maxEnergy < 1e-4f) {
+                appendFallbackCues(allCues, tokens.map { it.value }, segStartMs, segEndMs)
+                onProgress((segIdx + 1).toFloat() / totalSegments)
+                return@forEachIndexed
+            }
             val speechThreshold = (maxEnergy * 0.12f).coerceAtLeast(1e-4f)
             val firstSpeechFrame = smoothed.indexOfFirst { it >= speechThreshold }.takeIf { it >= 0 } ?: 0
             val lastSpeechFrame = smoothed.indexOfLast { it >= speechThreshold }.takeIf { it >= 0 } ?: (frameCount - 1)
 
-            val rawActiveStartMs = segStartMs + (firstSpeechFrame * HOP_SIZE_SAMPLES * 1000L / SAMPLE_RATE)
-            val activeStartMs = rawActiveStartMs.coerceIn(
-                segStartMs,
-                (segEndMs - 100L).coerceAtLeast(segStartMs)
-            )
-            val rawActiveEndMs = segStartMs + ((lastSpeechFrame + 1) * HOP_SIZE_SAMPLES * 1000L / SAMPLE_RATE)
-            val minEndMs = (activeStartMs + 100L).coerceAtMost(segEndMs)
-            val activeEndMs = rawActiveEndMs.coerceIn(activeStartMs, segEndMs).coerceAtLeast(minEndMs)
+            val activeStartMs = segStartMs + (firstSpeechFrame * HOP_SIZE_SAMPLES * 1000L / SAMPLE_RATE)
+            val activeEndMs = (segStartMs + ((lastSpeechFrame + 1) * HOP_SIZE_SAMPLES * 1000L / SAMPLE_RATE))
+                .coerceIn(activeStartMs + 100L, segEndMs)
 
             // Weight words by approximate syllable length (characters/vowels)
             val weights = tokens.map { it.value.length.coerceIn(1, 12).toFloat() }
@@ -200,12 +187,8 @@ object UrduAcousticWordAligner {
                     }
                 }
 
-                val minBoundaryMs = wordBoundaries.last() + 80L
-                val maxBoundaryMs = (activeEndMs - 80L * (tokens.size - 1 - i))
-                    .coerceAtLeast(minBoundaryMs)
                 val detectedMs = (segStartMs + (bestValleyFrame * HOP_SIZE_SAMPLES * 1000L / SAMPLE_RATE))
-                    .coerceIn(minBoundaryMs, maxBoundaryMs)
-                    .coerceAtMost(activeEndMs)
+                    .coerceIn(wordBoundaries.last() + 80L, activeEndMs - 80L * (tokens.size - 1 - i))
 
                 wordBoundaries.add(detectedMs)
             }
@@ -229,5 +212,38 @@ object UrduAcousticWordAligner {
         }
 
         return allCues
+    }
+
+    /** Distributes words across a phrase when there is too little usable acoustic evidence. */
+    private fun appendFallbackCues(
+        output: MutableList<WordCue>,
+        words: List<String>,
+        startMs: Long,
+        endMs: Long
+    ) {
+        if (words.isEmpty() || endMs - startMs < words.size.toLong()) return
+        val weights = words.map { it.length.coerceIn(1, 12).toLong() }
+        var remainingWeight = weights.sum().coerceAtLeast(1L)
+        var remainingDuration = endMs - startMs
+        var cursor = startMs
+
+        words.forEachIndexed { index, word ->
+            val next = if (index == words.lastIndex) {
+                endMs
+            } else {
+                val proportional = cursor + (remainingDuration.toDouble() * weights[index] / remainingWeight).toLong()
+                proportional.coerceIn(cursor + 1L, endMs - (words.size - index - 1L))
+            }
+            output += WordCue(
+                text = word,
+                startMs = cursor,
+                endMs = next,
+                precision = TimingPrecision.CTC_FORCED_WORD_ALIGNMENT,
+                confidence = 0.70f
+            )
+            remainingDuration -= next - cursor
+            remainingWeight -= weights[index]
+            cursor = next
+        }
     }
 }

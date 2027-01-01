@@ -237,6 +237,13 @@ internal object WorkspaceFilterThumbnailGenerator {
             WorkspaceEffectPresets.BACKGROUND_BLUR -> 35
             WorkspaceEffectPresets.DRAMATIC_LIGHTING -> 36
             WorkspaceEffectPresets.DASH_MAGNIFIER -> 42
+            WorkspaceEffectPresets.FX_1994 -> 43
+            WorkspaceEffectPresets.FX_3D_GLASSES -> 44
+            WorkspaceEffectPresets.FX_ACID_BLOTTER -> 45
+            WorkspaceEffectPresets.FX_APP_WINDOW -> 46
+            WorkspaceEffectPresets.FX_AURA -> 47
+            WorkspaceEffectPresets.FX_BLURRED -> 48
+            WorkspaceEffectPresets.FX_CAMERA_SHAKE -> 49
             else -> error("Unsupported shader effect preview: $id")
         }
         val aspect = width.toFloat() / height.toFloat()
@@ -246,6 +253,8 @@ internal object WorkspaceFilterThumbnailGenerator {
             8 -> 0.09f // sample at the first heartbeat peak, not its near-zero phase
             24 -> SCAN_GLITCH_SAMPLE_TIME_SECONDS
             42 -> 0.7f // dash lens mid-wobble, dashes clearly separated
+            43, 45, 48 -> 0.41f
+            49 -> 0.7f
             else -> 0f
         }
 
@@ -620,6 +629,80 @@ internal object WorkspaceFilterThumbnailGenerator {
                         val dash = smoothstep(0.03f, 0.10f, dashPhase) *
                             (1f - smoothstep(0.52f, 0.59f, dashPhase))
                         effected = mix(color, floatArrayOf(1f, 1f, 1f), ringBand * dash * 0.96f)
+                    }
+                    43 -> {
+                        // 1994: warm camcorder grade, deterministic chroma grain and scan roll.
+                        var c = mix(original, grayOf(original), 0.18f)
+                        c = mul(c, 1.10f, 1.02f, 0.88f)
+                        c = floatArrayOf(c[0] - 0.02f, c[1], c[2] + 0.05f)
+                        val grain = (hash21(x + elapsedSeconds * 61.7f, y + elapsedSeconds * 61.7f) - 0.5f) * 0.06f
+                        val scan = 0.5f + 0.5f * kotlin.math.sin(v * 900f - elapsedSeconds * 6f)
+                        effected = scale(addScalar(c, grain), 1f - scan * 0.06f)
+                    }
+                    44 -> {
+                        // 3D Glasses: red/cyan channels sampled at opposite chromatic offsets.
+                        val offsetScale = if (aspect < 1f) 1f else 0.6f
+                        val offsetU = 0.006f * offsetScale
+                        val offsetV = -0.004f * offsetScale
+                        effected = floatArrayOf(
+                            sampleUv(u + offsetU, v + offsetV)[0],
+                            original[1],
+                            sampleUv(u - offsetU, v - offsetV)[2]
+                        )
+                    }
+                    45 -> {
+                        // Acid Blotter: oversaturated magenta grade with a moving edge bloom.
+                        var c = mul(original, 1.35f, 0.95f, 1.45f)
+                        c = mix(grayOf(c), c, 1.5f)
+                        val acidU = u + 0.012f * kotlin.math.sin(elapsedSeconds * 3.1f)
+                        val acidV = v + 0.012f * kotlin.math.cos(elapsedSeconds * 2.7f)
+                        val edge = smoothstep(
+                            0.75f, 1f,
+                            kotlin.math.sqrt((acidU - 0.5f) * (acidU - 0.5f) + (acidV - 0.5f) * (acidV - 0.5f))
+                        ) * 0.5f
+                        effected = add(mix(c, floatArrayOf(1f, 0.2f, 1f), edge), c, 0.25f)
+                    }
+                    46 -> {
+                        // App Window: dark browser chrome and inset preview frame.
+                        val winBar = smoothstep(0.16f, 0.17f, v) *
+                            (1f - smoothstep(0.20f, 0.21f, v))
+                        val centerX = minOf(kotlin.math.abs(u - 0.5f), 0.5f)
+                        val centerY = minOf(kotlin.math.abs(v - 0.5f), 0.5f)
+                        val winGap = (1f - smoothstep(0.02f, 0.05f, centerX)) *
+                            (1f - smoothstep(0.02f, 0.05f, centerY))
+                        val c = mix(original, floatArrayOf(0.08f, 0.10f, 0.16f), winBar * 0.85f)
+                        effected = mix(c, floatArrayOf(0.12f, 0.14f, 0.20f), winGap * 0.55f)
+                    }
+                    47 -> {
+                        // Aura: soft purple falloff plus bloom, leaving the centre sharp.
+                        val dx = (u - 0.5f) * aspect
+                        val dy = v - 0.5f
+                        val radius = kotlin.math.sqrt(dx * dx + dy * dy)
+                        val edge = 1f - smoothstep(0.35f, 0.75f, radius)
+                        var aura = add(original, floatArrayOf(0.35f, 0.20f, 0.85f),
+                            edge.pow(1.6f) * 0.8f)
+                        aura = add(aura, studioBlurAt(u, v, 10f), 0.25f)
+                        effected = mix(original, aura, 0.85f)
+                    }
+                    48 -> {
+                        // Blurred: slowly drifting sample offset with stronger lower-frame haze.
+                        val fogFall = smoothstep(0.4f, 1f, v)
+                        val fogU = u + kotlin.math.sin(elapsedSeconds * 0.8f) * 0.03f * fogFall
+                        val fogV = v + kotlin.math.cos(elapsedSeconds * 0.6f) * 0.03f * fogFall
+                        effected = mix(original, sampleUv(fogU, fogV), 0.45f + 0.4f * fogFall)
+                    }
+                    49 -> {
+                        // Camera Shake: deterministic displaced channels and intermittent grayscale lines.
+                        val shake = if (hash21(floor(elapsedSeconds * 12f), 3.7f) >= 0.7f) 0.012f else 0f
+                        val shakeU = kotlin.math.sin(elapsedSeconds * 40f) * shake
+                        val shakeV = kotlin.math.cos(elapsedSeconds * 37f) * shake
+                        var c = floatArrayOf(
+                            sampleUv(u + shakeU, v + shakeV)[0], original[1],
+                            sampleUv(u - shakeU, v - shakeV)[2]
+                        )
+                        val glitch = if (hash21(floor(v * 220f), floor(elapsedSeconds * 24f)) >= 0.965f) 0.7f else 0f
+                        c = mix(c, grayOf(c), glitch)
+                        effected = c
                     }
                 }
                 val packed = input[y * width + x]

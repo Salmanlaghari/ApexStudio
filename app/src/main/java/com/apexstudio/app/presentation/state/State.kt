@@ -250,6 +250,9 @@ data class EditorState(
     // handles drawn over the preview).
     val photoEditPanelOpen: Boolean = false,
     val photoEditTab: PhotoEditTab = PhotoEditTab.CROP,
+    // Photo Properties side panel (Opacity / Scale / Speed / Volume sliders
+    // + PiP frame preview) for the selected IMAGE photo clip.
+    val photoPropertiesPanelOpen: Boolean = false,
     val stickerPanelOpen: Boolean = false,
     // Sticker whose on-canvas crop editor is open (contextual sticker
     // toolbar -> Crop). Null = crop editor closed.

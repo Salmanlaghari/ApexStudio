@@ -3482,6 +3482,34 @@ private fun EditorScreenContent(
         )
     }
 
+    // Photo Properties side panel (Opacity / Scale / Speed / Volume + PiP
+    // frame) for the selected photo clip. Sits below the preview.
+    val photoPropertiesClip = currentSelectedClip?.takeIf {
+        it.type == ClipType.IMAGE ||
+            (it.type == ClipType.OVERLAY && effectiveOverlayIsVideo[it.id] == false)
+    }
+    if (activeEditorPanel == EditorPanelKey.PHOTO_PROPERTIES && state.photoPropertiesPanelOpen && photoPropertiesClip != null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Transparent)
+                .clickable { vm.closePhotoPropertiesPanel() }
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 10.dp, bottom = 150.dp)
+                    .clickable(enabled = false) {}
+            ) {
+                PhotoPropertiesPanel(
+                    state = state,
+                    vm = vm,
+                    clip = photoPropertiesClip
+                )
+            }
+        }
+    }
+
     if (activeEditorPanel == EditorPanelKey.FX) FxPanelOverlay(
         state = state,
         vm = vm,

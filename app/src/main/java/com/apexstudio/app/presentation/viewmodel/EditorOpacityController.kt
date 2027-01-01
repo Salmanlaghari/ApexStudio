@@ -1,5 +1,7 @@
 package com.apexstudio.app.presentation.viewmodel
 
+import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.KeyframeParam
 import com.apexstudio.app.domain.model.timeline.Curve
 import com.apexstudio.app.domain.model.timeline.VideoAnimationProperty
 import com.apexstudio.app.domain.model.timeline.removeOpacityKeyframeAt
@@ -94,4 +96,41 @@ fun EditorViewModel.clipOpacityAtPlayhead(clipId: String): Float {
     val playheadMs = livePlayheadMs()
     if (clip.opacityKeyframes.isEmpty()) return clip.opacity.coerceIn(0f, 1f)
     return clip.opacityAt(playheadMs)
+}
+
+/**
+ * Set the selected main-track photo clip's scale (zoom) at the live
+ * playhead. First use seeds an identity keyframe so subsequent slider
+ * moves edit that key (scale is always keyframe-backed by design; a
+ * keyframe-less clip has no transform field to write).
+ */
+fun EditorViewModel.setPhotoClipScaleAtPlayhead(clipId: String, scale: Float) {
+    val original = _state.value.project ?: return
+    val clip = original.clips.firstOrNull { it.id == clipId } ?: return
+    if (clip.isOverlayLayerClip) return
+    val targetTime = livePlayheadMs().coerceIn(0L, original.durationMs.coerceAtLeast(0L))
+    if (clip.keyframes.keyframes.isEmpty()) {
+        // Seed an identity keyframe at the playhead, then set the scale.
+        addKeyframe(clipId, targetTime)
+        upsertKeyframeParam(clipId, targetTime, KeyframeParam.SCALE, scale.coerceIn(0.1f, 8f))
+        return
+    }
+    upsertKeyframeParam(clipId, targetTime, KeyframeParam.SCALE, scale.coerceIn(0.1f, 8f))
+}
+
+/** Open / close the Photo Properties side panel. */
+fun EditorViewModel.openPhotoPropertiesPanel() {
+    val clipId = _state.value.selectedClipId
+    val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId }
+    // Only image/photo clips (or video-only overlays that are stills).
+    val isPhoto = clip != null && (
+        clip.type == ClipType.IMAGE ||
+            (clip.type == ClipType.OVERLAY && !clip.isOverlayLayerClip)
+        )
+    if (!isPhoto) return
+    _state.update { it.copy(photoPropertiesPanelOpen = true) }
+}
+
+fun EditorViewModel.closePhotoPropertiesPanel() {
+    _state.update { it.copy(photoPropertiesPanelOpen = false) }
 }

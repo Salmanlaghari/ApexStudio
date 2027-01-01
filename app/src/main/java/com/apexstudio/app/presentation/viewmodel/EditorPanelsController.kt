@@ -363,6 +363,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (keyframePanelOpen) add(EditorPanelKey.KEYFRAME)
     if (opacityPanelOpen) add(EditorPanelKey.OPACITY)
     if (photoEditPanelOpen) add(EditorPanelKey.PHOTO_EDIT)
+    if (photoPropertiesPanelOpen) add(EditorPanelKey.PHOTO_PROPERTIES)
     if (editPackPanelOpen) add(EditorPanelKey.EDIT_PACK)
     if (megaPackPanelOpen) add(EditorPanelKey.MEGA_PACK)
     if (adjustPackPanelOpen) add(EditorPanelKey.ADJUST_PACK)

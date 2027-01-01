@@ -250,10 +250,10 @@ class KeyframeSystemTest {
             LegacyKeyframe("k3", 2_000L, opacity = 0.5f, curve = KeyframeCurve.BEZIER,
                 bezierCp1X = 0.1f, bezierCp1Y = 0.9f, bezierCp2X = 0.3f, bezierCp2Y = 1.2f)
         ))
-        val json = encodeToString(LegacyKeyframe.serializer(), track.keyframes.single { it.id == "k2" })
+        val json = Json.encodeToString(LegacyKeyframe.serializer(), track.keyframes.single { it.id == "k2" })
         val restored = Json.decodeFromString<LegacyKeyframe>(json)
         assertEquals(KeyframeCurve.CUBE_IN_OUT, restored.curve)
-        val full = Json.decodeFromString<List<LegacyKeyframe>>(encodeToString(track))
+        val full = Json.decodeFromString<List<LegacyKeyframe>>(Json.encodeToString(track))
         assertEquals(3, full.size)
         assertEquals(KeyframeCurve.CUBE_IN_OUT, full[1].curve)
         assertEquals(0.1f, full[2].bezierCp1X ?: -1f, 0f)

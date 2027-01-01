@@ -32,7 +32,7 @@ object EffectStack {
     const val GROUP_COLOUR = "Colour looks"
     const val GROUP_LENS = "Lens"
 
-    val catalog: List<CatalogEntry> = listOf(
+    private val staticEntries: List<CatalogEntry> = listOf(
         entry(WorkspaceEffectPresets.MONO, GROUP_FUN, "Turns the clip black and white"),
         entry(WorkspaceEffectPresets.WARM, GROUP_FUN, "Adds a warm, sunny colour"),
         entry(WorkspaceEffectPresets.PIXELATE, GROUP_FUN, "Makes the picture blocky, like big pixels"),
@@ -57,13 +57,26 @@ object EffectStack {
         entry(WorkspaceEffectPresets.BACKGROUND_BLUR, GROUP_GLOW, "Focus blur: centre sharp, edges soft"),
         entry(WorkspaceEffectPresets.DRAMATIC_LIGHTING, GROUP_GLOW, "Strong contrast lighting with dark vignette"),
         entry(WorkspaceEffectPresets.COLOUR_ADJUST, GROUP_COLOUR, "Sirf colour badlo: roshni, contrast, rang, garam-thanda"),
-        entry(
-            WorkspaceEffectPresets.DASH_MAGNIFIER, GROUP_LENS,
-            "Animated dashed lens that magnifies inside and blurs outside"
-        )
-    ) + WorkspaceFilterPresets.all.map {
+        entry(WorkspaceEffectPresets.DASH_MAGNIFIER, GROUP_LENS, "Animated dashed lens that magnifies inside and blurs outside"),
+        entry(WorkspaceEffectPresets.FX_1994, GROUP_GLOW, "Vintage 90s camcorder look: warm crush, soft grain, muted highlights"),
+        entry(WorkspaceEffectPresets.FX_3D_GLASSES, GROUP_GLOW, "Anaglyph chromatic split — red/cyan edge separation like 3D glasses"),
+        entry(WorkspaceEffectPresets.FX_ACID_BLOTTER, GROUP_GLOW, "Psychedelic neon saturation with magenta-cyan edge bloom"),
+        entry(WorkspaceEffectPresets.FX_APP_WINDOW, GROUP_FUN, "Windowed frame: clip shown in side-by-side tiles like an app preview"),
+        entry(WorkspaceEffectPresets.FX_AURA, GROUP_GLOW, "Edge glow around shapes with soft bloom, keeps centre sharp"),
+        entry(WorkspaceEffectPresets.FX_BLURRED, GROUP_GLOW, "Animated layered fog, thicker toward the bottom — soft atmospheric blur"),
+        entry(WorkspaceEffectPresets.FX_CAMERA_SHAKE, GROUP_GLOW, "Broken-screen glitch lines with displaced color channels")
+    )
+
+    /**
+     * The picker catalog: the static entries plus every filter-look preset,
+     * de-duplicated by id (several colour looks are declared in both places,
+     * so the first description wins). The resulting id set is exactly
+     * [WorkspaceEffectPresets.all]; the test pins that, so a new preset that
+     * is missing from the catalog fails CI rather than hiding from the grid.
+     */
+    val catalog: List<CatalogEntry> = (staticEntries + WorkspaceFilterPresets.all.map {
         CatalogEntry(it.id, it.label, it.description, GROUP_COLOUR)
-    }
+    }).distinctBy { it.id }
 
     private fun entry(id: String, group: String, description: String) =
         CatalogEntry(id, WorkspaceEffectPresets.label(id), description, group)

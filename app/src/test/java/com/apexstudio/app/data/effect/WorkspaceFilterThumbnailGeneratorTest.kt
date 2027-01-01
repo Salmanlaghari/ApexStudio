@@ -2,11 +2,17 @@ package com.apexstudio.app.data.effect
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import com.apexstudio.app.domain.model.WorkspaceFilterPresetAdditions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.apexstudio.app.domain.model.WorkspaceEffectPresets
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -71,7 +77,10 @@ class WorkspaceFilterThumbnailGeneratorTest {
         val ids = listOf(
             "mono", "warm", "pixelate", "cartoon", "bubble", "hearts", "heartbeat", "ice",
             "split2", "split3", "vfx_chromatic_split", "vfx_scan_glitch", "vfx_light_leak",
-            "vfx_vignette", "vfx_edge_glow"
+            "vfx_vignette", "vfx_edge_glow", WorkspaceEffectPresets.FX_1994,
+            WorkspaceEffectPresets.FX_3D_GLASSES, WorkspaceEffectPresets.FX_ACID_BLOTTER,
+            WorkspaceEffectPresets.FX_APP_WINDOW, WorkspaceEffectPresets.FX_AURA,
+            WorkspaceEffectPresets.FX_BLURRED, WorkspaceEffectPresets.FX_CAMERA_SHAKE
         )
         ids.forEach { id ->
             val first = WorkspaceFilterThumbnailGenerator.applyPreset(source, id)
@@ -96,11 +105,85 @@ class WorkspaceFilterThumbnailGeneratorTest {
     }
 
     @Test
+    fun `dash magnifier thumbnail renders the lens instead of identity`() {
+        val source = Bitmap.createBitmap(88, 88, Bitmap.Config.ARGB_8888).apply {
+            for (y in 0 until height) for (x in 0 until width) {
+                setPixel(x, y, Color.rgb((30 + x * 2) % 256, (60 + y * 2) % 256, 120))
+            }
+        }
+        val out = WorkspaceFilterThumbnailGenerator.applyPreset(source, "dash_magnifier", 1f)
+        val again = WorkspaceFilterThumbnailGenerator.applyPreset(source, "dash_magnifier", 1f)
+        assertEquals("dash magnifier is nondeterministic", out.getPixel(44, 44), again.getPixel(44, 44))
+        assertTrue("dash magnifier thumbnail silently produced identity",
+            (0 until source.width * source.height).any { i ->
+                out.getPixel(i % source.width, i / source.width) !=
+                    source.getPixel(i % source.width, i / source.width)
+            })
+    }
+
+    @Test
+    fun `studio featured and smart looks have deterministic non-identity thumbnails`() {
+        val source = Bitmap.createBitmap(88, 88, Bitmap.Config.ARGB_8888).apply {
+            for (y in 0 until height) for (x in 0 until width) {
+                setPixel(x, y, Color.rgb((24 + x * 17) % 256, (48 + y * 23) % 256, (90 + x * 11 + y * 7) % 256))
+            }
+        }
+        val studioIds = listOf(
+            "studio_neon_glow", "studio_cinematic_film", "studio_soft_bokeh",
+            "studio_cyberpunk_glow", "studio_smoke_fog", "studio_portrait_enhance",
+            "studio_background_blur", "studio_dramatic_lighting", "dash_magnifier"
+        )
+        val outputs = studioIds.map { id ->
+            val first = WorkspaceFilterThumbnailGenerator.applyPreset(source, id)
+            val second = WorkspaceFilterThumbnailGenerator.applyPreset(source, id)
+            assertEquals("$id is nondeterministic", first.getPixel(40, 30), second.getPixel(40, 30))
+            assertTrue("$id silently produced identity",
+                (0 until source.width * source.height).any { i ->
+                    first.getPixel(i % source.width, i / source.width) !=
+                        source.getPixel(i % source.width, i / source.width)
+                })
+            first.getPixel(40, 30)
+        }
+        assertTrue("Studio looks should not all look the same", outputs.toSet().size >= 5)
+    }
+
+    @Test
+    fun `every stack catalog entry has a renderable thumbnail preview`() {
+        val source = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply {
+            for (y in 0 until height) for (x in 0 until width) {
+                setPixel(x, y, Color.rgb(35 + x * 21, 48 + y * 19, 122 + (x + y) * 7))
+            }
+        }
+        val catalogIds = com.apexstudio.app.domain.model.EffectStack.catalog.map { it.id }
+        catalogIds.filter { it != "colour_adjust" }.forEach { id ->
+            val first = WorkspaceFilterThumbnailGenerator.applyPreset(source, id)
+            val second = WorkspaceFilterThumbnailGenerator.applyPreset(source, id)
+            assertEquals("$id changed size", source.width, first.width)
+            assertEquals("$id is nondeterministic", first.getPixel(3, 3), second.getPixel(3, 3))
+        }
+    }
+
+    @Test
     fun `unknown effect preview is rejected instead of returning identity`() {
         val source = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
         assertThrows(IllegalArgumentException::class.java) {
             WorkspaceFilterThumbnailGenerator.applyPreset(source, "unknown-effect")
         }
+    }
+
+    @Test
+    fun `generate fallback thumbnails are not recycled with their base`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val result = WorkspaceFilterThumbnailGenerator.generate(
+            context = context,
+            source = null,
+            presetIds = listOf("unknown-effect-id"),
+        )
+        assertEquals(1, result.size)
+        val bitmap = result.values.first().asAndroidBitmap()
+        assertFalse("Fallback thumbnail must stay usable after base is recycled", bitmap.isRecycled)
+        bitmap.getPixel(0, 0)
+        Unit
     }
 
 }

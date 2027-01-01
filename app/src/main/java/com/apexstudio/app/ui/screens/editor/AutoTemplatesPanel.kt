@@ -21,6 +21,18 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.testTag
+import com.apexstudio.app.data.template.UserProjectTemplate
+import com.apexstudio.app.presentation.viewmodel.applySavedUserTemplate
+import com.apexstudio.app.presentation.viewmodel.deleteSavedUserTemplate
+import com.apexstudio.app.presentation.viewmodel.listSavedUserTemplates
+import com.apexstudio.app.presentation.viewmodel.saveCurrentProjectAsTemplate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -223,6 +235,123 @@ fun AutoTemplatesPanel(state: EditorState, vm: EditorViewModel, onClose: () -> U
             }
         }
 
+        Spacer(Modifier.height(10.dp))
+        // User-authored project templates (save current edit & reload as editable project)
+        var userTemplates by remember(state.project?.id) {
+            mutableStateOf<List<UserProjectTemplate>>(vm.listSavedUserTemplates())
+        }
+        var showSaveDialog by remember { mutableStateOf(false) }
+        var draftTemplateName by remember(state.project?.name) {
+            mutableStateOf("${state.project?.name?.ifBlank { "My Project" } ?: "My Project"} Template")
+        }
+        var templateStatus by remember { mutableStateOf<String?>(null) }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "My Templates (${userTemplates.size})",
+                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ApexPalette.TextPrimary),
+            )
+            OutlinedButton(
+                onClick = { showSaveDialog = !showSaveDialog },
+                enabled = state.project != null,
+                modifier = Modifier.testTag("template-save-current-button"),
+            ) {
+                Icon(Icons.Default.BookmarkAdd, contentDescription = "Save project as template", modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Save as Template", fontSize = 11.sp)
+            }
+        }
+        if (showSaveDialog) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = draftTemplateName,
+                    onValueChange = { draftTemplateName = it },
+                    label = { Text("Template name", fontSize = 11.sp) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f).testTag("template-save-name-input"),
+                )
+                TextButton(
+                    onClick = {
+                        val saved = vm.saveCurrentProjectAsTemplate(draftTemplateName)
+                        if (saved != null) {
+                            userTemplates = vm.listSavedUserTemplates()
+                            templateStatus = "Saved “${saved.name}”"
+                            showSaveDialog = false
+                        } else {
+                            templateStatus = "Could not save template"
+                        }
+                    },
+                    modifier = Modifier.testTag("template-save-confirm-button"),
+                ) {
+                    Text("Save", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        templateStatus?.let { msg ->
+            Text(
+                text = msg,
+                style = TextStyle(fontSize = 10.sp, color = ApexPalette.NeonCyan),
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        if (userTemplates.isNotEmpty()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            ) {
+                itemsIndexed(userTemplates, key = { _, t -> t.id }) { _, tpl ->
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(ApexPalette.BgElevated)
+                            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(12.dp))
+                            .clickable {
+                                if (vm.applySavedUserTemplate(tpl)) {
+                                    templateStatus = "Applied “${tpl.name}”"
+                                    onClose()
+                                }
+                            }
+                            .padding(start = 10.dp, end = 2.dp, top = 4.dp, bottom = 4.dp)
+                            .testTag("user-template-${tpl.id}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.padding(end = 6.dp)) {
+                            Text(
+                                text = tpl.name,
+                                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = ApexPalette.TextPrimary),
+                            )
+                            Text(
+                                text = "${tpl.clipSlots.size} slots · ${String.format(Locale.US, "%.1fs", tpl.durationMs / 1000f)}",
+                                style = TextStyle(fontSize = 10.sp, color = ApexPalette.TextSecondary),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                if (vm.deleteSavedUserTemplate(tpl.id)) {
+                                    userTemplates = vm.listSavedUserTemplates()
+                                }
+                            },
+                            modifier = Modifier.testTag("user-template-delete-${tpl.id}"),
+                        ) {
+                            Icon(
+                                Icons.Default.DeleteOutline,
+                                contentDescription = "Delete template ${tpl.name}",
+                                tint = ApexPalette.TextSecondary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),

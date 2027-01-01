@@ -94,11 +94,12 @@ fun HelpDialog(
                     .fillMaxWidth()
                     .height(40.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(ApexPalette.NeonCyan)
+                    .background(ApexPalette.NeonPurple.copy(alpha = 0.18f))
+                    .border(1.dp, ApexPalette.NeonPurple.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
                     .clickable { onDismiss() },
                 contentAlignment = Alignment.Center
             ) {
-                Text("Got It", color = ApexPalette.BgDeep, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Got It", color = ApexPalette.NeonPurple, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
     }

@@ -28,14 +28,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Camera
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.AlertDialog
@@ -46,6 +52,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,16 +70,24 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.BuildConfig
-import com.apexstudio.app.data.magic.MagicStudioDesign
 import com.apexstudio.app.data.auth.AuthRepository
 import com.apexstudio.app.data.auth.DeleteAccountResult
+import com.apexstudio.app.data.cache.CacheBudgetManager
+import com.apexstudio.app.data.cache.PerformanceCacheManager
+import com.apexstudio.app.data.magic.MagicStudioDesign
+import com.apexstudio.app.data.packs.download.PackManifestRepo
+import com.apexstudio.app.data.preview.PreviewQualityOptions
+import com.apexstudio.app.data.social.SocialLink
+import com.apexstudio.app.data.social.SocialLinks
 import com.apexstudio.app.ui.components.AppTopBar
 import com.apexstudio.app.ui.components.BuildIdentity
 import com.apexstudio.app.ui.components.BuildIdentityDialog
 import com.apexstudio.app.ui.components.GlassCard
 import com.apexstudio.app.ui.theme.ApexPalette
 import com.apexstudio.app.ui.theme.ApexThemeOption
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val SUPPORT_EMAIL = "laghariprince2@gmail.com"
 const val PRIVACY_POLICY_URL = "https://salmanlaghari.github.io/apexstudio/privacy/"
@@ -97,8 +112,30 @@ fun SettingsScreen(
     val videoPrefs by videoSettingsFlow.collectAsState(initial = VideoSettingsPrefs())
     val premiumChromeFlow = remember(context) { SettingsPreferences.premiumChrome(context) }
     val premiumChrome by premiumChromeFlow.collectAsState(initial = false)
+    val premiumWatermarkFlow = remember(context) { SettingsPreferences.premiumEditorWatermark(context) }
+    val premiumWatermark by premiumWatermarkFlow.collectAsState(initial = true)
+    val premiumAiUpscaleFlow = remember(context) { SettingsPreferences.premiumEditorAiUpscale(context) }
+    val premiumAiUpscale by premiumAiUpscaleFlow.collectAsState(initial = true)
+    val premiumBeatSyncFlow = remember(context) { SettingsPreferences.premiumEditorBeatSync(context) }
+    val premiumBeatSync by premiumBeatSyncFlow.collectAsState(initial = true)
+    val premiumObjectTrackingFlow = remember(context) { SettingsPreferences.premiumEditorObjectTracking(context) }
+    val premiumObjectTracking by premiumObjectTrackingFlow.collectAsState(initial = true)
+    val premiumEffectsFlow = remember(context) { SettingsPreferences.premiumEditorEffects(context) }
+    val premiumEffects by premiumEffectsFlow.collectAsState(initial = true)
+    val premiumAnimationsFlow = remember(context) { SettingsPreferences.premiumEditorAnimations(context) }
+    val premiumAnimations by premiumAnimationsFlow.collectAsState(initial = true)
     val magicDesignFlow = remember(context) { SettingsPreferences.magicStudioDesign(context) }
     val magicDesign by magicDesignFlow.collectAsState(initial = MagicStudioDesign.TABLE)
+    val lowEndModeFlow = remember(context) { SettingsPreferences.lowEndPerformanceMode(context) }
+    val lowEndMode by lowEndModeFlow.collectAsState(initial = false)
+    var cacheUsageBytes by remember { mutableStateOf<Long?>(null) }
+    var cacheMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(lowEndMode) {
+        cacheUsageBytes = withContext(Dispatchers.IO) {
+            PerformanceCacheManager.usageBytes(context.applicationContext)
+        }
+    }
     var showBuildIdentity by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
@@ -334,19 +371,6 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(14.dp))
 
-                VideoChoiceRow(
-                    title = "Preview quality",
-                    subtitle = "Auto adjusts to your phone. High is sharper but uses more battery. " +
-                        "Balanced stays smoother on slower phones. This never changes your exported video.",
-                    options = listOf("Auto", "High", "Balanced"),
-                    selected = videoPrefs.previewQuality,
-                    testTagPrefix = "settings-preview-quality",
-                    onSelect = { choice ->
-                        scope.launch { SettingsPreferences.setPreviewQuality(context, choice) }
-                    }
-                )
-                Spacer(Modifier.height(14.dp))
-
                 VideoToggleRow(
                     title = "Ultra Smooth HDR look by default",
                     subtitle = "When you open a project with no colour changes yet, the bright " +
@@ -455,6 +479,200 @@ fun SettingsScreen(
                         scope.launch { SettingsPreferences.setSlideshowZoom(context, enabled) }
                     }
                 )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        GlassCard(
+            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+            cornerRadius = 22.dp
+        ) {
+            Column {
+                SettingsSectionTitle("Performance")
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Low-End Performance Mode (Kamzor Phone Mode) lightens preview rendering, " +
+                        "uses a smaller cache, and runs RAM/storage checks before export. " +
+                        "Export keeps your chosen resolution/quality and saved effect settings. " +
+                        "It is manual and remembered across restarts.",
+)
+              SettingsSectionTitle("Premium editor options")
+                Text(
+                    "Turn editor features on or off. Off hides/disables that tool in the editor; " +
+                        "nothing is deleted and you can turn it back on anytime.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(Modifier.height(8.dp))
+                VideoToggleRow(
+                    title = "Low-End Performance Mode (Kamzor Phone Mode)",
+                    subtitle = "ON: reduced preview resolution, lighter preview effects, a smaller " +
+                        "preview cache, and export preflight warnings. OFF: current preview settings. " +
+                        "The app never turns this on for you.",
+                    checked = lowEndMode,
+                    testTag = "settings-low-end-performance-mode",
+                    onCheckedChange = { enabled ->
+                        scope.launch {
+                            SettingsPreferences.setLowEndPerformanceMode(context, enabled)
+                            if (enabled) {
+                                val result = withContext(Dispatchers.IO) {
+                                    PerformanceCacheManager.enforceLowEndLimit(context.applicationContext)
+                                }
+                                cacheUsageBytes = withContext(Dispatchers.IO) {
+                                    PerformanceCacheManager.usageBytes(context.applicationContext)
+                                }
+                                cacheMessage = if (result.evictedFiles > 0) {
+                                    "Preview cache trimmed to ${PackManifestRepo.formatSize(result.afterBytes)} " +
+                                        "(low-end limit ${PackManifestRepo.formatSize(result.limitBytes)})."
+                                } else {
+                                    "Preview cache is within the low-end limit " +
+                                        "(${PackManifestRepo.formatSize(result.limitBytes)})."
+                                }
+                            } else {
+                                cacheMessage = "Low-End Performance Mode is off. Normal preview and cache limits are back."
+                            }
+                        }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+                VideoChoiceRow(
+                    title = "Preview resolution",
+                    subtitle = if (lowEndMode) {
+                        "Low-End Auto is a 540p baseline; choose 720p or 540p manually. " +
+                            "Export resolution is never changed."
+                    } else {
+                        "Auto follows your phone. High is 720p, Balanced is 540p. " +
+                            "Export resolution is never changed."
+                    },
+                    options = PreviewQualityOptions.options(lowEndMode),
+                    selected = PreviewQualityOptions.canonical(videoPrefs.previewQuality, lowEndMode),
+                    testTagPrefix = "settings-preview-resolution",
+                    onSelect = { choice ->
+                        scope.launch { SettingsPreferences.setPreviewQuality(context, choice) }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Preview cache",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            if (cacheUsageBytes == null) {
+                                "Checking cache usage…"
+                            } else {
+                                val limitBytes = if (lowEndMode) {
+                                    CacheBudgetManager.LOW_END_CACHE_LIMIT_BYTES
+                                } else {
+                                    CacheBudgetManager.DEFAULT_CACHE_LIMIT_BYTES
+                                }
+                                "${PackManifestRepo.formatSize(cacheUsageBytes!!)} used of " +
+                                    PackManifestRepo.formatSize(limitBytes) +
+                                    if (lowEndMode) " low-end limit" else " normal limit"
+                            },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        cacheMessage?.let {
+                            Text(
+                                it,
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    PerformanceCacheManager.clean(context.applicationContext)
+                                }
+                                cacheUsageBytes = withContext(Dispatchers.IO) {
+                                    PerformanceCacheManager.usageBytes(context.applicationContext)
+                                }
+                                cacheMessage = "Preview cache cleaned."
+                            }
+                        },
+                        enabled = cacheUsageBytes != null
+                    ) {
+                        Text("Clean")
+                    }
+                }
+
+                PremiumEditorToggleRow(
+                    title = "Watermark",
+                    subtitle = "Text / PNG / custom watermark layer on the video.",
+                    checked = premiumWatermark,
+                    testTag = "settings-premium-watermark",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setPremiumEditorWatermark(context, enabled) }
+                    }
+                )
+                Spacer(Modifier.height(10.dp))
+                PremiumEditorToggleRow(
+                    title = "AI Upscale",
+                    subtitle = "2× / 4× client-side or 3× ESPCN AI upscale of a video clip.",
+                    checked = premiumAiUpscale,
+                    testTag = "settings-premium-ai-upscale",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setPremiumEditorAiUpscale(context, enabled) }
+                    }
+                )
+                Spacer(Modifier.height(10.dp))
+                PremiumEditorToggleRow(
+                    title = "Beat Sync",
+                    subtitle = "Audio beat analysis, snap-to-beat and auto-cut at beats.",
+                    checked = premiumBeatSync,
+                    testTag = "settings-premium-beat-sync",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setPremiumEditorBeatSync(context, enabled) }
+                    }
+                )
+                Spacer(Modifier.height(10.dp))
+                PremiumEditorToggleRow(
+                    title = "Object Tracking",
+                    subtitle = "Track a sticker/object across frames with keyframes.",
+                    checked = premiumObjectTracking,
+                    testTag = "settings-premium-object-tracking",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setPremiumEditorObjectTracking(context, enabled) }
+                    }
+                )
+                Spacer(Modifier.height(10.dp))
+                PremiumEditorToggleRow(
+                    title = "Premium effects",
+                    subtitle = "Premium LUTs, filters and colour effects.",
+                    checked = premiumEffects,
+                    testTag = "settings-premium-effects",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setPremiumEditorEffects(context, enabled) }
+                    }
+                )
+                Spacer(Modifier.height(10.dp))
+                PremiumEditorToggleRow(
+                    title = "Premium animations",
+                    subtitle = "Premium text/sticker animations and transitions.",
+                    checked = premiumAnimations,
+                    testTag = "settings-premium-animations",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setPremiumEditorAnimations(context, enabled) }
+                    }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        GlassCard(
+            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+            cornerRadius = 22.dp
+        ) {
+            Column {
+                AdminSupportSection()
             }
         }
 
@@ -781,6 +999,40 @@ private fun VideoToggleRow(
 }
 
 @Composable
+private fun PremiumEditorToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    testTag: String,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                subtitle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.testTag(testTag)
+        )
+    }
+}
+
+@Composable
 private fun SettingsRow(
     icon: ImageVector,
     title: String,
@@ -824,6 +1076,127 @@ private fun SettingsRow(
             Icons.Default.ChevronRight, null,
             tint = MaterialTheme.colorScheme.outline,
             modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+/**
+ * Social account links for the Admin / Support "Please Support me" section.
+ *
+ * Facebook, Instagram, Threads, WhatsApp and YouTube come from [SocialLinks.defaults]
+ * (the app's own social links, overridable via Firestore `app_config/social_links`).
+ * Telegram is NOT present in SocialLinks, so it is a placeholder here with a
+ * clearly-named config key — the real handle/URL must be replaced before shipping.
+ *
+ * NOTE: Do not invent personal handles. Replace the placeholder Telegram URL with the
+ * real account link, or remove the Telegram row if there is no Telegram presence.
+ */
+object AdminSupportLinks {
+    val telegramPlaceholder = SocialLink(
+        key = "telegram",
+        label = "Telegram",
+        subtitle = "ApexStudio channel (placeholder)",
+        url = "https://t.me/apexstudio" // REPLACE WITH REAL TELEGRAM LINK OR REMOVE THIS ROW
+    )
+
+    /** All support/social links shown in the Admin & Support section. */
+    fun all(): List<SocialLink> =
+        SocialLinks.defaults.filter { it.key in setOf("facebook", "instagram", "threads", "whatsapp", "youtube") } +
+            listOf(telegramPlaceholder)
+}
+
+/** Brand icon fallback when the Compose icon library lacks a brand icon. */
+private fun brandIcon(key: String): ImageVector = when (key) {
+    "facebook" -> Icons.Default.Link
+    "instagram" -> Icons.Default.Camera
+    "threads" -> Icons.Default.ChatBubbleOutline
+    "whatsapp" -> Icons.Default.Message
+    "youtube" -> Icons.Default.PlayCircleOutline
+    "telegram" -> Icons.AutoMirrored.Filled.Send
+    else -> Icons.Default.Link
+}
+
+/** Admin / Support section: "Please Support me" heading + tappable social icons. */
+@Composable
+private fun AdminSupportSection() {
+    val context = LocalContext.current
+    val links = AdminSupportLinks.all()
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // Admin/support profile image (bundled app asset).
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(id = com.apexstudio.app.R.drawable.admin_support),
+            contentDescription = "ApexStudio admin profile",
+            modifier = Modifier
+                .size(96.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .border(2.dp, MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "Please Support me",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+        Text(
+            text = "Follow ApexStudio on social media.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 12.dp)
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            links.forEach { link ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    val ready = link.url.startsWith("https://")
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                            .clickable(
+                                onClick = {
+                                    if (ready) {
+                                        context.startActivity(
+                                            android.content.Intent(
+                                                android.content.Intent.ACTION_VIEW,
+                                                android.net.Uri.parse(link.url)
+                                            )
+                                        )
+                                    }
+                                },
+                                enabled = ready,
+                                role = androidx.compose.ui.semantics.Role.Button
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = brandIcon(link.key),
+                            contentDescription = "${link.label} ${link.subtitle}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Text(
+                        text = link.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+        }
+        Text(
+            text = "Icons open your account/page. Some links are placeholders — replace them with real handles before shipping.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            modifier = Modifier.padding(top = 8.dp)
         )
     }
 }

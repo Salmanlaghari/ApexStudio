@@ -21,10 +21,17 @@ object CaptionRtl {
         0xFE70..0xFEFF, // Arabic Presentation Forms-B
     )
 
-    /** True when the ISO language code is written right-to-left (for example "ur"). */
+    /**
+     * True when the BCP-47 language tag is written right-to-left (for example
+     * "ur" or "ur-PK"). Romanised Latin-script tags such as "ur-Latn" (Roman
+     * Urdu) explicitly return false so they render left-to-right.
+     */
     fun isRtlLanguage(code: String?): Boolean {
-        val normalized = code?.trim()?.lowercase()?.substringBefore('-') ?: return false
-        return normalized in RTL_LANGUAGES
+        val tag = code?.trim()?.lowercase() ?: return false
+        val parts = tag.split('-', '_')
+        if (parts.any { it == "latn" }) return false
+        val base = parts.firstOrNull() ?: return false
+        return base in RTL_LANGUAGES
     }
 
     /** True when the text contains at least one right-to-left script character. */

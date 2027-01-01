@@ -31,6 +31,7 @@ internal object WorkspaceFilterThumbnailGenerator {
     ): Map<String, ImageBitmap> = withContext(Dispatchers.Default) {
         val base = source?.let(::centerCrop) ?: bundledSample(context)
         val result = presetIds.distinct().associateWith { id ->
+            try {
             val shader = com.apexstudio.app.data.drive.DownloadedShaderStore.find(id)
             if (shader != null) {
                 com.apexstudio.app.data.drive.ShaderThumbnailRenderer.render(
@@ -39,9 +40,12 @@ internal object WorkspaceFilterThumbnailGenerator {
                     settings = com.apexstudio.app.data.drive.ShaderSettingsStore.get(id)
                         .copy(strength = strength),
                     animated = shader.isAnimated,
-                )?.asImageBitmap() ?: base.asImageBitmap()
+                )?.asImageBitmap() ?: base.copy(base.config ?: Bitmap.Config.ARGB_8888, false).asImageBitmap()
             } else {
                 applyPreset(base, id, strength).asImageBitmap()
+            }
+            } catch (_: Exception) {
+                base.copy(base.config ?: Bitmap.Config.ARGB_8888, false).asImageBitmap()
             }
         }
         if (base !== source && !base.isRecycled) base.recycle()
@@ -224,7 +228,22 @@ internal object WorkspaceFilterThumbnailGenerator {
             WorkspaceEffectPresets.VFX_LIGHT_LEAK -> 25
             WorkspaceEffectPresets.VFX_VIGNETTE -> 26
             WorkspaceEffectPresets.VFX_EDGE_GLOW -> 27
+            WorkspaceEffectPresets.NEON_GLOW -> 29
+            WorkspaceEffectPresets.CINEMATIC_FILM -> 30
+            WorkspaceEffectPresets.SOFT_BOKEH -> 31
+            WorkspaceEffectPresets.CYBERPUNK_GLOW -> 32
+            WorkspaceEffectPresets.SMOKE_FOG -> 33
+            WorkspaceEffectPresets.PORTRAIT_ENHANCE -> 34
+            WorkspaceEffectPresets.BACKGROUND_BLUR -> 35
+            WorkspaceEffectPresets.DRAMATIC_LIGHTING -> 36
             WorkspaceEffectPresets.DASH_MAGNIFIER -> 42
+            WorkspaceEffectPresets.FX_1994 -> 43
+            WorkspaceEffectPresets.FX_3D_GLASSES -> 44
+            WorkspaceEffectPresets.FX_ACID_BLOTTER -> 45
+            WorkspaceEffectPresets.FX_APP_WINDOW -> 46
+            WorkspaceEffectPresets.FX_AURA -> 47
+            WorkspaceEffectPresets.FX_BLURRED -> 48
+            WorkspaceEffectPresets.FX_CAMERA_SHAKE -> 49
             else -> error("Unsupported shader effect preview: $id")
         }
         val aspect = width.toFloat() / height.toFloat()
@@ -233,7 +252,9 @@ internal object WorkspaceFilterThumbnailGenerator {
             7 -> 0.4f  // keep the hearts visibly floating
             8 -> 0.09f // sample at the first heartbeat peak, not its near-zero phase
             24 -> SCAN_GLITCH_SAMPLE_TIME_SECONDS
-            41 -> 0.7f // dash lens mid-wobble, dashes clearly separated
+            42 -> 0.7f // dash lens mid-wobble, dashes clearly separated
+            43, 45, 48 -> 0.41f
+            49 -> 0.7f
             else -> 0f
         }
 
@@ -264,6 +285,57 @@ internal object WorkspaceFilterThumbnailGenerator {
                 mixScalar(top, bottom, fy)
             }
         }
+
+        fun grayOf(c: FloatArray) = luma(c).let { floatArrayOf(it, it, it) }
+        fun mul(c: FloatArray, r: Float, g: Float, b: Float) =
+            floatArrayOf(c[0] * r, c[1] * g, c[2] * b)
+        fun scale(c: FloatArray, s: Float) = floatArrayOf(c[0] * s, c[1] * s, c[2] * s)
+        fun addScalar(c: FloatArray, amount: Float) =
+            floatArrayOf(c[0] + amount, c[1] + amount, c[2] + amount)
+
+        /** CPU mirror of the GLSL studioBlur 9-tap kernel at [radiusPx]. */
+        fun studioBlurAt(u: Float, v: Float, radiusPx: Float): FloatArray {
+            val rx = radiusPx / width
+            val ry = radiusPx / height
+            val sum = FloatArray(3)
+            fun tap(du: Float, dv: Float, weight: Float) {
+                val sample = sampleUv(u + du, v + dv)
+                sum[0] += sample[0] * weight
+                sum[1] += sample[1] * weight
+                sum[2] += sample[2] * weight
+            }
+            tap(0f, 0f, 0.227027f)
+            tap(rx, 0f, 0.194595f)
+            tap(-rx, 0f, 0.194595f)
+            tap(0f, ry, 0.121313f)
+            tap(0f, -ry, 0.121313f)
+            tap(rx, ry, 0.065116f)
+            tap(-rx, -ry, 0.065116f)
+            tap(rx, -ry, 0.065116f)
+            tap(-rx, ry, 0.065116f)
+            return sum
+        }
+
+        /** CPU mirror of the GLSL studioEdgeGlow at 2px neighbour taps. */
+        fun studioEdgeGlowAt(
+            u: Float,
+            v: Float,
+            base: FloatArray,
+            glow: FloatArray,
+            strength: Float
+        ): FloatArray {
+            val rx = 2f / width
+            val ry = 2f / height
+            val baseLuma = luma(base)
+            val edge = kotlin.math.abs(luma(sampleUv(u + rx, v)) - baseLuma) +
+                kotlin.math.abs(luma(sampleUv(u - rx, v)) - baseLuma) +
+                kotlin.math.abs(luma(sampleUv(u, v + ry)) - baseLuma) +
+                kotlin.math.abs(luma(sampleUv(u, v - ry)) - baseLuma)
+            return add(base, glow, smoothstep(0.03f, 0.45f, edge) * strength)
+        }
+
+        fun studioGrainAt(u: Float, v: Float, amount: Float): Float =
+            (hash21(u * 1920f, v * 1080f + fract(elapsedSeconds)) - 0.5f) * amount
 
         for (y in 0 until height) {
             for (x in 0 until width) {
@@ -397,7 +469,113 @@ internal object WorkspaceFilterThumbnailGenerator {
                         val glow = smoothstep(0.10f, 0.65f, edge) * 0.9f
                         effected = add(original, floatArrayOf(0.22f, 0.62f, 1f), glow)
                     }
-                    41 -> {
+                    29 -> {
+                        // Neon Glow: saturated grade, cyan/violet edge glow, bloom.
+                        var c = mul(original, 1.06f, 1.02f, 1.10f)
+                        c = mix(grayOf(c), c, 1.45f)
+                        c = studioEdgeGlowAt(u, v, c, floatArrayOf(0.15f, 0.85f, 1f), 0.55f)
+                        c = studioEdgeGlowAt(u, v, c, floatArrayOf(0.65f, 0.25f, 1f), 0.30f)
+                        effected = add(
+                            c, studioBlurAt(u, v, 10f),
+                            smoothstep(0.55f, 1.1f, luma(original)) * 0.65f
+                        )
+                    }
+                    30 -> {
+                        // Cinematic Film: teal shadows, orange highlights, grain, vignette.
+                        val l = luma(original)
+                        var c = mix(
+                            mul(original, 0.82f, 0.98f, 1.05f),
+                            mul(original, 1.10f, 0.96f, 0.78f),
+                            smoothstep(0.15f, 0.85f, l)
+                        )
+                        c = FloatArray(3) { (c[it] - 0.5f) * 1.12f + 0.5f }
+                        c = addScalar(c, studioGrainAt(u, v, 0.10f))
+                        val dx = u - 0.5f
+                        val dy = v - 0.5f
+                        effected = scale(c, 1f - (dx * dx + dy * dy) * 0.85f)
+                    }
+                    31 -> {
+                        // Soft Bokeh: blur grows with brightness, highlights bloom softly.
+                        val l = luma(original)
+                        var c = mix(
+                            original, studioBlurAt(u, v, 9f),
+                            0.25f + 0.55f * smoothstep(0.45f, 1f, l)
+                        )
+                        c = add(
+                            c, studioBlurAt(u, v, 14f),
+                            smoothstep(0.65f, 1.2f, l) * 0.55f
+                        )
+                        effected = c
+                    }
+                    32 -> {
+                        // Cyberpunk Glow: magenta shadows, cyan highlights, neon edges.
+                        val l = luma(original)
+                        var c = mix(
+                            mul(original, 1.12f, 0.78f, 1.05f),
+                            mul(original, 0.78f, 1.02f, 1.12f),
+                            smoothstep(0.2f, 0.8f, l)
+                        )
+                        c = mix(grayOf(c), c, 1.35f)
+                        c = studioEdgeGlowAt(u, v, c, floatArrayOf(1f, 0.20f, 0.85f), 0.35f)
+                        c = studioEdgeGlowAt(u, v, c, floatArrayOf(0.10f, 0.90f, 1f), 0.35f)
+                        effected = c
+                    }
+                    33 -> {
+                        // Smoke & Fog: animated layered fog, thicker near frame bottom.
+                        val t = elapsedSeconds * 0.08f
+                        var fog = 0.5f + 0.5f * kotlin.math.sin(
+                            u * 5f + t + kotlin.math.sin(v * 3f - t * 0.7f)
+                        )
+                        fog *= 0.6f + 0.4f * kotlin.math.cos(v * 4f - t * 0.5f + u * 2f)
+                        fog *= 0.35f + 0.65f * (1f - v)
+                        fog += (
+                            hash21(
+                                floor(u * 24f),
+                                floor(v * 16f) + floor(elapsedSeconds * 0.5f)
+                            ) - 0.5f
+                            ) * 0.25f
+                        var c = mix(original, grayOf(original), 0.45f)
+                        c = FloatArray(3) { c[it] * 0.82f + 0.18f }
+                        effected = mix(
+                            c, floatArrayOf(0.88f, 0.90f, 0.92f),
+                            fog.coerceIn(0f, 1f) * 0.55f
+                        )
+                    }
+                    34 -> {
+                        // Portrait Enhance: deterministic soft-focus grade only.
+                        var c = mix(original, studioBlurAt(u, v, 5f), 0.35f)
+                        c = mix(c, mul(c, 1.06f, 1f, 0.94f), 0.55f)
+                        c = addScalar(c, smoothstep(0.7f, 1.1f, luma(c)) * 0.10f)
+                        effected = mix(grayOf(c), c, 1.08f)
+                    }
+                    35 -> {
+                        // Background Blur: radial focus blur, centre stays sharp.
+                        val dx = (u - 0.5f) * aspect
+                        val dy = v - 0.5f
+                        val dist = (kotlin.math.sqrt(dx * dx + dy * dy) * 1.6f - 0.25f)
+                            .coerceIn(0f, 1f)
+                        effected = mix(
+                            original, studioBlurAt(u, v, 2f + dist * 14f), dist * 0.9f
+                        )
+                    }
+                    36 -> {
+                        // Dramatic Lighting: S-curve, highlight bloom, dark vignette.
+                        var c = FloatArray(3) {
+                            val v0 = original[it]
+                            v0 * v0 * (3f - 2f * v0)
+                        }
+                        c = mix(c, original, 0.25f)
+                        c = FloatArray(3) { (c[it] - 0.5f) * 1.35f + 0.5f }
+                        c = mul(c, 1.05f, 0.98f, 0.90f)
+                        c = add(
+                            c, studioBlurAt(u, v, 10f),
+                            smoothstep(0.6f, 1.1f, luma(original)) * 0.45f
+                        )
+                        val dx = u - 0.5f
+                        val dy = v - 0.5f
+                        effected = scale(c, 1f - (dx * dx + dy * dy) * 1.1f)
+                    }
+                    42 -> {
                         // CPU mirror of dashMagnifierLook at the default
                         // controls (factor/vertical/horizontal 0.5, blur
                         // 0.35), so the picker card shows the real lens:
@@ -451,6 +629,80 @@ internal object WorkspaceFilterThumbnailGenerator {
                         val dash = smoothstep(0.03f, 0.10f, dashPhase) *
                             (1f - smoothstep(0.52f, 0.59f, dashPhase))
                         effected = mix(color, floatArrayOf(1f, 1f, 1f), ringBand * dash * 0.96f)
+                    }
+                    43 -> {
+                        // 1994: warm camcorder grade, deterministic chroma grain and scan roll.
+                        var c = mix(original, grayOf(original), 0.18f)
+                        c = mul(c, 1.10f, 1.02f, 0.88f)
+                        c = floatArrayOf(c[0] - 0.02f, c[1], c[2] + 0.05f)
+                        val grain = (hash21(x + elapsedSeconds * 61.7f, y + elapsedSeconds * 61.7f) - 0.5f) * 0.06f
+                        val scan = 0.5f + 0.5f * kotlin.math.sin(v * 900f - elapsedSeconds * 6f)
+                        effected = scale(addScalar(c, grain), 1f - scan * 0.06f)
+                    }
+                    44 -> {
+                        // 3D Glasses: red/cyan channels sampled at opposite chromatic offsets.
+                        val offsetScale = if (aspect < 1f) 1f else 0.6f
+                        val offsetU = 0.006f * offsetScale
+                        val offsetV = -0.004f * offsetScale
+                        effected = floatArrayOf(
+                            sampleUv(u + offsetU, v + offsetV)[0],
+                            original[1],
+                            sampleUv(u - offsetU, v - offsetV)[2]
+                        )
+                    }
+                    45 -> {
+                        // Acid Blotter: oversaturated magenta grade with a moving edge bloom.
+                        var c = mul(original, 1.35f, 0.95f, 1.45f)
+                        c = mix(grayOf(c), c, 1.5f)
+                        val acidU = u + 0.012f * kotlin.math.sin(elapsedSeconds * 3.1f)
+                        val acidV = v + 0.012f * kotlin.math.cos(elapsedSeconds * 2.7f)
+                        val edge = smoothstep(
+                            0.75f, 1f,
+                            kotlin.math.sqrt((acidU - 0.5f) * (acidU - 0.5f) + (acidV - 0.5f) * (acidV - 0.5f))
+                        ) * 0.5f
+                        effected = add(mix(c, floatArrayOf(1f, 0.2f, 1f), edge), c, 0.25f)
+                    }
+                    46 -> {
+                        // App Window: dark browser chrome and inset preview frame.
+                        val winBar = smoothstep(0.16f, 0.17f, v) *
+                            (1f - smoothstep(0.20f, 0.21f, v))
+                        val centerX = minOf(kotlin.math.abs(u - 0.5f), 0.5f)
+                        val centerY = minOf(kotlin.math.abs(v - 0.5f), 0.5f)
+                        val winGap = (1f - smoothstep(0.02f, 0.05f, centerX)) *
+                            (1f - smoothstep(0.02f, 0.05f, centerY))
+                        val c = mix(original, floatArrayOf(0.08f, 0.10f, 0.16f), winBar * 0.85f)
+                        effected = mix(c, floatArrayOf(0.12f, 0.14f, 0.20f), winGap * 0.55f)
+                    }
+                    47 -> {
+                        // Aura: soft purple falloff plus bloom, leaving the centre sharp.
+                        val dx = (u - 0.5f) * aspect
+                        val dy = v - 0.5f
+                        val radius = kotlin.math.sqrt(dx * dx + dy * dy)
+                        val edge = 1f - smoothstep(0.35f, 0.75f, radius)
+                        var aura = add(original, floatArrayOf(0.35f, 0.20f, 0.85f),
+                            edge.pow(1.6f) * 0.8f)
+                        aura = add(aura, studioBlurAt(u, v, 10f), 0.25f)
+                        effected = mix(original, aura, 0.85f)
+                    }
+                    48 -> {
+                        // Blurred: slowly drifting sample offset with stronger lower-frame haze.
+                        val fogFall = smoothstep(0.4f, 1f, v)
+                        val fogU = u + kotlin.math.sin(elapsedSeconds * 0.8f) * 0.03f * fogFall
+                        val fogV = v + kotlin.math.cos(elapsedSeconds * 0.6f) * 0.03f * fogFall
+                        effected = mix(original, sampleUv(fogU, fogV), 0.45f + 0.4f * fogFall)
+                    }
+                    49 -> {
+                        // Camera Shake: deterministic displaced channels and intermittent grayscale lines.
+                        val shake = if (hash21(floor(elapsedSeconds * 12f), 3.7f) >= 0.7f) 0.012f else 0f
+                        val shakeU = kotlin.math.sin(elapsedSeconds * 40f) * shake
+                        val shakeV = kotlin.math.cos(elapsedSeconds * 37f) * shake
+                        var c = floatArrayOf(
+                            sampleUv(u + shakeU, v + shakeV)[0], original[1],
+                            sampleUv(u - shakeU, v - shakeV)[2]
+                        )
+                        val glitch = if (hash21(floor(v * 220f), floor(elapsedSeconds * 24f)) >= 0.965f) 0.7f else 0f
+                        c = mix(c, grayOf(c), glitch)
+                        effected = c
                     }
                 }
                 val packed = input[y * width + x]

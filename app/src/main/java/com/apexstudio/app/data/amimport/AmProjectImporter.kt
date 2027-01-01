@@ -61,7 +61,7 @@ object AmProjectImporter {
     private const val MAX_ZIP_ENTRIES = 512
 
     /** Preview/export overlay scale contract (MediaClipPipScale.MAX). */
-    private const val OVERLAY_MAX_SCALE = 0.9f
+    private const val OVERLAY_MAX_SCALE = 10.0f
     private const val MAX_UNION_KEYFRAMES = 1000
     private const val MAX_MEDIA_ENTRY_BYTES = 256L * 1024 * 1024
     private const val MAX_TOTAL_MEDIA_BYTES = 512L * 1024 * 1024

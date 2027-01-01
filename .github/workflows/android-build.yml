@@ -24,6 +24,7 @@ env:
 jobs:
   vfr-instrumentation:
     name: Run VFR export regression (Android emulator)
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -120,6 +121,7 @@ jobs:
 
   host-gles-regression:
     name: Host GLES shader regression (Mesa container)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -161,8 +163,8 @@ jobs:
     name: Build APK (Debug)
     needs: host-gles-regression
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-
+    timeout-minutes:    60
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

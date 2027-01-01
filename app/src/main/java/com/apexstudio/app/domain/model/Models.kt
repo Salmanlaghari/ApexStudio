@@ -169,6 +169,18 @@ object WorkspaceEffectPresets {
     // controls live on WorkspaceEffect.dash* fields.
     const val DASH_MAGNIFIER = "dash_magnifier"
 
+    // Prince screenshot design effects: real GLSL looks from the
+    // shared workspace renderer, each mapped to an existing kind so
+    // preview and export render them identically. Kind assignments are
+    // additive and never renumber existing entries.
+    const val FX_1994 = "fx_1994"
+    const val FX_3D_GLASSES = "fx_3d_glasses"
+    const val FX_ACID_BLOTTER = "fx_acid_blotter"
+    const val FX_APP_WINDOW = "fx_app_window"
+    const val FX_AURA = "fx_aura"
+    const val FX_BLURRED = "fx_blurred"
+    const val FX_CAMERA_SHAKE = "fx_camera_shake"
+
     /** These are lightweight GLSL looks, not neural filters, face tracking, or imported art. */
     val all: Set<String> = setOf(
         MONO, WARM, PIXELATE, SPLIT_2, SPLIT_3, CARTOON, BUBBLE, HEARTS, HEARTBEAT, ICE,
@@ -178,7 +190,8 @@ object WorkspaceEffectPresets {
         NEON_GLOW, CINEMATIC_FILM, SOFT_BOKEH, CYBERPUNK_GLOW, SMOKE_FOG,
         PORTRAIT_ENHANCE, BACKGROUND_BLUR, DRAMATIC_LIGHTING,
         CINEMATIC_NOIR, RETRO_35MM, DREAMY_GLOW, COOL_BLUE,
-        COLOUR_ADJUST, DASH_MAGNIFIER
+        COLOUR_ADJUST, DASH_MAGNIFIER,
+        FX_1994, FX_3D_GLASSES, FX_ACID_BLOTTER, FX_APP_WINDOW, FX_AURA, FX_BLURRED, FX_CAMERA_SHAKE
     ) + WorkspaceFilterPresetAdditions.ids
 
     val filterIds: Set<String> = setOf(
@@ -229,6 +242,13 @@ object WorkspaceEffectPresets {
         COOL_BLUE -> "Cool Blue"
         COLOUR_ADJUST -> "Colour adjust"
         DASH_MAGNIFIER -> "Dash Magnifier"
+        FX_1994 -> "1994"
+        FX_3D_GLASSES -> "3D Glasses"
+        FX_ACID_BLOTTER -> "Acid Blotter"
+        FX_APP_WINDOW -> "App Window"
+        FX_AURA -> "Aura"
+        FX_BLURRED -> "Blurred"
+        FX_CAMERA_SHAKE -> "Camera Shake"
         else -> WorkspaceFilterPresetAdditions.find(id)?.preset?.label ?: "Unknown effect"
     }
 }
@@ -772,6 +792,16 @@ data class TextMaskKeyframe(
 
 const val APEX_WATERMARK_OVERLAY_ID = "apexstudio-watermark"
 
+/**
+ * Default visible copy of the baked ApexStudio corner watermark. It used to read
+ * "A ApexStudio 4K" (with the legacy "A " prefix and the output-resolution
+ * suffix baked into the artwork); device users reported the preview and export
+ * showing a stray "A " and a 4K tag on 1080p/720p exports, so the default is
+ * now simply "ApexStudio". Keep this as the single source of truth for both
+ * the live preview and the export.
+ */
+const val APEX_WATERMARK_DEFAULT_TEXT = "ApexStudio"
+
 /** UI-only placeholder for empty text overlays; never persisted or rendered on export. */
 const val TEXT_OVERLAY_PLACEHOLDER = "TEXT"
 
@@ -801,6 +831,11 @@ data class TextOverlay(
     // (FADE_OUT, SLIDE_DOWN, SHRINK, or NONE).
     val outroAnimationType: String = "NONE",
     val outroAnimationDurationMs: Long = 600L,
+    // Manual text animation options, edited per text and persisted with
+    // the project. Intensity scales the preset's motion (0 = static, 1 =
+    // full strength); direction flips travel where the preset supports it.
+    val animationIntensity: Float = 1f,
+    val animationDirection: String? = null,
     val rotationDeg: Float = 0f,
     val opacity: Float = 1f,
     // Text block alignment relative to the (x, y) anchor:
@@ -1502,6 +1537,8 @@ data class Project(
     val lastTransitionType: String? = null,
     val lastTransitionDurationMs: Long = 500L,
     val transitions: List<ClipTransition> = emptyList(),
+    /** User-created transition presets (base preset + duration/strength/direction). */
+    val customTransitions: List<CustomTransitionPreset> = emptyList(),
     val stickers: List<StickerOverlay> = emptyList(),
     /** Freehand artwork over video; default-empty for legacy project JSON. */
     val videoDrawings: List<VideoDrawingLayer> = emptyList(),
@@ -1585,7 +1622,16 @@ data class Project(
      * the template flow must not offer its removal. Default [false] keeps legacy and
      * free-form projects on the existing share-to-remove behaviour.
      */
-    val watermarkEnabled: Boolean = false
+    val watermarkEnabled: Boolean = false,
+     /**
+     * User watermark applied as a project-level layer. Preview and export both
+     * resolve it from this single source of truth, so what the user positions
+     * in the editor is exactly what bakes into the MP4. Default = off, so
+     * legacy project JSON without this field deserialises unchanged.
+     */
+    val watermark: WatermarkSettings = WatermarkSettings(),
+    /** Global Audio Studio DSP settings (EQ, pitch, reverb, echo, bass boost); defaults keep legacy JSON valid. */
+    val audioEffects: ProjectAudioEffects = ProjectAudioEffects()
 ) {
     /** Conservative warning predicate for legacy projects affected by speed-based duration. */
     fun hasLegacyAbsolutePlacementTimingRisk(): Boolean {
@@ -1607,6 +1653,20 @@ data class Project(
         const val CURRENT_TIMELINE_AUTHORITY_VERSION: Int = 1
     }
 }
+
+@Serializable
+data class ProjectAudioEffects(
+    val volume: Float = 0.75f,
+    val lowEQ: Short = 0,
+    val midEQ: Short = 0,
+    val highEQ: Short = 0,
+    val pitchSemitones: Float = 0f,
+    val reverbEnabled: Boolean = false,
+    val reverbPreset: Short = 0,
+    val echoEnabled: Boolean = false,
+    val bassBoostEnabled: Boolean = false,
+    val bassBoostStrength: Short = 0
+)
 
 /**
  * One volume keyframe on an [AudioTrack]: an absolute volume value
@@ -1832,6 +1892,12 @@ enum class KeyframeCurve {
     BOUNCE,
     /** Canonical easeOutElastic: springy oscillation around 1.0 with growing overshoot decay — CapCut "Elastic" graph preset. */
     ELASTIC,
+    /** Ease-in cubic: slow start, fast middle — CapCut "Cube In" graph preset. */
+    CUBE_IN,
+    /** Ease-out cubic: fast start, slow end — CapCut "Cube Out" graph preset. */
+    CUBE_OUT,
+    /** Cubic ease-in-out: slow start, fast middle, slow end — CapCut "Cube In-Out" graph preset. */
+    CUBE_IN_OUT
 }
 
 /** Shared easing math for playback, export, and the curve editor graph. */
@@ -1891,6 +1957,11 @@ object KeyframeCurveMath {
             }
             KeyframeCurve.BOUNCE -> easeOutBounce(t)
             KeyframeCurve.ELASTIC -> easeOutElastic(t)
+            KeyframeCurve.CUBE_IN -> t * t * t
+            KeyframeCurve.CUBE_OUT -> 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)
+            KeyframeCurve.CUBE_IN_OUT ->
+                if (t < 0.5) 4.0 * t * t * t
+                else 1.0 - (-2.0 * t + 2.0) * (-2.0 * t + 2.0) * (-2.0 * t + 2.0) / 2.0
         }
     }
 

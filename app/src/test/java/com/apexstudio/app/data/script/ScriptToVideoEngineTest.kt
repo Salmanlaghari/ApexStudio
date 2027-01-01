@@ -6,6 +6,7 @@ import com.apexstudio.app.data.captions.CaptionStyles
 import com.apexstudio.app.data.stock.StockItem
 import com.apexstudio.app.data.tts.NarratorVoicePrefs
 import com.apexstudio.app.domain.model.AudioTrack
+import com.apexstudio.app.domain.model.GpuFilterConfig
 import com.apexstudio.app.domain.model.TextOverlayKaraoke
 import com.apexstudio.app.domain.model.VideoFitMode
 import org.junit.Assert.assertEquals
@@ -97,6 +98,22 @@ class ScriptToVideoEngineTest {
     fun matchesScene_rejectsStaleClipAfterTextEdit() {
         assertTrue(ScriptToVideoEngine.matchesScene("Waves crash on the beach", "Waves at Hikkaduwa beach"))
         assertFalse(ScriptToVideoEngine.matchesScene("Quantum blockchain startup", "Waves at Hikkaduwa beach"))
+    }
+
+    @Test
+    fun distributeSceneDurations_hitsRequestedTotalWhenFeasibleAndNeverShortensVoiceover() {
+        val scenes = listOf(
+            ScriptScene("one", 0, "Ocean at sunset", "beach", 3_000L, voiceoverDurationMs = 4_000L),
+            ScriptScene("two", 1, "Quiet mountain lake", "mountains", 3_000L, voiceoverDurationMs = 2_000L)
+        )
+
+        val feasible = ScriptToVideoEngine.distributeSceneDurations(scenes, 12_000L)
+        assertEquals(12_000L, feasible.sumOf { it.estimatedDurationMs })
+        assertTrue(feasible[0].estimatedDurationMs >= scenes[0].voiceoverDurationMs)
+
+        val infeasible = ScriptToVideoEngine.distributeSceneDurations(scenes, 5_000L)
+        assertEquals(7_000L, infeasible.sumOf { it.estimatedDurationMs })
+        assertTrue(infeasible.zip(scenes).all { (planned, source) -> planned.estimatedDurationMs >= source.voiceoverDurationMs })
     }
 
     @Test
@@ -202,6 +219,49 @@ class ScriptToVideoEngineTest {
                 overlays.last().highlightEndUtf16!!
             )
         )
+    }
+
+    @Test
+    fun buildComposition_appliesSelectedCaptionTemplateFilterAndRequestedDuration() {
+        val scenes = listOf(
+            ScriptScene(
+                id = "s1",
+                index = 0,
+                text = "Ocean waves at sunset",
+                keyword = "beach",
+                estimatedDurationMs = 3_000L,
+                matchedClip = stock("ocean", "Ocean sunset.webm"),
+                downloadedClipPath = "/tmp/ocean.webm",
+                voiceoverPath = "/tmp/ocean.wav",
+                voiceoverDurationMs = 4_000L
+            ),
+            ScriptScene(
+                id = "s2",
+                index = 1,
+                text = "Mountains meet the clouds",
+                keyword = "mountains",
+                estimatedDurationMs = 3_000L,
+                matchedClip = stock("mountains", "Mountain clouds.webm"),
+                downloadedClipPath = "/tmp/mountains.webm"
+            )
+        )
+        val selectedFilter = GpuFilterConfig(contrast = 1.2f, activeProfileId = "profile_cinematic")
+        val built = ScriptToVideoEngine.buildComposition(
+            scenes = scenes,
+            subtitleStyle = ScriptSubtitleStyle(captionStyleId = CaptionStyles.WORD_POP_ID),
+            aspectRatio = ScriptAspectRatio.LANDSCAPE_16_9,
+            resolution = ScriptResolution.HD_1080P,
+            targetDurationMs = 12_000L,
+            filterConfig = selectedFilter
+        )
+
+        assertEquals(12_000L, built.totalDurationMs)
+        assertEquals(0L, built.clips.first().timelineOffsetMs)
+        assertEquals(built.clips.first().durationMs, built.clips.last().timelineOffsetMs)
+        assertTrue(built.clips.all { it.gpuFilterConfig == selectedFilter })
+        assertTrue(built.clips.flatMap { it.textOverlays }.all { it.captionStyleId == CaptionStyles.WORD_POP_ID })
+        assertTrue(built.clips.flatMap { it.textOverlays }.all { it.highlightColorArgb == 0xFF58E6FFL })
+        assertTrue(built.clips.flatMap { it.textOverlays }.all { it.y == 0.80f })
     }
 
     @Test

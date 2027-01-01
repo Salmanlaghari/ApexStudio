@@ -170,9 +170,12 @@ object Interpolator {
     }
 }
 
-private fun Curve.apply(fraction: Float): Float = when (this) {
-    Curve.LINEAR -> fraction
-    Curve.SMOOTH -> fraction * fraction * (3f - 2f * fraction)
-    Curve.EASE_IN -> fraction * fraction
-    Curve.EASE_OUT -> 1f - (1f - fraction) * (1f - fraction)
+private fun Curve.apply(fraction: Float): Float {
+    val t = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
+    return when (this) {
+        Curve.LINEAR -> t
+        Curve.SMOOTH -> t * t * (3f - 2f * t)
+        Curve.EASE_IN -> t * t
+        Curve.EASE_OUT -> 1f - (1f - t) * (1f - t)
+    }
 }

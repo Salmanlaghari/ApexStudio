@@ -975,4 +975,3 @@ fun CapCutMediaPickerDialog(
         )
     }
 }
-

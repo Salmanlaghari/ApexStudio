@@ -257,4 +257,49 @@ class EditorGpuFilterPerClipTest {
         assertEquals(GpuFilterConfig(), after["a"])
         assertEquals(GpuFilterConfig(), after["c"])
     }
+
+    @Test
+    fun perClipFilterIntensityIsIndependent() {
+        val a = videoClip("a", "A")
+        val b = videoClip("b", "B")
+        val vm = editor(a, b)
+
+        // Panel opened on A, set a low intensity.
+        vm.selectClip(a.id)
+        vm.openGpuFilterPanel()
+        vm.setGpuFilterConfig(GpuFilterConfig(filterPresetId = "cinema", filterIntensity = 0.3f))
+
+        // Switch to B, panel retargets; set a high intensity.
+        vm.selectClip(b.id)
+        vm.openGpuFilterPanel()
+        vm.setGpuFilterConfig(GpuFilterConfig(filterPresetId = "cinema", filterIntensity = 0.9f))
+
+        val after = vm.state.value.project!!.clips.associate { it.id to it.gpuFilterConfig }
+        assertEquals(0.3f, after["a"]!!.filterIntensity, 0.001f)
+        assertEquals(0.9f, after["b"]!!.filterIntensity, 0.001f)
+    }
+
+    @Test
+    fun setGpuFilterConfigDoesNotAffectUnselectedClipsWhenNoVideoTarget() {
+        // Project with only an IMAGE clip — no video target for filter edits.
+        val photo = MediaClip(
+            id = "photo",
+            name = "Photo",
+            uri = "file:///photo.jpg",
+            type = ClipType.IMAGE,
+            durationMs = 20_000L,
+            trimEndMs = 20_000L,
+            trackIndex = 0,
+            gpuFilterConfig = GpuFilterConfig()
+        )
+        val vm = editor(photo)
+
+        vm.openGpuFilterPanel()
+        // No video clip exists, so the panel has no target; changes are
+        // reflected in the panel config but land on no clip.
+        vm.setGpuFilterConfig(filteredConfig())
+
+        val after = vm.state.value.project!!.clips.associate { it.id to it.gpuFilterConfig }
+        assertEquals(GpuFilterConfig(), after["photo"])
+    }
 }

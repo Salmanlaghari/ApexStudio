@@ -263,9 +263,16 @@ class ProjectCompositionExportTest {
         assertTrue(projectCompositionUnsupportedReason(base, ExportEngine.ExportConfig().copy(
             transitionType = com.apexstudio.app.data.gl.TransitionEngine.Companion.TransitionType.CROSS_DISSOLVE
         ))!!.contains("transitions"))
-        assertTrue(projectCompositionUnsupportedReason(base, ExportEngine.ExportConfig().copy(
-            reverbEnabled = true
-        ))!!.contains("reverb, echo, or bass boost"))
+        assertNull(projectCompositionUnsupportedReason(base, ExportEngine.ExportConfig().copy(
+            reverbEnabled = true,
+            reverbPreset = 2,
+            echoEnabled = true,
+            bassBoostEnabled = true,
+            bassBoostStrength = 500,
+            lowEQ = 300,
+            midEQ = -200,
+            highEQ = 250
+        )))
         assertTrue(projectCompositionUnsupportedReason(base, ExportEngine.ExportConfig().copy(
             overlayAudioSources = listOf(ExportEngine.AudioExportSource(uri = "file:///voice.m4a", trimEndMs = 500L))
         ))!!.contains("timeline audio overlays"))

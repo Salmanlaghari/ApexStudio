@@ -112,6 +112,20 @@ private fun DrawingLayer.addAnimationKeyframe(timeMs: Long, curve: Curve): Drawi
     }
 )
 
+/** Pin the effective opacity at [timeMs] (project-absolute) as a new key, keeping other properties. */
+fun VideoClip.opacityKeyframeAt(timeMs: Long, curve: Curve = Curve.SMOOTH): VideoClip {
+    val effective = if (opacityKeyframes.isEmpty()) opacity else opacityAt(timeMs)
+    return copy(opacityKeyframes = opacityKeyframes.upsertKeyframe(Keyframe(timeMs, effective, curve)))
+}
+
+/** Remove only the opacity key at [timeMs]; every other property key stays. */
+fun VideoClip.removeOpacityKeyframeAt(timeMs: Long): VideoClip =
+    copy(opacityKeyframes = opacityKeyframes.removeKeyframeAt(timeMs))
+
+/** Effective opacity at a project-absolute time (base value when no keys). */
+fun VideoClip.opacityAtProjectTime(projectTimeMs: Long): Float =
+    (if (opacityKeyframes.isEmpty()) opacity else opacityAt(projectTimeMs)).coerceIn(0f, 1f)
+
 /** Remove only keys at [timeMs] from every property; keys on either side remain unchanged. */
 fun VideoClip.removeAnimationKeyframeAt(timeMs: Long): VideoClip = copy(
     transform = transform.copy(

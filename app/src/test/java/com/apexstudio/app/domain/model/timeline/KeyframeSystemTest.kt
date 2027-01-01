@@ -157,7 +157,7 @@ class KeyframeSystemTest {
     @Test
     fun `ALL dot true when any property carries keys`() {
         val clip = videoClip().copy(
-            filterIntensityKeyframes = listOf(Keyframe(500L, 0.5f))
+            filterKeyframes = listOf(Keyframe(500L, 0.5f))
         )
         val any =
             clip.transform.positionKeyframes.isNotEmpty() ||

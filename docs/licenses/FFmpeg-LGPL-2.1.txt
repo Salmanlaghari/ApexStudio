@@ -1,0 +1,18 @@
+FFmpeg / ffmpeg-kit-full
+========================
+
+This application uses FFmpeg via the dev.ffmpegkit-maintained:ffmpeg-kit-full:8.1.7
+Android library (an LGPL build that uses libopenh264, not libx264).
+
+FFmpeg is licensed under the GNU Lesser General Public License (LGPL) v2.1
+or later. The full licence text is available at https://www.ffmpeg.org/legal.html
+and in the upstream source tree at https://github.com/FFmpeg/FFmpeg.
+
+The ffmpeg-kit-full AAR and its bundled native libraries (libffmpegkit.so,
+libavcodec.so, libavformat.so, libavutil.so, libswscale.so, libswresample.so,
+libavfilter.so, libavdevice.so) are distributed unmodified under the terms of
+the LGPL. Source code for the exact build is available from the maintainer at
+https://github.com/arthenica/ffmpeg-kit (archived) and the maintained fork used
+here.
+
+This NOTICE is provided in compliance with the LGPL attribution requirement.

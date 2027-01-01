@@ -40,8 +40,8 @@ class KeyframeSystemTest {
         val curves = KeyframeCurve.values()
         // All curves must be finite, start at 0 and end at 1.
         curves.forEach { curve ->
-            assertEquals(0f, KeyframeCurveMath.evaluate(0f, curve), 0f, "$curve start")
-            assertEquals(1f, KeyframeCurveMath.evaluate(1f, curve), 0f, "$curve end")
+            assertEquals("$curve start", 0f, KeyframeCurveMath.evaluate(0f, curve), 0f)
+            assertEquals("$curve end", 1f, KeyframeCurveMath.evaluate(1f, curve), 0f)
             samples.forEach { t ->
                 assertTrue("$curve at $t must be finite", KeyframeCurveMath.evaluate(t, curve).isFinite())
             }

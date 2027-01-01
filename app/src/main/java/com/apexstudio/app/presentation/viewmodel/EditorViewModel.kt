@@ -344,6 +344,13 @@ class EditorViewModel(
         }
         runCatching { Log.d("ApexTrace", "EditorViewModel.init start") }
         context?.let { CrashMarker.mark(it, "EditorViewModel.init start") }
+        initialiseCatalogs()
+        wireExportState()
+        runCatching { Log.d("ApexTrace", "EditorViewModel.init end") }
+        context?.let { CrashMarker.mark(it, "EditorViewModel.init completed") }
+    }
+
+    private fun initialiseCatalogs() {
         // These catalogs are synchronous. Populate them before launching the
         // asynchronous project restore so lastTransmissionTemplateId always
         // resolves, including for the editor-only Shorts looks.
@@ -354,6 +361,9 @@ class EditorViewModel(
         // loaded project inside loadProject() (the old function read
         // the FIRST project from the stub repo, i.e. the wrong project
         // whenever several exist, diverging the mixer list).
+    }
+
+    private fun wireExportState() {
         // Mirror the engine's real export progress into the VM state
         // the Export screen renders (progress %, output uri, error).
         exportEngine?.exportState?.let { engineState ->
@@ -387,8 +397,6 @@ class EditorViewModel(
                 }
             }
         }
-        runCatching { Log.d("ApexTrace", "EditorViewModel.init end") }
-        context?.let { CrashMarker.mark(it, "EditorViewModel.init completed") }
     }
 
     fun setContext(ctx: android.content.Context) {

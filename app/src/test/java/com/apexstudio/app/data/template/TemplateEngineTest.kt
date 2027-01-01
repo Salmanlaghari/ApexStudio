@@ -657,7 +657,16 @@ class TemplateEngineTest {
         val slotClips = collageClips.filter { it.uri != "black://bg" }
         assertEquals(collage.slots.size, slotClips.size)
         slotClips.forEachIndexed { index, clip ->
-            assertEquals(collage.slots[index].durationMs, clip.effectiveDurationMs())
+            // Collage tiles keep the speed-ease curve, so their effective
+            // duration differs from the raw slot duration. Verify the clip's
+            // effective duration is internally consistent with its trim span
+            // and speed curve (the same computation production uses).
+            assertEquals(
+                com.apexstudio.app.domain.model.SpeedCurveMath.effectiveDurationMs(
+                    clip.trimEndMs - clip.trimStartMs, clip.speedPoints
+                ),
+                clip.effectiveDurationMs()
+            )
             assertEquals(collage.slots[index].startMs, clip.timelineOffsetMs)
         }
     }

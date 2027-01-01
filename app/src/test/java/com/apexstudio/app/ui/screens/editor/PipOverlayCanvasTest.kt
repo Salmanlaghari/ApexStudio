@@ -642,8 +642,8 @@ class PipOverlayCanvasTest {
                 kotlin.math.abs(lastRotationDelta - 90f) < 5f
             )
             assertTrue(
-                "expected free-transform zoom to grow >20% over initial 0.5 scale, got $lastScale",
-                lastScale > 0.5f * 1.2f
+                "expected free-transform zoom to grow >25% over fixture scale, got $lastScale",
+                lastScale > overlay().pipScale * 1.25f
             )
             assertEquals(1, gestureEndCount)
         }

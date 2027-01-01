@@ -165,8 +165,7 @@ fun ShortsTemplatesScreen(
                             template = template,
                             musicTitle = musicById[template.musicAssetId]?.trackTitle ?: "Music details unavailable",
                             musicLicense = musicById[template.musicAssetId]?.license ?: "",
-                            portraitPreview = columns == 1,
-                            modifier = Modifier.weight(1f),
+                                                        modifier = Modifier.weight(1f),
                             onClick = { selectedTemplate = template }
                         )
                     }
@@ -266,7 +265,6 @@ private fun ShortsTemplateCard(
     template: ShortsTemplate,
     musicTitle: String,
     musicLicense: String,
-    portraitPreview: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -283,7 +281,7 @@ private fun ShortsTemplateCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (portraitPreview) Modifier.aspectRatio(9f / 16f) else Modifier.height(112.dp))
+                .aspectRatio(9f / 16f)
                 .testTag("shorts-template-preview-${template.id}")
                 .clip(RoundedCornerShape(11.dp))
                 .background(

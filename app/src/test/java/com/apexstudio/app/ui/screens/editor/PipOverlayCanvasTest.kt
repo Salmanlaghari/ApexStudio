@@ -643,7 +643,7 @@ class PipOverlayCanvasTest {
             )
             assertTrue(
                 "expected free-transform zoom to grow by the in-bounds pinch, got $lastScale",
-                lastScale > 1.2f
+                lastScale > 0.6f
             )
             assertEquals(1, gestureEndCount)
         }

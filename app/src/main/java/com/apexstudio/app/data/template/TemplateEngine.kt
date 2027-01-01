@@ -660,7 +660,7 @@ object TemplateEngine {
                     SpeedPoint(timeFraction = 0f, speed = 1.6f),
                     SpeedPoint(timeFraction = 0.25f, speed = 1f),
                     SpeedPoint(timeFraction = 0.75f, speed = 1f),
-                    SpeedPoint(timeFraction = 1f, speed = 0.7f)
+                    SpeedPoint(timeFraction = 1f, speed = 0.73f)
                 )
             } else {
                 emptyList()

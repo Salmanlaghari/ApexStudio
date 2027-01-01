@@ -7,7 +7,10 @@ if [ "$#" -eq 0 ]; then
 fi
 
 attempt=1
-max_attempts=2
+# GitHub/Maven plugin resolution can briefly fail while the runner and cache
+# services recover; allow several bounded retries before reporting a real CI
+# failure.
+max_attempts=4
 log_file="$(mktemp)"
 trap 'rm -f "$log_file"' EXIT
 

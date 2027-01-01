@@ -259,14 +259,14 @@ fun FilterPanel(
                 Box(
                     modifier = Modifier
                         .testTag("filter-card-original")
-                        .semantics { onClick { onFilterSelected(null); true } }
+                        .clickable { onFilterSelected(null) }
                 ) {
                     FilterCard(
                         filterId = null,
                         label = "Original",
                         thumbnail = thumbnails[null] ?: FilterThumbnailAssetHandler.getCustomThumbnail(context, null),
                         selected = isOriginal,
-                        onClick = { onFilterSelected(null) },
+                        onClick = {},
                         testTag = null
                     )
                 }
@@ -276,15 +276,12 @@ fun FilterPanel(
                 Box(
                     modifier = Modifier
                         .testTag("filter-card-${preset.id}")
-                        .semantics {
-                            onClick {
-                                onFilterSelected(preset.id)
-                                runCatching {
-                                    val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
-                                    recentIds = updatedRecents
-                                    FilterUsageStore.saveRecents(context, updatedRecents)
-                                }
-                                true
+                        .clickable {
+                            onFilterSelected(preset.id)
+                            runCatching {
+                                val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
+                                recentIds = updatedRecents
+                                FilterUsageStore.saveRecents(context, updatedRecents)
                             }
                         }
                 ) {
@@ -299,7 +296,7 @@ fun FilterPanel(
                             favouriteIds = updated
                             FilterUsageStore.saveFavourites(context, updated)
                         },
-                        onClick = { onFilterSelected(preset.id) },
+                        onClick = {},
                         testTag = null
                     )
                 }

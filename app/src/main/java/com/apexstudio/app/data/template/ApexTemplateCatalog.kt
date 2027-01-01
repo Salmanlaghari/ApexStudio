@@ -2,6 +2,7 @@ package com.apexstudio.app.data.template
 
 import com.apexstudio.app.data.gl.PackedTransitionGlEffect
 import com.apexstudio.app.domain.model.SpeedCurveMath
+import androidx.media3.common.util.UnstableApi
 
 /**
  * Validates template recipes and categories for the Drive-hosted catalog.
@@ -148,6 +149,7 @@ object ApexTemplateCatalog {
     }
 
     /** All invariants for ONE template; empty list = safe to preview/export. */
+    @OptIn(UnstableApi::class)
     fun reasonsFor(t: ApexTemplate): MutableList<String> {
         val r = mutableListOf<String>()
         if (t.id.isBlank()) r += "blank id"

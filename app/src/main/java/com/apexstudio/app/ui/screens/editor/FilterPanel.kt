@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -258,7 +259,7 @@ fun FilterPanel(
                 Box(
                     modifier = Modifier
                         .testTag("filter-card-original")
-                        .clickable { onFilterSelected(null) }
+                        .semantics { onClick { onFilterSelected(null); true } }
                 ) {
                     FilterCard(
                         filterId = null,
@@ -275,12 +276,15 @@ fun FilterPanel(
                 Box(
                     modifier = Modifier
                         .testTag("filter-card-${preset.id}")
-                        .clickable {
-                            onFilterSelected(preset.id)
-                            runCatching {
-                                val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
-                                recentIds = updatedRecents
-                                FilterUsageStore.saveRecents(context, updatedRecents)
+                        .semantics {
+                            onClick {
+                                onFilterSelected(preset.id)
+                                runCatching {
+                                    val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
+                                    recentIds = updatedRecents
+                                    FilterUsageStore.saveRecents(context, updatedRecents)
+                                }
+                                true
                             }
                         }
                 ) {

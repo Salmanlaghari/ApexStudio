@@ -203,7 +203,7 @@ fun GroupToolsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(EditorPalette.BgSurface)
+                .background(ApexPalette.BgSurface)
                 .verticalScroll(rememberScrollState())
                 .testTag("group-tools-sheet")
                 .padding(horizontal = 20.dp, vertical = 8.dp),

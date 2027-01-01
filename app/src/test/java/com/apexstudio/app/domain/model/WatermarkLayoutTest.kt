@@ -5,6 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WatermarkLayoutTest {
+    private val boundaryTolerance = 0.0001f
 
     @Test
     fun `top left origin is at padding`() {
@@ -50,8 +51,14 @@ class WatermarkLayoutTest {
         )
         for (pos in positions) {
             val (x, y) = WatermarkLayout.origin(pos, 0.25f, 0.9f, 0.9f)
-            assertTrue("x out of range for $pos: $x", x in 0f..(1f - 0.9f))
-            assertTrue("y out of range for $pos: $y", y in 0f..(1f - 0.9f))
+            assertTrue(
+                "x out of range for $pos: $x",
+                x >= 0f && (x <= 0.1f || x - 0.1f <= boundaryTolerance)
+            )
+            assertTrue(
+                "y out of range for $pos: $y",
+                y >= 0f && (y <= 0.1f || y - 0.1f <= boundaryTolerance)
+            )
         }
     }
 

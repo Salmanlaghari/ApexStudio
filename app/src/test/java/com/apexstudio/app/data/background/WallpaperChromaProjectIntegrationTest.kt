@@ -11,13 +11,18 @@ import com.apexstudio.app.data.packs.download.PackManifestRepo
 import com.apexstudio.app.data.repository.ProjectRepository
 import com.apexstudio.app.domain.model.ChromaKeySettings
 import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.BackgroundReplaceSettings
 import com.apexstudio.app.domain.model.FaceCropKeyframe
 import com.apexstudio.app.domain.model.FaceCropTrack
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
 import com.apexstudio.app.presentation.viewmodel.bakedBackgroundReplacementClip
+import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.chromaWallpaperBackgroundSettings
+import com.apexstudio.app.presentation.viewmodel.closeChromaKeyPanel
+import com.apexstudio.app.presentation.viewmodel.openChromaKeyPanel
+import com.apexstudio.app.presentation.viewmodel.updateChromaKeySettings
 import com.apexstudio.app.presentation.viewmodel.withVerifiedWallpaper
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -153,6 +158,43 @@ class WallpaperChromaProjectIntegrationTest {
             processedFile?.delete()
             isolatedRoot.deleteRecursively()
         }
+    }
+
+    @Test
+    fun `closing after editing pending chroma settings preserves the applied replacement`() {
+        val vm = EditorViewModel()
+        val sourceUri = "file:///source/already-applied.mp4"
+        val appliedKey = ChromaKeySettings(enabled = true, backgroundType = "applied-wallpaper")
+        val appliedReplacement = BackgroundReplaceSettings(
+            sourceUri = sourceUri,
+            chromaKeySettings = appliedKey
+        )
+        val clip = MediaClip(
+            id = "applied-video",
+            name = "Applied chroma video",
+            uri = "file:///processed/applied.mp4",
+            durationMs = 5_000L,
+            trimEndMs = 5_000L,
+            type = ClipType.VIDEO,
+            chromaKeySettings = appliedKey,
+            backgroundReplace = appliedReplacement
+        )
+        vm._state.value = vm.state.value.copy(
+            project = Project("pending-close", "Pending close", 5_000L, clips = listOf(clip)),
+            selectedClipId = clip.id
+        )
+        vm.openChromaKeyPanel()
+
+        val pendingSelection = appliedKey.copy(backgroundType = "new-pending-wallpaper")
+        assertTrue(vm.updateChromaKeySettings(pendingSelection))
+        vm.closeChromaKeyPanel()
+
+        val closedState = vm.state.value
+        val savedClip = closedState.project!!.clips.single()
+        assertFalse("the panel really closed", closedState.chromaKeyPanelOpen)
+        assertEquals("selection remains pending for Apply", pendingSelection, savedClip.chromaKeySettings)
+        assertEquals("closing does not replace the last processed output", appliedReplacement, savedClip.backgroundReplace)
+        assertEquals("the processed clip stays on its applied URI", "file:///processed/applied.mp4", savedClip.uri)
     }
 
     private fun installVerifiedArchive(

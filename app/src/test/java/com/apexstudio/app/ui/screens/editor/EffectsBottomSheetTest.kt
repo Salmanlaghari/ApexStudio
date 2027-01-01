@@ -12,7 +12,6 @@ import com.apexstudio.app.data.effect.WorkspaceEffectGlEffect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -216,27 +215,23 @@ class EffectsBottomSheetTest {
         }
     }
 
-    // ---- Shader-kind collisions: every preset maps to a UNIQUE kind ----
+    // ---- Dedicated shader kinds are unique; recipe filters share kind 22 ----
 
     @Test
-    fun noTwoEffectsShareAShaderKind() {
-        // No preset id may resolve to the same shader kind as another id.
-        // The FX_* looks previously aliased existing kinds (RETRO_35MM=38,
-        // VFX_CHROMATIC_SPLIT=23, CYBERPUNK_GLOW=32, SPLIT_2=3,
-        // VFX_EDGE_GLOW=27, SMOKE_FOG=33, VFX_SCAN_GLITCH=24), which made
-        // them render as the wrong effect. Each FX id must have a unique
-        // kind (43-49) that no other preset uses.
+    fun dedicatedShaderKindsAreUniqueAndRecipeFiltersMayShareKind22() {
         val kindOwners = HashMap<Int, String>()
         for (id in WorkspaceEffectPresets.all) {
             val kind = WorkspaceEffectGlEffect.kindFor(id)
-            if (kind < 0) continue // passthrough/unmapped ids are not rendered
+            if (kind < 0 || kind == 22) continue // kind 22 is parameter-driven filter recipes
             val prev = kindOwners[kind]
-            assertNull(
-                "Shader-kind collision: '$id' and '$prev' both use kind $kind",
-                prev
-            )
+            assertTrue("Shader-kind collision: '$id' and '$prev' both use kind $kind", prev == null)
             kindOwners[kind] = id
         }
+        val recipeFilterIds = EffectStack.catalog
+            .map { it.id }
+            .filter { WorkspaceEffectGlEffect.kindFor(it) == 22 }
+        assertTrue("catalog should contain multiple data-driven kind-22 filters", recipeFilterIds.size > 1)
+        assertEquals(recipeFilterIds.size, recipeFilterIds.distinct().size)
     }
 
     @Test

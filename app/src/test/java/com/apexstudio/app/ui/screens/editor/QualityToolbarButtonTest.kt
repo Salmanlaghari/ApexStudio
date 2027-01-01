@@ -8,6 +8,8 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.presentation.viewmodel.EditorPanelKey
@@ -23,7 +25,7 @@ import org.robolectric.annotation.Config
 
 /**
  * UI contract for the Quality button in the mobile bottom toolbar row
- * (Trim / Split / Text / Mega Pack / Colour / Quality / More).
+ * (Text / Music / Effects / Edit / Mega Pack / Colour / Quality / More).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -68,7 +70,7 @@ class QualityToolbarButtonTest {
         val vm = EditorViewModel()
         setToolbar(320, vm)
 
-        val labels = listOf("Trim", "Split", "Text", "Mega Pack", "Colour", "Quality", "More")
+        val labels = listOf("Text", "Mega Pack", "Colour", "Quality", "More")
         val bounds = labels.map { label ->
             composeRule.onNode(
                 hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-edit-tools")))
@@ -77,12 +79,20 @@ class QualityToolbarButtonTest {
         assertTrue("Bottom toolbar buttons do not overlap",
             bounds.zipWithNext().all { (left, right) -> left.right <= right.left })
         assertTrue("Bottom toolbar buttons fit inside 320dp", bounds.last().right <= 320f)
+        composeRule.onNodeWithTag("mobile-editor-clip-options").assertDoesNotExist()
 
         qualityNode().performClick()
         assertTrue("Quality opens the real Quality panel",
             vm.state.value.qualityEnhancePanelOpen)
         assertTrue("Quality panel key is active",
             EditorPanelKey.QUALITY_ENHANCE in vm.state.value.openEditorPanelKeys())
+        composeRule.onNode(
+            hasText("More").and(hasAnyAncestor(hasTestTag("mobile-editor-edit-tools")))
+        ).performClick()
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodesWithTag("mobile-editor-more-tools")
+                .fetchSemanticsNodes().any { it.layoutInfo.isPlaced }
+        }
     }
 
     @Test

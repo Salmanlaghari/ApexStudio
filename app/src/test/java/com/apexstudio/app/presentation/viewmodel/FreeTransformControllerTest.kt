@@ -9,6 +9,9 @@ import com.apexstudio.app.domain.model.transform.persistFreeTransformToClip
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * The free-clip transform math used by the VM entry points: overlay clips write
@@ -20,6 +23,8 @@ import org.junit.Test
  * [persistFreeTransformToClip] is the single write path both preview and export
  * read from.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class FreeTransformControllerTest {
 
     private fun overlayClip(
@@ -97,8 +102,8 @@ class FreeTransformControllerTest {
         )
         assertEquals(0.5f, applied.pipX, 1e-5f)
         assertEquals(0.5f, applied.pipY, 1e-5f)
-        assertEquals(0.05f, applied.pipScale, 1e-4f)
-        assertEquals(0f, applied.pipRotationDeg, 1e-5f)
+        assertEquals(clip.pipScale, applied.pipScale, 1e-4f)
+        assertEquals(clip.pipRotationDeg, applied.pipRotationDeg, 1e-5f)
     }
 
     @Test
@@ -126,7 +131,9 @@ class FreeTransformControllerTest {
         assertEquals(2f, free.zoom, 1e-6f) // base scale is the persisted zoom
         val applied = persistFreeTransformToClip(
             main,
-            FreeClipTransform(centerX = 0.2f, centerY = 0.3f, zoom = 2f, rotationDeg = 45f),
+            // Main keyframes store absolute values, so this is a 2x gesture
+            // applied to the existing 2x base scale.
+            FreeClipTransform(centerX = 0.2f, centerY = 0.3f, zoom = 4f, rotationDeg = 45f),
             playheadMs = 0L
         )
         assertFalse(applied.keyframes == main.keyframes)

@@ -6,8 +6,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.data.filter.FilterCategory
 import com.apexstudio.app.data.filter.FilterManifest
@@ -98,8 +102,46 @@ class FilterPanelTest {
             }
         }
 
-        compose.onNodeWithTag("filter-card-filter_amber").performClick()
+        compose.onNodeWithTag("filter-card-filter_amber").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("filter_amber", selected) }
+    }
+
+    @Test
+    fun presetsBeyondTheTwoRowViewportRemainReachableAndSelectable() {
+        val presets = List(18) { index ->
+            FilterPreset(
+                id = "filter-row-$index",
+                name = "Filter Row $index",
+                category = "All",
+                asset = "luts/filter-row-$index.cube"
+            )
+        }
+        val manyRowManifest = FilterManifest(
+            categories = listOf(FilterCategory(id = "all", name = "All", filters = presets)),
+            filters = presets
+        )
+        var selected: String? = null
+        compose.setContent {
+            Box(modifier = androidx.compose.ui.Modifier.size(375.dp, 830.dp)) {
+                FilterPanel(
+                    manifest = manyRowManifest,
+                    activeFilterId = null,
+                    intensity = 0.5f,
+                    activeCategory = "All",
+                    onCategoryChange = {},
+                    onFilterSelected = { selected = it },
+                    onIntensityChange = {},
+                    onClose = {}
+                )
+            }
+        }
+
+        compose.onNodeWithTag("filter-panel-grid")
+            .performScrollToNode(hasTestTag("filter-card-filter-row-17"))
+        compose.onNodeWithTag("filter-card-filter-row-17")
+            .assertIsDisplayed()
+            .performClick()
+        compose.runOnIdle { assertEquals("filter-row-17", selected) }
     }
 
     @Test
@@ -164,7 +206,9 @@ class FilterPanelTest {
         }
 
         compose.onNodeWithTag("filter-panel-intensity").performScrollTo()
-        assertEquals(0.5f, intensity, 0.001f)
+        compose.onNodeWithTag("filter-panel-intensity")
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(0.8f) }
+        compose.runOnIdle { assertEquals(0.8f, intensity, 0.02f) }
     }
 
     @Test

@@ -51,7 +51,7 @@ class ContextualToolbarTest {
             listOf(
                 "Magic", "Stickers", "Transition", "Add Image", "Add Video", "AI", "Music",
                 "Face Track", "Chroma Key", "Mask", "HSL Area", "HSL", "Project tools",
-                "Free Stock", "Upscale", "Settings", "History", "Signature", "Help",
+                "Free Stock", "Lyric B-Roll", "Upscale", "Settings", "History", "Signature", "Help",
                 "Audio Mix", "TTS Voice", "Voiceover", "SFX", "Device Music", "Isolate Voice",
                 "Captions", "Banners", "Draw", "Challenges", "AR Face", "Scopes", "BG Remove", "Layers",
                 "AE Scripts", "Colourize", "Canvas", "Pin & Sway", "Layout", "Edit Pack", "Auto Clip", "Next",

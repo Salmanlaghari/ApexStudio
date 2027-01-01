@@ -136,9 +136,13 @@ object TransitionEngine {
         return requested.coerceIn(MIN_INTENSITY, MAX_INTENSITY)
     }
 
+    private fun normalizedDirection(preset: TransitionPreset, direction: String?): String? =
+        direction?.trim()?.lowercase()
+            ?.takeIf { preset.supportsDirection && it in preset.directionVariants }
+
     fun resolveDirection(preset: TransitionPreset, direction: String?): TransitionPreset {
-        if (!preset.supportsDirection || direction.isNullOrBlank()) return preset
-        val variantId = preset.directionVariants[direction!!.lowercase()] ?: return preset
+        val key = normalizedDirection(preset, direction) ?: return preset
+        val variantId = preset.directionVariants[key] ?: return preset
         return byIdOrNull(variantId) ?: preset
     }
 
@@ -151,7 +155,7 @@ object TransitionEngine {
      */
     fun canonicalBaseAndDirection(type: String, direction: String?): Pair<String, String?> {
         val preset = byIdOrNull(type) ?: return type to direction
-        val dir = direction?.lowercase()?.takeIf { it.isNotBlank() }
+        val dir = normalizedDirection(preset, direction)
         val effective = if (dir == null) preset else resolveDirection(preset, dir)
         val family = familyBaseFor(effective.id)
         return if (family != null) family else preset.id to if (preset.directionVariants.containsKey(dir)) dir else null
@@ -189,7 +193,7 @@ object TransitionEngine {
         val effectiveDuration = if (custom != null) custom.durationMs else durationMs
         val effectiveIntensity = if (custom != null) custom.intensity else intensity
         val requestedDirection = if (custom != null) custom.direction else direction
-        val effectiveDirection = requestedDirection?.takeIf { preset.supportsDirection && it.isNotBlank() }
+        val effectiveDirection = normalizedDirection(preset, requestedDirection)
         val effectiveEasing = if (custom != null) null else easing
         val effectivePreset = resolveDirection(preset, effectiveDirection)
         return ResolvedTransition(

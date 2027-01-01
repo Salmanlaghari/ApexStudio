@@ -39,7 +39,9 @@ data class FreeClipTransform(
     val pivotX: Float = 0.5f,
     val pivotY: Float = 0.5f,
     /** Un-wrapped rotation kept during a gesture (persisted value uses [rotationDeg]). */
-    val rawRotationDeg: Float = 0f
+    val rawRotationDeg: Float = 0f,
+    /** Distinguishes a valid explicit frame origin from the legacy unset position. */
+    val positionInitialized: Boolean = false
 ) {
     /** Rotation folded to [0, 360), the value persisted on the clip. */
     val rotationWrappedDeg: Float get() = normalizeRotationDeg(rotationDeg)
@@ -47,19 +49,33 @@ data class FreeClipTransform(
     val hasCustomPivot: Boolean
         get() = abs(pivotX - 0.5f) > 1e-4f || abs(pivotY - 0.5f) > 1e-4f
 
-    fun isIdentity(): Boolean = abs(zoom - 1f) < 1e-5f && abs(rawRotationDeg) < 1e-4f &&
-        abs(centerX) < 1e-5f && abs(centerY) < 1e-5f && !hasCustomPivot
+    fun isIdentity(): Boolean {
+        val current = sanitized()
+        return abs(current.zoom - 1f) < 1e-5f && abs(current.rawRotationDeg) < 1e-4f &&
+            !current.positionInitialized && abs(current.centerX) < 1e-5f &&
+            abs(current.centerY) < 1e-5f && !current.hasCustomPivot
+    }
 
     /** Clamps the scale and finite-normalises every field. */
-    fun sanitized(): FreeClipTransform = copy(
-        centerX = centerX.takeIf { it.isFinite() } ?: 0f,
-        centerY = centerY.takeIf { it.isFinite() } ?: 0f,
-        zoom = zoom.takeIf { it.isFinite() && it > 0f } ?: 1f,
-        rotationDeg = normalizeRotationDeg(rotationDeg),
-        pivotX = pivotX.takeIf { it.isFinite() } ?: 0.5f,
-        pivotY = pivotY.takeIf { it.isFinite() } ?: 0.5f,
-        rawRotationDeg = rawRotationDeg.takeIf { it.isFinite() } ?: 0f
-    )
+    fun sanitized(): FreeClipTransform {
+        val safeRawRotation = rawRotationDeg.takeIf { it.isFinite() }
+            ?: rotationDeg.takeIf { it.isFinite() }
+            ?: 0f
+        // Older callers may set only rotationDeg; retain that value when the
+        // raw field is still at its default, otherwise raw is authoritative.
+        val effectiveRawRotation = if (safeRawRotation == 0f && rotationDeg.isFinite() &&
+            normalizeRotationDeg(rotationDeg) != 0f
+        ) rotationDeg else safeRawRotation
+        return copy(
+            centerX = centerX.takeIf { it.isFinite() } ?: 0f,
+            centerY = centerY.takeIf { it.isFinite() } ?: 0f,
+            zoom = zoom.takeIf { it.isFinite() && it > 0f } ?: 1f,
+            rotationDeg = normalizeRotationDeg(effectiveRawRotation),
+            pivotX = pivotX.takeIf { it.isFinite() } ?: 0.5f,
+            pivotY = pivotY.takeIf { it.isFinite() } ?: 0.5f,
+            rawRotationDeg = effectiveRawRotation
+        )
+    }
 
     /**
      * Integrate ONE unified gesture delta (pan + zoom + rotate) and return
@@ -86,13 +102,16 @@ data class FreeClipTransform(
         val focal = focalFrame ?: floatArrayOf(current.centerX, current.centerY)
         val fx = focal[0].takeIf { it.isFinite() } ?: current.centerX
         val fy = focal[1].takeIf { it.isFinite() } ?: current.centerY
-        val newRotation = normalizeRotationDeg(current.rawRotationDeg + (deltaRotationDeg.takeIf { it.isFinite() } ?: 0f))
+        val rotationDelta = deltaRotationDeg.takeIf { it.isFinite() } ?: 0f
+        val newRawRotation = (current.rawRotationDeg + rotationDelta)
+            .takeIf { it.isFinite() } ?: current.rawRotationDeg
+        val newRotation = normalizeRotationDeg(newRawRotation)
         val newZoom = (current.zoom * (zoomFactor.takeIf { it.isFinite() && it > 0f } ?: 1f))
             .coerceIn(ZOOM_MIN, ZOOM_MAX)
 
         // Focal point in box-local units at the CURRENT transform:
         //   F_local = Rotate(-R) * (F - C) / Z
-        val rad = Math.toRadians(current.rawRotationDeg.toDouble())
+        val rad = Math.toRadians(current.rotationDeg.toDouble())
         val c = cos(rad).toFloat()
         val s = sin(rad).toFloat()
         val dx = fx - current.centerX
@@ -110,17 +129,18 @@ data class FreeClipTransform(
         val rotatedX = boxLocalX * nc - boxLocalY * ns
         val rotatedY = boxLocalX * ns + boxLocalY * nc
 
-        val safePanX = panX.takeIf { it.isFinite() } ?: 0f
-        val safePanY = panY.takeIf { it.isFinite() } ?: 0f
-        val newCenterX = fx - rotatedX * newZoom + safePanX
-        val newCenterY = fy - rotatedY * newZoom + safePanY
+        val newCenterX = (fx - rotatedX * newZoom + (panX.takeIf { it.isFinite() } ?: 0f))
+            .takeIf { it.isFinite() } ?: current.centerX
+        val newCenterY = (fy - rotatedY * newZoom + (panY.takeIf { it.isFinite() } ?: 0f))
+            .takeIf { it.isFinite() } ?: current.centerY
 
         return copy(
             centerX = newCenterX,
             centerY = newCenterY,
             zoom = newZoom,
             rotationDeg = newRotation,
-            rawRotationDeg = newRotation
+            rawRotationDeg = newRawRotation,
+            positionInitialized = true
         )
     }
 
@@ -139,10 +159,11 @@ data class FreeClipTransform(
     /** Absolute values with a fresh pivot at the clip centre (reset pivot). */
     fun withPivotAtCenter(): FreeClipTransform = copy(pivotX = 0.5f, pivotY = 0.5f)
 
-    /** Reset zoom/rotation to base, keep the user's pan (reset transform). */
+    /** Reset zoom/rotation to base; optionally return the centre to frame centre. */
     fun resetTransform(keepPosition: Boolean = false): FreeClipTransform =
         if (keepPosition) copy(zoom = 1f, rotationDeg = 0f, rawRotationDeg = 0f)
-        else copy(centerX = 0f, centerY = 0f, zoom = 1f, rotationDeg = 0f, rawRotationDeg = 0f,
+        else copy(centerX = 0.5f, centerY = 0.5f, zoom = 1f, rotationDeg = 0f, rawRotationDeg = 0f,
+            positionInitialized = true,
             pivotX = 0.5f, pivotY = 0.5f)
 
     /** Explicit reset of everything, including position (used by the button). */
@@ -218,7 +239,9 @@ fun clampFreeTransform(
     /** Extra inset (fraction of frame) applied to all sides. */
     insetPx: Float = 0f
 ): FreeClipTransform {
-    if (canvasWidthPx <= 0f || canvasHeightPx <= 0f || baseAspect <= 0f) return transform.sanitized()
+    if (!canvasWidthPx.isFinite() || !canvasHeightPx.isFinite() || !baseAspect.isFinite() ||
+        canvasWidthPx <= 0f || canvasHeightPx <= 0f || baseAspect <= 0f
+    ) return transform.sanitized()
     val current = transform.sanitized()
     val rad = Math.toRadians(current.rotationDeg.toDouble())
     val cosAbs = kotlin.math.abs(cos(rad).toFloat())
@@ -241,15 +264,12 @@ fun clampFreeTransform(
             centerY = current.centerY.coerceIn(minY, maxY)
         )
     }
-    // Clip larger than the frame (zoomed in): keep the centre reachable but
-    // do not allow the unrotated box centre to leave [0,1].
-    val safeMinX = minOf(minX, maxX)
-    val safeMaxX = maxOf(minX, maxX)
-    val safeMinY = minOf(minY, maxY)
-    val safeMaxY = maxOf(minY, maxY)
+    // If the rotated extent is larger than the frame (or inside clamping is
+    // disabled), keep its centre reachable without constructing inverted
+    // coerceIn bounds.
     return current.copy(
-        centerX = current.centerX.coerceIn(safeMinX, safeMaxX).let { if (it.isFinite()) it else 0.5f },
-        centerY = current.centerY.coerceIn(safeMinY, safeMaxY).let { if (it.isFinite()) it else 0.5f }
+        centerX = current.centerX.coerceIn(0f, 1f),
+        centerY = current.centerY.coerceIn(0f, 1f)
     )
 }
 
@@ -301,14 +321,27 @@ fun freeToPersistedOverlay(
     pipScale: Float,
     pipRotationDeg: Float
 ): PersistedTransform {
-    val clamped = clampFreeTransform(free, 1f, 1f, 1f)
-    val baseScale = pipScale.coerceIn(MediaClipPipScaleConstants.MIN, MediaClipPipScaleConstants.MAX)
+    val sanitized = free.sanitized()
+    val isExplicitOrigin = sanitized.positionInitialized &&
+        abs(sanitized.centerX) < 1e-5f && abs(sanitized.centerY) < 1e-5f
+    val clamped = when {
+        !sanitized.positionInitialized || isExplicitOrigin -> sanitized
+        else -> clampFreeTransform(sanitized, 1f, 1f, 1f)
+    }
+    val baseScale = (pipScale.takeIf { it.isFinite() && it > 0f }
+        ?: MediaClipPipScaleConstants.MIN)
+        .coerceIn(MediaClipPipScaleConstants.MIN, MediaClipPipScaleConstants.MAX)
     val absScale = (baseScale * clamped.zoom)
         .coerceIn(MediaClipPipScaleConstants.MIN, MediaClipPipScaleConstants.MAX)
     val absRotation = normalizeRotationDeg(pipRotationDeg + clamped.rawRotationDeg)
+    // A zeroed transform is the identity delta for overlays; keep the
+    // persisted base position. Live overlay transforms otherwise carry the
+    // absolute frame-space centre initialized from pipX/pipY.
+    val persistedX = if (!clamped.positionInitialized) pipX else clamped.centerX
+    val persistedY = if (!clamped.positionInitialized) pipY else clamped.centerY
     return PersistedTransform(
-        x = (pipX + (clamped.centerX - 0.5f)).coerceIn(0f, 1f),
-        y = (pipY + (clamped.centerY - 0.5f)).coerceIn(0f, 1f),
+        x = (persistedX.takeIf { it.isFinite() } ?: 0.5f).coerceIn(0f, 1f),
+        y = (persistedY.takeIf { it.isFinite() } ?: 0.5f).coerceIn(0f, 1f),
         scale = absScale,
         rotationDeg = absRotation
     )

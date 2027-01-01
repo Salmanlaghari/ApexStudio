@@ -224,9 +224,9 @@ class TimelineWorkspaceLayoutTest {
         )
 
         // Reference layout: + slim Add audio/text/overlay rows.
-        assertEquals(216.dp, compactTimelineHeight(empty))
-        assertEquals(216.dp, compactTimelineHeight(singleMain))
-        assertEquals(234.dp, compactTimelineHeight(mainAndOverlay))
+        assertEquals(210.dp, compactTimelineHeight(empty))
+        assertEquals(210.dp, compactTimelineHeight(singleMain))
+        assertEquals(220.dp, compactTimelineHeight(mainAndOverlay))
     }
 
     @Test
@@ -294,7 +294,7 @@ class TimelineWorkspaceLayoutTest {
 
         val gapBounds = composeRule.onNodeWithTag("timeline-header-scroll-gap", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        val expectedGapHeightPx = with(composeRule.density) { 6.dp.toPx() } // 6dp since the 10 Dec 2026 preview rebalance
+        val expectedGapHeightPx = with(composeRule.density) { 4.dp.toPx() }
         assertEquals("The visual gap stays compact", expectedGapHeightPx, gapBounds.height, 1f)
         val panTargetBounds = composeRule.onNodeWithTag("timeline-header-pan-target", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
@@ -333,7 +333,8 @@ class TimelineWorkspaceLayoutTest {
         composeRule.waitForIdle()
 
         val root = composeRule.onNodeWithTag("timeline-test-root").fetchSemanticsNode().boundsInRoot
-        val main = composeRule.onNodeWithContentDescription("Main video track").fetchSemanticsNode().boundsInRoot
+        val main = composeRule.onNodeWithContentDescription("Main video track")
+            .fetchSemanticsNode().boundsInRoot
         val waveform = composeRule.onNodeWithContentDescription("Source audio waveform").fetchSemanticsNode().boundsInRoot
 
         assertTrue("The source waveform should remain visible: $waveform", waveform.height > 0f)
@@ -356,12 +357,15 @@ class TimelineWorkspaceLayoutTest {
         }
         composeRule.waitForIdle()
 
-        val main = composeRule.onNodeWithContentDescription("Main video track").fetchSemanticsNode().boundsInRoot
+        composeRule.onNodeWithContentDescription("Main video track").assertExists()
+        val main = composeRule.onNodeWithTag("timeline-clip-main", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
         composeRule.onNodeWithContentDescription("Source audio waveform").assertExists()
         composeRule.onNodeWithContentDescription("V2 overlay").assertExists()
         assertEquals("V1 retains its fixed 76dp filmstrip height beside its supporting row", 76f, main.height, 1f)
-        val overlay = composeRule.onNodeWithContentDescription("V2 overlay").fetchSemanticsNode().boundsInRoot
-        assertEquals("Grouped overlays retain the touchable 42dp clip-chip height", OVERLAY_CLIP_HEIGHT_DP.toFloat(), overlay.height, 1f)
+        val overlay = composeRule.onNodeWithTag("timeline-overlay-clip-overlay", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals("Grouped overlays retain the touchable 40dp clip height", OVERLAY_CLIP_HEIGHT_DP.toFloat(), overlay.height, 1f)
         composeRule.onNodeWithTag("timeline-overlay-clip-overlay", useUnmergedTree = true).assertExists()
     }
 
@@ -621,7 +625,7 @@ class TimelineWorkspaceLayoutTest {
             .fetchSemanticsNode().boundsInRoot
         val main = composeRule.onNodeWithContentDescription("Main video track")
             .fetchSemanticsNode().boundsInRoot
-        assertEquals("Ruler uses the compact 28dp height", 28f, ruler.height, 1f) // 24dp since the 10 Dec 2026 preview rebalance
+        assertEquals("Ruler uses the compact 24dp height", 24f, ruler.height, 1f)
         assertEquals("Ruler and V1 share the same 00:00 origin", ruler.left, main.left, 0.5f)
     }
 

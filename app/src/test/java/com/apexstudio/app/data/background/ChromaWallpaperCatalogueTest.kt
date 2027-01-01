@@ -5,6 +5,9 @@ import org.junit.Test
 
 class ChromaWallpaperCatalogueTest {
 
+    // The real Apply lifecycle and persisted project reopen are exercised by
+    // WallpaperChromaProjectIntegrationTest; this class is catalogue-only.
+
     @Test
     fun catalogueHasAtLeast100Wallpapers() {
         assertTrue("expected >= 100 wallpapers, got ${ChromaWallpaperCatalogue.all.size}",
@@ -29,27 +32,10 @@ class ChromaWallpaperCatalogueTest {
     }
 
     @Test
-    fun previewAndAppliedStateAreCancelSafe() {
-        // Simulate: user picks a wallpaper (preview), then cancels -> applied
-        // state must remain the previously applied wallpaper.
-        val applied = ChromaWallpaperCatalogue.all.first()
-        val previewCandidate = ChromaWallpaperCatalogue.all.getOrElse(1) { ChromaWallpaperCatalogue.all.first() }
-        assertNotSame("preview and applied are different entries", previewCandidate, applied)
-
-        // Cancel discards the preview.
-        val afterCancel = applied
-        assertEquals(applied.id, afterCancel.id)
-
-        // Apply persists the chosen wallpaper.
-        val afterApply = previewCandidate
-        assertEquals(previewCandidate.id, afterApply.id)
-    }
-
-    @Test
     fun everyWallpaperHasValidColours() {
         ChromaWallpaperCatalogue.all.forEach { w ->
-            assertTrue("${w.id} color1 opaque", w.color1 ushr 24 == 0xFF)
-            assertTrue("${w.id} color2 opaque", w.color2 ushr 24 == 0xFF)
+            assertEquals("${w.id} color1 opaque", 0xFF, w.color1 ushr 24)
+            assertEquals("${w.id} color2 opaque", 0xFF, w.color2 ushr 24)
             assertTrue("${w.id} name non-blank", w.name.isNotBlank())
             assertTrue("${w.id} previewUri", w.previewUri.contains(w.id))
         }

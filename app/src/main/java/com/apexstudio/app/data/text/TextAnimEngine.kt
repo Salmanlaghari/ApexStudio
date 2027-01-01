@@ -131,15 +131,12 @@ object TextAnimEngine {
         // intro fades in over 250ms instead of hard-cutting at startMs.
         // Caption/karaoke slices are exempt. Same math preview + export.
         val smooth = TextAnimationEngine.smoothAddAlpha(overlay, timeMs)
-        var combined = (intro + outro).let {
+        var combined = (
+            applyManualOptions(intro, overlay, introType) +
+                applyManualOptions(outro, overlay, normalizeOutro(overlay.outroAnimationType))
+        ).let {
             if (smooth >= 1f) it else it.copy(alpha = (it.alpha * smooth).coerceIn(0f, 1f))
         }
-        // Manual per-text options (persisted with the project): intensity
-        // scales the preset's motion and direction flips travel where
-        // supported. Applied here so preview (AnimatedTextOverlayView) and
-        // export (TextOverlayGlEffect) stay identical — both sample this
-        // function on the same overlay.
-        combined = applyManualOptions(combined, overlay)
         if (overlay.staggerMode.uppercase() == "WHOLE") return combined
         val dur = if (fittedIntroMs > 0L) fittedIntroMs else overlay.animationDurationMs.coerceAtLeast(200L)
         val start = overlay.animationWindowStartMs ?: overlay.startMs
@@ -147,24 +144,25 @@ object TextAnimEngine {
         return combined.copy(staggerProgress = p)
     }
 
-    /** Applies per-text intensity/direction to an engine state. Intensity 0 = static. */
-    private fun applyManualOptions(state: State, overlay: TextOverlay): State {
+    /** Applies per-text intensity/direction to one animation phase. Intensity 0 = static. */
+    private fun applyManualOptions(state: State, overlay: TextOverlay, phaseType: String): State {
         val intensity = overlay.animationIntensity.coerceIn(0f, 1f)
         val direction = overlay.animationDirection?.uppercase()
         // For horizontal slides, map LEFT/RIGHT to the documented direction
         // of travel relative to that preset's natural offset. Other presets
         // retain the legacy sign multiplier. Null = natural direction.
-        val introType = normalizeIntro(overlay.animationType)
-        val naturalSlideSign = when (introType) {
+        val naturalSlideSign = when (phaseType) {
             "SLIDE_LEFT" -> 1f
             "SLIDE_RIGHT" -> -1f
             else -> null
         }
         val hasHorizontalOverride = direction == "LEFT" || direction == "RIGHT"
-        val signX = if (naturalSlideSign != null && hasHorizontalOverride) {
-            (if (direction == "LEFT") 1f else -1f) / naturalSlideSign
-        } else {
-            when (direction) { "LEFT" -> -1f; "RIGHT" -> 1f; else -> 1f }
+        val signX = when {
+            naturalSlideSign != null && hasHorizontalOverride ->
+                (if (direction == "LEFT") 1f else -1f) / naturalSlideSign
+            phaseType == "SLIDE_LEFT_OUT" && hasHorizontalOverride ->
+                if (direction == "LEFT") 1f else -1f
+            else -> when (direction) { "LEFT" -> -1f; "RIGHT" -> 1f; else -> 1f }
         }
         val signY = when (direction) { "UP" -> 1f; "DOWN" -> -1f; else -> 1f }
         return State(

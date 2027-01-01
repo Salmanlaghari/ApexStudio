@@ -72,7 +72,8 @@ fun FreeTransformPanel(
             rotationDeg = it.pipRotationDeg,
             rawRotationDeg = it.pipRotationDeg,
             pivotX = 0.5f,
-            pivotY = 0.5f
+            pivotY = 0.5f,
+            positionInitialized = true
         ) }
     } else {
         vm.mainClipFreeTransform()
@@ -100,7 +101,8 @@ fun FreeTransformPanel(
             rotationDeg = normalizeRotationDeg(rotationDeg),
             rawRotationDeg = normalizeRotationDeg(rotationDeg),
             pivotX = 0.5f,
-            pivotY = 0.5f
+            pivotY = 0.5f,
+            positionInitialized = true
         )
         if (isOverlay) {
             clip?.let { vm.applyOverlayClipFreeTransform(it.id, next, persist = true) }
@@ -118,7 +120,8 @@ fun FreeTransformPanel(
             rotationDeg = base.rotationDeg,
             rawRotationDeg = base.rawRotationDeg,
             pivotX = base.pivotX,
-            pivotY = base.pivotY
+            pivotY = base.pivotY,
+            positionInitialized = true
         )
         if (isOverlay) {
             clip?.let { vm.applyOverlayClipFreeTransform(it.id, next, persist = true) }

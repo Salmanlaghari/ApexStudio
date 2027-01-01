@@ -745,8 +745,6 @@ fun ContextualBottomToolbar(
         CtxToolItem("Animation", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onAnimation),
     ).map(::routed)
     val easyPrimaryItems = listOf(
-        CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onTrim),
-        CtxToolItem("Split", Icons.Default.CallSplit, tint = ApexPalette.NeonCyan, onClick = onSplit),
         CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.TEXT }),
         CtxToolItem("Music", Icons.Outlined.MusicNote, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.MUSIC }),
         CtxToolItem("Effects", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.EFFECTS }),
@@ -764,6 +762,8 @@ fun ContextualBottomToolbar(
     ).map(::routed)
     val easyClipItems = when (selectionKind) {
         ToolbarSelectionKind.VIDEO -> listOfNotNull(
+            CtxToolItem("Split", Icons.Default.CallSplit, tint = ApexPalette.NeonCyan, onClick = onSplit, enabled = splitEnabled),
+            CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onTrim),
             if (isOverlaySelected) {
                 CtxToolItem("Center", Icons.Default.CenterFocusStrong, tint = ApexPalette.NeonCyan, onClick = onCenterOverlay)
             } else null,
@@ -823,14 +823,16 @@ fun ContextualBottomToolbar(
         CtxToolItem("History", Icons.Default.History, tint = ApexPalette.NeonCyan, onClick = onHistory),
         // Branch: Music group entry point; the grouped Music sheet owns Device Music.
         CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onMusic),
-        // Main: Effects group entry point and Device Music route.
+        // Main: Effects group entry point; Music owns the device picker.
         CtxToolItem("Effects", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
-        CtxToolItem("Device Music", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onDeviceAudio),
         // Branch: FX effects route kept distinct from the Effects group button.
-        CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects)
+        CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
+        // These grouped tools remain directly reachable from easy-mode More.
+        CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
+        CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover)
     ).map(::routed)
     val easyMoreRepeatedLabels = setOf(
-        "Stickers", "History", "Music", "FX", "Effects", "Device Music"
+        "Stickers", "History", "Music", "FX", "Effects", "Device Music", "Captions", "BG Remove"
     )
     val easyMoreItems = easyMoreShortcuts + moreItems.filterNot { it.label in easyMoreRepeatedLabels }
     if (showToolbarNotes) {
@@ -906,7 +908,7 @@ fun ContextualBottomToolbar(
                     surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("mobile-editor-edit-tools"),
                     itemWidth = 64.dp,
-                    fitVisibleCount = 7,
+                    fitVisibleCount = 8,
                     barHeight = 60.dp,
                     roundedSurface = true
                 )

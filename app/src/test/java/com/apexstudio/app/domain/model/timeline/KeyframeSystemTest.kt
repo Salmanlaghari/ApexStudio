@@ -93,7 +93,7 @@ class KeyframeSystemTest {
         )
         // Playhead preview samples the same KeyframeTrack path as export (KeyframeAnimationEffect).
         assertEquals(0f, clip.opacityAt(0L), 0f)
-        // LINEAR segment ending at t=0.. no keyframe before 0, so holds first key.
+        // The outgoing key owns the typed timeline segment's EASE_IN curve.
         assertEquals(0f, clip.opacityAt(0L), 0f)
         // Midpoint on LINEAR segment (curve owned by *next* keyframe = CUBE_IN, so t^3).
         assertEquals(0.5f, clip.opacityAt(500L), 0.001f)

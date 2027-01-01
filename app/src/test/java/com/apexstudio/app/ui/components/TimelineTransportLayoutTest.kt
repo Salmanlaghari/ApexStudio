@@ -3,9 +3,11 @@ package com.apexstudio.app.ui.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertTextContains
@@ -30,26 +32,26 @@ class TimelineTransportLayoutTest {
         composeRule.setContent {
             Column(Modifier.width(320.dp)) {
                 PlaybackControlBar(
-                    canUndo = true, canRedo = true,
                     onTogglePlay = { calls += "play" },
-                    onUndo = { calls += "undo" }, onRedo = { calls += "redo" },
                     onToggleKeyframe = { calls += "keyframe" },
                     onFullscreenToggle = { calls += "fullscreen" },
                 )
             }
         }
-        listOf("Undo", "Redo", "Play playback", "Add keyframe", "Toggle fullscreen").forEach {
+        composeRule.onAllNodesWithContentDescription("Undo").assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("Redo").assertCountEquals(0)
+        listOf("Play playback", "Add keyframe", "Toggle fullscreen").forEach {
             composeRule.onNodeWithContentDescription(it).assertIsDisplayed().performClick()
         }
-        composeRule.runOnIdle { assertEquals(listOf("undo", "redo", "play", "keyframe", "fullscreen"), calls) }
+        composeRule.runOnIdle { assertEquals(listOf("play", "keyframe", "fullscreen"), calls) }
     }
 
-    @Test fun undoRedoAndKeyframesAreDisabledWhenUnavailable() {
+    @Test fun removedUndoRedoStayAbsentAndKeyframeIsDisabledWhenUnavailable() {
         composeRule.setContent {
             PlaybackControlBar(canUndo = false, canRedo = false, canEditKeyframe = false)
         }
-        composeRule.onNodeWithContentDescription("Undo").assertIsNotEnabled()
-        composeRule.onNodeWithContentDescription("Redo").assertIsNotEnabled()
+        composeRule.onAllNodesWithContentDescription("Undo").assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("Redo").assertCountEquals(0)
         composeRule.onNodeWithContentDescription("Keyframe editing unavailable").assertIsNotEnabled()
     }
 

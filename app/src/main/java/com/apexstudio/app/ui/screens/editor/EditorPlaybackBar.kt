@@ -99,9 +99,8 @@ fun PlaybackControlBar(
     ) {
         val compact = maxWidth < 360.dp
         // With the frame-step buttons shown the row carries two extra
-        // controls, so every button narrows a step to keep the whole
-        // row (undo/redo, clip boundaries, play, keyframe, fullscreen)
-        // inside a 320dp phone without clipping.
+        // controls, so every button narrows a step to keep the transport
+        // and side actions inside a 320dp phone without clipping.
         val iconWidth = when {
             showFrameStepButtons && compact -> 28.dp
             showFrameStepButtons -> 32.dp
@@ -114,14 +113,20 @@ fun PlaybackControlBar(
             compact -> 44.dp
             else -> 48.dp
         }
-        val frameStepWidth = if (compact) 42.dp else 50.dp
+        val frameStepWidth = if (showFrameStepButtons && compact) 36.dp else if (compact) 42.dp else 50.dp
         val keyframeWidth = when {
             showFrameStepButtons && compact -> 32.dp
             showFrameStepButtons -> 40.dp
             else -> 48.dp
         }
-        val sideBalanceWidth = if (showFrameStepButtons) 0.dp else 48.dp - iconWidth
-
+        val transportWidth = iconWidth * 2 + playWidth +
+            if (showFrameStepButtons) frameStepWidth * 2 else 0.dp
+        val rightActionsWidth = keyframeWidth + iconWidth
+        val transportOverlap = (transportWidth + rightActionsWidth * 2 - (maxWidth - 12.dp))
+            .coerceAtLeast(0.dp)
+        val transportShift = if (showFrameStepButtons && transportOverlap > 0.dp) {
+            transportOverlap / 2 + 4.dp
+        } else 0.dp
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) {
@@ -153,20 +158,15 @@ fun PlaybackControlBar(
                 .testTag("playback-timecode")
         )
 
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 6.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width(sideBalanceWidth))
-            }
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.align(Alignment.Center).offset(x = -transportShift),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -203,7 +203,10 @@ fun PlaybackControlBar(
                 }
                 TransportIconButton(Icons.Default.SkipNext, "Next clip boundary", canNavigate, onNext, buttonWidth = iconWidth)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 if (showInlineKeyframe) {
                     KeyframeDiamondAddButton(
                         hasKeyframeAtPlayhead = hasKeyframeAtPlayhead,

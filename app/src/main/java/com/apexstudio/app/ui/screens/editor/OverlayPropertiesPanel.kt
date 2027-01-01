@@ -141,10 +141,9 @@ fun OverlayPropertiesPanel(
         0xFFFFD600.toInt(), 0xFFEC4899.toInt()
     )
 
-    // Give overlay editing enough room to feel complete on portrait phones.
-    // The content scrolls vertically in one place; the 16dp outer padding on
-    // each side adds 32dp to the measured sheet height.
-    val maxSheetHeight = minOf((LocalConfiguration.current.screenHeightDp * 0.62f).dp, 440.dp)
+    // Cap the complete panel, including its 20dp of vertical padding, to the
+    // compact viewport. The controls remain reachable in the inner scroll area.
+    val maxSheetHeight = minOf((LocalConfiguration.current.screenHeightDp * 0.62f).dp, 432.dp)
 
     Column(
         modifier = modifier
@@ -157,8 +156,8 @@ fun OverlayPropertiesPanel(
                 OverlayPropertiesDesignTokens.Border,
                 RoundedCornerShape(16.dp)
             )
-            .padding(horizontal = 12.dp, vertical = 10.dp)
             .heightIn(max = maxSheetHeight)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
             .testTag("overlay-properties-panel-root")
     ) {
         // Header — matches the timeline Properties card ("Properties ⌄").

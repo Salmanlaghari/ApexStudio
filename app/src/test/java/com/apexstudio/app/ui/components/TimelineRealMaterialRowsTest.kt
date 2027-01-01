@@ -36,7 +36,7 @@ class TimelineRealMaterialRowsTest {
         )
 
         assertEquals(emptyMap<Int, List<MediaClip>>(), TimelineLayerContentIndex.from(state.project!!.clips).videoByLayer)
-        assertEquals(28.dp, compactTimelineHeight(state))
+        assertEquals(24.dp, compactTimelineHeight(state))
     }
 
     @Test
@@ -52,7 +52,7 @@ class TimelineRealMaterialRowsTest {
         assertEquals(listOf(0, 3, 9), index.videoByLayer.keys.toList())
         // V1 image + two distinct populated supporting layers (V4 and clamped V10).
         // + slim Add audio/text rows (overlay layers populated).
-        assertEquals(286.dp, compactTimelineHeight(stateWithClips(*clips.toTypedArray())))
+        assertEquals(264.dp, compactTimelineHeight(stateWithClips(*clips.toTypedArray())))
     }
 
     @Test
@@ -65,7 +65,7 @@ class TimelineRealMaterialRowsTest {
         val index = TimelineLayerContentIndex.from(clips)
 
         assertEquals(listOf(3, 9), index.videoByLayer.keys.toList())
-        assertEquals(136.dp, compactTimelineHeight(stateWithClips(*clips.toTypedArray())))
+        assertEquals(116.dp, compactTimelineHeight(stateWithClips(*clips.toTypedArray())))
     }
 
     @Test

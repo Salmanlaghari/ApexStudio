@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,18 +33,20 @@ class StandaloneExportScreenTest {
     }
 
     @Test fun standaloneExportKeepsTheVerticalSettingsPage() {
+        var backCalls = 0
         compose.setContent {
             ExportScreen(
                 projectId = "standalone-test",
-                onBack = {},
+                onBack = { backCalls++ },
                 onExport = {},
                 vm = EditorViewModel()
             )
         }
 
-        compose.onNodeWithText("Apex").assertIsDisplayed()
-        compose.onNodeWithText("Studio").assertIsDisplayed()
-        compose.onNodeWithText("AI VIDEO EDITOR").assertIsDisplayed()
+        compose.onNodeWithText("Ready to Export").assertIsDisplayed()
+        compose.onNodeWithTag("export-ready-top-action").assertIsDisplayed()
+        compose.onNodeWithTag("export-ready-back").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(1, backCalls) }
         compose.onNodeWithText("EXPORT SETTINGS").assertIsDisplayed()
         compose.onNodeWithText("More export settings").performScrollTo().performClick()
         compose.onNodeWithText("Hide advanced settings").performScrollTo().assertIsDisplayed()

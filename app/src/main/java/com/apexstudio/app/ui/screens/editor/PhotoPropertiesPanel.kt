@@ -152,50 +152,58 @@ fun PhotoPropertiesPanel(
             label = "Opacity",
             valueLabel = "${(opacity * 100).toInt()}%",
             value = opacity,
-            valueRange = 0f..1f
-        ) { newValue ->
-            opacity = newValue
-            vm.setClipOpacityKeyframeLive(clip.id, newValue, playheadMs)
-        } onCommit = {
-            vm.commitClipOpacityLive(clip.id)
-        }
+            valueRange = 0f..1f,
+            onChange = { newValue ->
+                opacity = newValue
+                vm.setClipOpacityKeyframeLive(clip.id, newValue, playheadMs)
+            },
+            onCommit = {
+                vm.commitClipOpacityLive(clip.id)
+            }
+        )
         // Scale: live update at the panel's playhead (not the VM's live
         // playhead), commit on release.
         PropSlider(
             label = "Scale",
             valueLabel = "${(scale * 100).toInt()}%",
             value = scale,
-            valueRange = 0.1f..8f
-        ) { newValue ->
-            scale = newValue
-            vm.setPhotoClipScaleAtPlayhead(clip.id, newValue, playheadMs)
-        } onCommit = {
-            vm.commitClipScaleLive(clip.id)
-        }
+            valueRange = 0.1f..8f,
+            onChange = { newValue ->
+                scale = newValue
+                vm.setPhotoClipScaleAtPlayhead(clip.id, newValue, playheadMs)
+            },
+            onCommit = {
+                vm.commitClipScaleLive(clip.id)
+            }
+        )
         // Speed: live non-persisting update per tick, commit on release.
         PropSlider(
             label = "Speed",
             valueLabel = "${"%.2f".format(speed)}x",
             value = speed,
-            valueRange = 0.1f..10f
-        ) { newValue ->
-            speed = newValue
-            vm.setClipSpeedLive(clip.id, newValue)
-        } onCommit = {
-            vm.commitClipSpeedLive(clip.id)
-        }
+            valueRange = 0.1f..10f,
+            onChange = { newValue ->
+                speed = newValue
+                vm.setClipSpeedLive(clip.id, newValue)
+            },
+            onCommit = {
+                vm.commitClipSpeedLive(clip.id)
+            }
+        )
         // Volume: live non-persisting update per tick, commit on release.
         PropSlider(
             label = "Volume",
             valueLabel = "${(volume * 100).toInt()}%",
             value = volume,
-            valueRange = 0f..1f
-        ) { newValue ->
-            volume = newValue
-            vm.setClipVolumeLive(clip.id, newValue * 2f)
-        } onCommit = {
-            vm.commitClipVolumeLive(clip.id)
-        }
+            valueRange = 0f..1f,
+            onChange = { newValue ->
+                volume = newValue
+                vm.setClipVolumeLive(clip.id, newValue * 2f)
+            },
+            onCommit = {
+                vm.commitClipVolumeLive(clip.id)
+            }
+        )
 
         Text(
             text = "Values apply at the playhead and persist when you release a slider.",

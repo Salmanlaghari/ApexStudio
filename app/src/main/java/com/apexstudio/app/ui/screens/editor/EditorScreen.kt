@@ -123,6 +123,7 @@ internal fun sourceVideoPreviewVolume(clipVolume: Float, originalVideoMuted: Boo
  *  that stepped Pop-spring/Fade-out previews. Keep >=16 to stay <=60Hz. */
 private const val FRAME_TICK_MS = 16L
 
+@NonRestartableComposable
 @Composable
 fun EditorScreen(
     projectId: String,
@@ -153,6 +154,7 @@ fun EditorScreen(
     }
 }
 
+@NonRestartableComposable
 @Composable
 private fun EditorScreenContent(
     projectId: String,

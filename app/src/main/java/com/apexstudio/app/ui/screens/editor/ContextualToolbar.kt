@@ -251,7 +251,7 @@ fun ContextualBottomToolbar(
     onPhotoMotion: () -> Unit = {},
     onPhotoCanvas: () -> Unit = {},
     onPhotoAiEnhance: () -> Unit = {},
-    onPhotoProperties: (Map<String, Boolean>) -> Unit = {},
+    onPhotoProperties: () -> Unit = {},
     onCycleStickerCutout: () -> Unit = {},
     stickerCutoutLabel: String = "Cutout",
     onCropSticker: () -> Unit = {},

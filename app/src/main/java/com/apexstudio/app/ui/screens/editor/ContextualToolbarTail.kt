@@ -978,7 +978,7 @@ fun EditorBottomToolbarSection(
         onPhotoMotion = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.MOTION) },
         onPhotoCanvas = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.CANVAS) },
         onPhotoAiEnhance = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.AI_ENHANCE) },
-        onPhotoProperties = { _ -> vm.openPhotoPropertiesPanel(overlayIsVideo) },
+        onPhotoProperties = { vm.openPhotoPropertiesPanel(overlayIsVideo) },
         onCycleStickerCutout = {
             val sticker = selectedSticker
             if (sticker != null) {

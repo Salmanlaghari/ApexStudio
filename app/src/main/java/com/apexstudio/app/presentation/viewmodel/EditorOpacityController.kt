@@ -177,11 +177,6 @@ fun EditorViewModel.setClipScaleAtPlayheadLive(clipId: String, scale: Float, pla
     _state.update { current -> if (current.project?.id == original.id) current.copy(project = updated) else current }
 }
 
-/** Commit a streamed scale drag (called from onValueChangeFinished). */
-fun EditorViewModel.commitClipScaleLive(clipId: String) {
-    persistProject()
-}
-
 /**
  * Set the selected photo clip's scale (zoom) at [playheadMs].
  *

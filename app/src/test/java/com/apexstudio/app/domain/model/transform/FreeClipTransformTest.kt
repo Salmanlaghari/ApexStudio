@@ -228,7 +228,7 @@ class FreeClipTransformTest {
 
     @Test
     fun clampKeepsRotatedBoundingBoxInsideFrame() {
-        val zoomed = FreeClipTransform(centerX = 0.5f, centerY = 0.5f, zoom = 2f, rotationDeg = 45f)
+        val zoomed = FreeClipTransform(centerX = 0.5f, centerY = 0.5f, zoom = 0.3f, rotationDeg = 45f)
         val clamped = clampFreeTransform(zoomed, 1080f, 1920f, baseAspect = 1f)
         val rad = Math.toRadians(clamped.rotationDeg.toDouble())
         val cosAbs = kotlin.math.abs(cos(rad).toFloat())

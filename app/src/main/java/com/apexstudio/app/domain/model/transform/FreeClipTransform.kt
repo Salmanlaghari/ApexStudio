@@ -110,8 +110,10 @@ data class FreeClipTransform(
         val rotatedX = boxLocalX * nc - boxLocalY * ns
         val rotatedY = boxLocalX * ns + boxLocalY * nc
 
-        val newCenterX = fx - rotatedX * newZoom + panX
-        val newCenterY = fy - rotatedY * newZoom + panY
+        val safePanX = panX.takeIf { it.isFinite() } ?: 0f
+        val safePanY = panY.takeIf { it.isFinite() } ?: 0f
+        val newCenterX = fx - rotatedX * newZoom + safePanX
+        val newCenterY = fy - rotatedY * newZoom + safePanY
 
         return copy(
             centerX = newCenterX,
@@ -305,8 +307,8 @@ fun freeToPersistedOverlay(
         .coerceIn(MediaClipPipScaleConstants.MIN, MediaClipPipScaleConstants.MAX)
     val absRotation = normalizeRotationDeg(pipRotationDeg + clamped.rawRotationDeg)
     return PersistedTransform(
-        x = clamped.centerX.coerceIn(0f, 1f),
-        y = clamped.centerY.coerceIn(0f, 1f),
+        x = (pipX + (clamped.centerX - 0.5f)).coerceIn(0f, 1f),
+        y = (pipY + (clamped.centerY - 0.5f)).coerceIn(0f, 1f),
         scale = absScale,
         rotationDeg = absRotation
     )
@@ -365,5 +367,5 @@ fun percentToZoom(percent: Float): Float = (percent / 100f).coerceIn(ZOOM_MIN, Z
 fun wrapDeltaRotation(delta: Float): Float {
     val d = delta.takeIf { it.isFinite() } ?: 0f
     val wrapped = ((d % 360f) + 360f) % 360f
-    return if (wrapped > 180f) wrapped - 360f else wrapped
+    return if (wrapped >= 180f) wrapped - 360f else wrapped
 }

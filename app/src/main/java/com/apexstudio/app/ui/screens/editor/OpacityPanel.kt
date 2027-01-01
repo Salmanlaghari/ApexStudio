@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
@@ -71,7 +72,7 @@ fun OpacityPanelOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(0x88000000)
+            .background(Color(0x88000000))
             .clickable { onClose() },
         contentAlignment = Alignment.BottomCenter
     ) {

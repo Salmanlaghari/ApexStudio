@@ -23,6 +23,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,10 +40,14 @@ import coil.compose.AsyncImage
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import com.apexstudio.app.presentation.viewmodel.commitClipOpacityLive
+import com.apexstudio.app.presentation.viewmodel.commitClipScaleLive
+import com.apexstudio.app.presentation.viewmodel.commitClipSpeedLive
+import com.apexstudio.app.presentation.viewmodel.commitClipVolumeLive
 import com.apexstudio.app.presentation.viewmodel.closePhotoPropertiesPanel
-import com.apexstudio.app.presentation.viewmodel.setClipOpacity
-import com.apexstudio.app.presentation.viewmodel.setClipSpeed
-import com.apexstudio.app.presentation.viewmodel.setClipVolume
+import com.apexstudio.app.presentation.viewmodel.setClipOpacityKeyframeLive
+import com.apexstudio.app.presentation.viewmodel.setClipSpeedLive
+import com.apexstudio.app.presentation.viewmodel.setClipVolumeLive
 import com.apexstudio.app.presentation.viewmodel.setPhotoClipScaleAtPlayhead
 
 /** Premium purple tokens for the Photo Properties side panel. */
@@ -73,13 +78,21 @@ fun PhotoPropertiesPanel(
     val baseScale = transform.scale.coerceIn(0.1f, 8f)
     val baseSpeed = clip.speedMultiplier.coerceIn(0.1f, 10f)
     val baseVolume = (clip.volume.coerceIn(0f, 2f) / 2f).coerceIn(0f, 1f)
-    // Local drafts, reset whenever the clip or playhead changes so external
-    // timeline edits are reflected; the slider commits through the VM which
-    // updates the clip, and the draft re-syncs on the next change.
-    var opacity by remember(clip.id, playheadMs) { mutableStateOf(baseOpacity) }
-    var scale by remember(clip.id, playheadMs) { mutableStateOf(baseScale) }
-    var speed by remember(clip.id, playheadMs) { mutableStateOf(baseSpeed) }
-    var volume by remember(clip.id, playheadMs) { mutableStateOf(baseVolume) }
+    // Local drafts keyed on the clip ONLY (not the playhead) so a playing
+    // timeline does not snap the slider back mid-drag. Values re-sync
+    // explicitly when the clip changes or when the user finishes a drag.
+    var opacity by remember(clip.id) { mutableStateOf(baseOpacity) }
+    var scale by remember(clip.id) { mutableStateOf(baseScale) }
+    var speed by remember(clip.id) { mutableStateOf(baseSpeed) }
+    var volume by remember(clip.id) { mutableStateOf(baseVolume) }
+
+    // Re-sync drafts when the selected clip changes.
+    LaunchedEffect(clip.id) {
+        opacity = baseOpacity
+        scale = baseScale
+        speed = baseSpeed
+        volume = baseVolume
+    }
 
     Column(
         modifier = Modifier
@@ -134,13 +147,58 @@ fun PhotoPropertiesPanel(
             }
         }
 
-        PropSlider("Opacity", "${(opacity * 100).toInt()}%", opacity, 0f..1f) { opacity = it; vm.setClipOpacity(clip.id, it) }
-        PropSlider("Scale", "${(scale * 100).toInt()}%", scale, 0.1f..8f) { scale = it; vm.setPhotoClipScaleAtPlayhead(clip.id, it) }
-        PropSlider("Speed", "${"%.2f".format(speed)}x", speed, 0.1f..10f) { speed = it; vm.setClipSpeed(clip.id, it) }
-        PropSlider("Volume", "${(volume * 100).toInt()}%", volume, 0f..1f) { volume = it; vm.setClipVolume(clip.id, it * 2f) }
+        // Opacity: live keyframe update per drag tick, commit on release.
+        PropSlider(
+            label = "Opacity",
+            valueLabel = "${(opacity * 100).toInt()}%",
+            value = opacity,
+            valueRange = 0f..1f
+        ) { newValue ->
+            opacity = newValue
+            vm.setClipOpacityKeyframeLive(clip.id, newValue, playheadMs)
+        } onCommit = {
+            vm.commitClipOpacityLive(clip.id)
+        }
+        // Scale: live update at the panel's playhead (not the VM's live
+        // playhead), commit on release.
+        PropSlider(
+            label = "Scale",
+            valueLabel = "${(scale * 100).toInt()}%",
+            value = scale,
+            valueRange = 0.1f..8f
+        ) { newValue ->
+            scale = newValue
+            vm.setPhotoClipScaleAtPlayhead(clip.id, newValue, playheadMs)
+        } onCommit = {
+            vm.commitClipScaleLive(clip.id)
+        }
+        // Speed: live non-persisting update per tick, commit on release.
+        PropSlider(
+            label = "Speed",
+            valueLabel = "${"%.2f".format(speed)}x",
+            value = speed,
+            valueRange = 0.1f..10f
+        ) { newValue ->
+            speed = newValue
+            vm.setClipSpeedLive(clip.id, newValue)
+        } onCommit = {
+            vm.commitClipSpeedLive(clip.id)
+        }
+        // Volume: live non-persisting update per tick, commit on release.
+        PropSlider(
+            label = "Volume",
+            valueLabel = "${(volume * 100).toInt()}%",
+            value = volume,
+            valueRange = 0f..1f
+        ) { newValue ->
+            volume = newValue
+            vm.setClipVolumeLive(clip.id, newValue * 2f)
+        } onCommit = {
+            vm.commitClipVolumeLive(clip.id)
+        }
 
         Text(
-            text = "Changes apply at the playhead and persist to the project.",
+            text = "Values apply at the playhead and persist when you release a slider.",
             color = Color(0xFF9C93B8),
             fontSize = 11.sp
         )
@@ -153,7 +211,8 @@ private fun PropSlider(
     valueLabel: String,
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
-    onChange: (Float) -> Unit
+    onChange: (Float) -> Unit,
+    onCommit: () -> Unit = {}
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
@@ -168,6 +227,7 @@ private fun PropSlider(
             value = value.coerceIn(valueRange.start, valueRange.endInclusive),
             valueRange = valueRange,
             onValueChange = onChange,
+            onValueChangeFinished = onCommit,
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
                 activeTrackColor = PhotoPropertiesTokens.Accent,

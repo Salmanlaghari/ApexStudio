@@ -446,6 +446,7 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             keyframePanelOpen = active == EditorPanelKey.KEYFRAME && state.keyframePanelOpen,
             opacityPanelOpen = active == EditorPanelKey.OPACITY && state.opacityPanelOpen,
             photoEditPanelOpen = active == EditorPanelKey.PHOTO_EDIT && state.photoEditPanelOpen,
+            photoPropertiesPanelOpen = active == EditorPanelKey.PHOTO_PROPERTIES && state.photoPropertiesPanelOpen,
             editPackPanelOpen = active == EditorPanelKey.EDIT_PACK && state.editPackPanelOpen,
             megaPackPanelOpen = active == EditorPanelKey.MEGA_PACK && state.megaPackPanelOpen,
             // Leaving Mega Pack for another panel ends its live preview.

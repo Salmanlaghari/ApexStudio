@@ -88,10 +88,10 @@ internal fun ToolbarBarRow(
     ) {
         val leadingWidth = if (leadingContent != null) 45.dp else 0.dp
         val targetWidth = when {
-            fitVisibleCount != null -> ((maxWidth - leadingWidth).coerceAtLeast(0.dp) /
+            fitVisibleCount != null -> ((maxWidth - leadingWidth - 8.dp).coerceAtLeast(0.dp) /
                 fitVisibleCount.coerceAtLeast(1).toFloat()).coerceAtMost(itemWidth)
             // 9 items must fit 320dp ("Move & size" added 12 Dec 2026) - allow shrinking below default item width
-            compact -> (maxWidth / items.size.coerceAtLeast(1)).coerceAtLeast(28.dp)
+            compact -> ((maxWidth - 8.dp) / items.size.coerceAtLeast(1)).coerceAtLeast(28.dp)
             else -> itemWidth
         }
         Row(

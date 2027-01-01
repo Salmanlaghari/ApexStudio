@@ -266,7 +266,7 @@ fun FilterPanel(
                         label = "Original",
                         thumbnail = thumbnails[null] ?: FilterThumbnailAssetHandler.getCustomThumbnail(context, null),
                         selected = isOriginal,
-                        onClick = {},
+                        onClick = { onFilterSelected(null) },
                         testTag = null
                     )
                 }
@@ -299,7 +299,7 @@ fun FilterPanel(
                             favouriteIds = updated
                             FilterUsageStore.saveFavourites(context, updated)
                         },
-                        onClick = {},
+                        onClick = { onFilterSelected(preset.id) },
                         testTag = null
                     )
                 }
@@ -578,6 +578,7 @@ private fun FilterCard(
         modifier = Modifier
             .width(88.dp)
             .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
             .background(
                 if (selected) EditorPalette.BgElevated
                 else EditorPalette.BgSurface

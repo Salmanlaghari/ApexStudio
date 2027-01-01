@@ -104,7 +104,7 @@ class TransitionCustomPresetTest {
             2,
             exportRequest.builtinTypeIndex!!,
             progress = 0.5f,
-            globalAlpha = 1f,
+            aspectRatio = 1f,
             intensity = exportRequest.intensity
         )
         org.junit.Assert.assertTrue(

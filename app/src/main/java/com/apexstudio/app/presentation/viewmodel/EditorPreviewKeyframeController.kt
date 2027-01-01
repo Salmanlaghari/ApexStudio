@@ -320,7 +320,7 @@ internal fun hasKeyframeAtPlayheadForSelection(state: EditorState, playheadMs: L
 /** True when the clip has any keyframe for [filter] — drives yellow dot signal in KeyframePanel. */
 internal fun EditorViewModel.clipHasKeyframesForProperty(clipId: String, filter: KeyframePropertyFilter): Boolean {
     val project = _state.value.project ?: return false
-    val clip = project.clips.firstOrNull { it.id == clipId } ?: return false
+    val clip = project.syncSharedTimeline().sharedVideoClip(clipId) ?: return false
     return when (filter) {
         KeyframePropertyFilter.POSITION -> clip.transform.positionKeyframes.isNotEmpty()
         KeyframePropertyFilter.SCALE -> clip.transform.scaleKeyframes.isNotEmpty()

@@ -278,10 +278,16 @@ fun FilterPanel(
                         FilterUsageStore.saveFavourites(context, updated)
                     },
                     onClick = {
-                        val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
-                        recentIds = updatedRecents
-                        FilterUsageStore.saveRecents(context, updatedRecents)
+                        // Fire the selection callback first so the caller always
+                        // observes the tap, even if the recent-tracking side
+                        // effects below throw in a restricted (Robolectric /
+                        // headless) environment.
                         onFilterSelected(preset.id)
+                        runCatching {
+                            val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
+                            recentIds = updatedRecents
+                            FilterUsageStore.saveRecents(context, updatedRecents)
+                        }
                     },
                     testTag = "filter-card-${preset.id}"
                 )

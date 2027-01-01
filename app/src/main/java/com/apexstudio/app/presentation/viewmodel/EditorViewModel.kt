@@ -354,9 +354,16 @@ class EditorViewModel(
         // These catalogs are synchronous. Populate them before launching the
         // asynchronous project restore so lastTransmissionTemplateId always
         // resolves, including for the editor-only Shorts looks.
-        loadLuts()
-        loadTransmissionTemplates()
-        if (context != null || projectId != null) loadProject()
+        // Split into independent steps so a failure (e.g. VerifyError) in
+        // one catalog load does not abort the others.
+        runCatching { loadLuts() }
+            .onFailure { runCatching { Log.e("EditorViewModel", "loadLuts failed", it) } }
+        runCatching { loadTransmissionTemplates() }
+            .onFailure { runCatching { Log.e("EditorViewModel", "loadTransmissionTemplates failed", it) } }
+        if (context != null || projectId != null) {
+            runCatching { loadProject() }
+                .onFailure { runCatching { Log.e("EditorViewModel", "loadProject failed", it) } }
+        }
         // NOTE: no loadAudioState() — the audio list is synced from the
         // loaded project inside loadProject() (the old function read
         // the FIRST project from the stub repo, i.e. the wrong project

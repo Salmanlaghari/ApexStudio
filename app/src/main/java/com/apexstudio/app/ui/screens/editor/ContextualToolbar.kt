@@ -1025,8 +1025,10 @@ fun ContextualBottomToolbar(
             options = buildGroupToolOptions(kind, groupActions),
             onOptionClick = { option ->
                 onBeforeToolAction()
-                option.onClick()
+                // Dismiss first so the sheet is removed from composition even
+                // if the routed action below throws or recomposes.
                 showGroupTools = null
+                option.onClick()
             },
             onDismiss = {
                 showGroupTools = null

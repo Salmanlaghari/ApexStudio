@@ -591,13 +591,13 @@ class TemplateEngineTest {
     @Test
     fun catalogueCoversRequiredCategories() {
         val cats = TemplateEngine.categories()
-        assertTrue(cats.contains("Travel"), cats.toString())
-        assertTrue(cats.contains("Moments"), cats.toString())
-        assertTrue(cats.contains("Food"), cats.toString())
-        assertTrue(cats.contains("Fashion"), cats.toString())
-        assertTrue(cats.contains("Nature"), cats.toString())
-        assertTrue(cats.contains("Sad Song"), cats.toString())
-        assertTrue(cats.contains("Urdu"), cats.toString())
+        assertTrue(cats.toString(), cats.contains("Travel"))
+        assertTrue(cats.toString(), cats.contains("Moments"))
+        assertTrue(cats.toString(), cats.contains("Food"))
+        assertTrue(cats.toString(), cats.contains("Fashion"))
+        assertTrue(cats.toString(), cats.contains("Nature"))
+        assertTrue(cats.toString(), cats.contains("Sad Song"))
+        assertTrue(cats.toString(), cats.contains("Urdu"))
     }
 
     @Test

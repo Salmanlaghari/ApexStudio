@@ -139,14 +139,14 @@ internal fun ToolbarBarRow(
                                     Icon(
                                         imageVector = item.icon,
                                         contentDescription = null,
-                                        tint = if (isSelected) Color.White else ApexPalette.NeonCyan,
+                                        tint = if (isSelected) Color.White else ApexPalette.NeonPurple,
                                         modifier = Modifier.size(22.dp)
                                     )
                                     Spacer(Modifier.height(2.dp))
                                 }
                                 Text(
                                     text = item.label,
-                                    color = if (isSelected) Color.White else ApexPalette.NeonCyan,
+                                    color = if (isSelected) Color.White else ApexPalette.NeonPurple,
                                     fontSize = if (compact) 9.sp else 10.sp,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,

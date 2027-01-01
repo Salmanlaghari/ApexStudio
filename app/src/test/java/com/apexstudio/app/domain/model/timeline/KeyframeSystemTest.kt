@@ -94,7 +94,7 @@ class KeyframeSystemTest {
     }
 
     @Test
-    fun `position x/y zoom scale rotate all interpolate per selected curve`() {
+    fun `position x y zoom scale rotate all interpolate per selected curve`() {
         val clip = videoClip().copy(
             transform = Transform(
                 position = XY(0f, 0f),

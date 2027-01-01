@@ -591,13 +591,13 @@ class TemplateEngineTest {
     @Test
     fun catalogueCoversRequiredCategories() {
         val cats = TemplateEngine.categories()
-        assertTrue(cats.contains("Travel"), cats.toString())
-        assertTrue(cats.contains("Moments"), cats.toString())
-        assertTrue(cats.contains("Food"), cats.toString())
-        assertTrue(cats.contains("Fashion"), cats.toString())
-        assertTrue(cats.contains("Nature"), cats.toString())
-        assertTrue(cats.contains("Sad Song"), cats.toString())
-        assertTrue(cats.contains("Urdu"), cats.toString())
+        assertTrue(cats.toString(), cats.contains("Travel"))
+        assertTrue(cats.toString(), cats.contains("Moments"))
+        assertTrue(cats.toString(), cats.contains("Food"))
+        assertTrue(cats.toString(), cats.contains("Fashion"))
+        assertTrue(cats.toString(), cats.contains("Nature"))
+        assertTrue(cats.toString(), cats.contains("Sad Song"))
+        assertTrue(cats.toString(), cats.contains("Urdu"))
     }
 
     @Test
@@ -619,14 +619,15 @@ class TemplateEngineTest {
     @Test
     fun slotMetadataIntegrityAcrossCatalogue() {
         TemplateEngine.templates.forEach { t ->
-            assertTrue(t.category.isNotBlank(), "template ${t.id} missing category")
-            assertTrue(t.name.isNotBlank(), "template ${t.id} missing name")
-            assertTrue(t.totalDurationMs > 0L, "template ${t.id} empty duration")
+            assertTrue("template ${t.id} missing category", t.category.isNotBlank())
+            assertTrue("template ${t.id} missing name", t.name.isNotBlank())
+            assertTrue("template ${t.id} empty duration", t.totalDurationMs > 0L)
             assertEquals(t.slots.size, TemplateEngine.requiredMediaCount(t))
             t.slots.forEachIndexed { index, slot ->
-                assertTrue(slot.durationMs > 0L, "slot $index of ${t.id} non-positive duration")
-                assertTrue(slot.startMs + slot.durationMs <= t.totalDurationMs,
-                    "slot $index of ${t.id} (${slot.startMs}+${slot.durationMs}) exceeds total ${t.totalDurationMs}")
+                assertTrue("slot $index of ${t.id} non-positive duration", slot.durationMs > 0L)
+                assertTrue(
+                    "slot $index of ${t.id} (${slot.startMs}+${slot.durationMs}) exceeds total ${t.totalDurationMs}",
+                    slot.startMs + slot.durationMs <= t.totalDurationMs)
             }
         }
     }
@@ -693,10 +694,11 @@ class TemplateEngineTest {
         }
         TemplateEngine.templates.forEach { t ->
             val clips = TemplateEngine.buildClips(t, media, "black://bg")
-            assertTrue(clips.isNotEmpty(), "${t.id} produced no clips")
+            assertTrue("${t.id} produced no clips", clips.isNotEmpty())
             // Every slot is filled by a user-media clip (plus an optional black bg).
-            assertTrue(clips.count { it.uri != "black://bg" } == t.slots.size,
-                "${t.id}: ${clips.count { it.uri != "black://bg" }} media clips for ${t.slots.size} slots")
+            assertTrue(
+                "${t.id}: ${clips.count { it.uri != "black://bg" }} media clips for ${t.slots.size} slots",
+                clips.count { it.uri != "black://bg" } == t.slots.size)
         }
     }
 

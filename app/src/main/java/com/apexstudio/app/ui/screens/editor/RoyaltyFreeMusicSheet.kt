@@ -538,7 +538,7 @@ private fun DiscoverTrackRow(
             Spacer(Modifier.width(6.dp))
 
             // Preview
-            IconButton(onClick = onPreview, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onPreview) {
                 Icon(
                     imageVector = if (isPreviewing) Icons.Default.Stop else Icons.Default.PlayArrow,
                     contentDescription = if (isPreviewing) "Stop preview" else "Preview",

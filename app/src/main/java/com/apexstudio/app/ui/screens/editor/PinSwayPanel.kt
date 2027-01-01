@@ -105,7 +105,7 @@ fun PinSwayPanel(
                     fontSize = 11.sp
                 )
             }
-            IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onClose) {
                 Icon(
                     Icons.Default.Close,
                     contentDescription = "Close Pin and Sway",

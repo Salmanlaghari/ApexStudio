@@ -70,7 +70,7 @@ fun MaskPanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Mask", color = ApexPalette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onClose) {
                 Icon(Icons.Default.Close, contentDescription = "Close mask", tint = ApexPalette.TextSecondary.copy(alpha = 0.75f))
             }
         }

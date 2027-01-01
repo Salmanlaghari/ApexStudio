@@ -431,7 +431,7 @@ fun ColorGradingLutPanel(
                 singleLine = true,
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(20.dp)) {
+                        IconButton(onClick = { searchQuery = "" }) {
                             Icon(Icons.Default.Clear, contentDescription = "Clear", tint = ApexPalette.TextSecondary, modifier = Modifier.size(14.dp))
                         }
                     }

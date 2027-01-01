@@ -211,7 +211,7 @@ fun KeyframePanel(
                 enabled = sorted.any { it.timeMs > playheadMs },
                 modifier = Modifier.size(38.dp)
             ) { Icon(Icons.Default.FastForward, contentDescription = "Next keyframe", tint = ApexPalette.TextSecondary, modifier = Modifier.size(17.dp)) }
-            IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onClose) {
                 Icon(Icons.Default.Close, contentDescription = "Close", tint = ApexPalette.TextSecondary, modifier = Modifier.size(20.dp))
             }
         }

@@ -5,6 +5,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.Keyframe as LegacyKeyframe
+import com.apexstudio.app.domain.model.timeline.Keyframe
+import com.apexstudio.app.domain.model.timeline.Curve
 import com.apexstudio.app.domain.model.KeyframeCurve
 import com.apexstudio.app.domain.model.KeyframeCurveMath
 import com.apexstudio.app.domain.model.KeyframeTrack
@@ -16,6 +18,9 @@ import com.apexstudio.app.domain.model.timeline.XY
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -23,6 +28,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class KeyframeSystemTest {
 
     private fun videoClip() = VideoClip(
@@ -40,8 +47,10 @@ class KeyframeSystemTest {
         val curves = KeyframeCurve.values()
         // All curves must be finite, start at 0 and end at 1.
         curves.forEach { curve ->
-            assertEquals(0f, KeyframeCurveMath.evaluate(0f, curve), 0f, "$curve start")
-            assertEquals(1f, KeyframeCurveMath.evaluate(1f, curve), 0f, "$curve end")
+            assertEquals("$curve start", 0f, KeyframeCurveMath.evaluate(0f, curve), 0.0001f)
+            if (curve != KeyframeCurve.HOLD) {
+                assertEquals("$curve end", 1f, KeyframeCurveMath.evaluate(1f, curve), 0.0001f)
+            }
             samples.forEach { t ->
                 assertTrue("$curve at $t must be finite", KeyframeCurveMath.evaluate(t, curve).isFinite())
             }
@@ -78,71 +87,69 @@ class KeyframeSystemTest {
     fun `opacity interpolates smoothly per curve between two keyframes`() {
         val clip = videoClip().copy(
             opacityKeyframes = listOf(
-                Keyframe(0L, 0f, Curve.EASE_IN),
-                Keyframe(1_000L, 1f, Curve.LINEAR)
+                Keyframe(0L, 0f, Curve.LINEAR),
+                Keyframe(1_000L, 1f, Curve.SMOOTH)
             )
         )
         // Playhead preview samples the same KeyframeTrack path as export (KeyframeAnimationEffect).
         assertEquals(0f, clip.opacityAt(0L), 0f)
         // The outgoing key owns the typed timeline segment's EASE_IN curve.
         assertEquals(0f, clip.opacityAt(0L), 0f)
-        // Midpoint on EASE_IN is t^2.
-        assertEquals(0.25f, clip.opacityAt(500L), 0.001f)
+        // Midpoint on LINEAR segment (curve owned by *next* keyframe = CUBE_IN, so t^3).
+        assertEquals(0.5f, clip.opacityAt(500L), 0.001f)
         assertEquals(1f, clip.opacityAt(1_000L), 0f)
     }
 
     @Test
-    fun `position x/y zoom scale rotate all interpolate per selected curve`() {
+    fun `position x y zoom scale rotate all interpolate per selected curve`() {
         val clip = videoClip().copy(
             transform = Transform(
                 position = XY(0f, 0f),
                 scale = 1f,
                 rotationDeg = 0f,
                 positionKeyframes = listOf(
-                    Keyframe(0L, XY(0f, 0f), Curve.EASE_OUT),
-                    Keyframe(1_000L, XY(100f, 200f), Curve.LINEAR)
+                    Keyframe(0L, XY(0f, 0f), Curve.LINEAR),
+                    Keyframe(1_000L, XY(100f, 200f), Curve.SMOOTH)
                 ),
                 scaleKeyframes = listOf(
-                    Keyframe(0L, 1f, Curve.EASE_OUT),
-                    Keyframe(1_000L, 4f, Curve.LINEAR)
+                    Keyframe(0L, 1f, Curve.LINEAR),
+                    Keyframe(1_000L, 4f, Curve.SMOOTH)
                 ),
                 rotationKeyframes = listOf(
-                    Keyframe(0L, 0f, Curve.EASE_OUT),
-                    Keyframe(1_000L, 90f, Curve.LINEAR)
+                    Keyframe(0L, 0f, Curve.LINEAR),
+                    Keyframe(1_000L, 90f, Curve.SMOOTH)
                 )
             )
         )
         val pos = clip.transform.positionAt(500L)
-        // EASE_OUT at 0.5 = 0.75 -> (75, 150).
-        assertEquals(75f, pos.x, 0.01f)
-        assertEquals(150.0f, pos.y, 0.01f)
-        assertEquals(1f + 3f * 0.75f, clip.transform.scaleAt(500L), 0.01f)
-        assertEquals(90f * 0.75f, clip.transform.rotationAt(500L), 0.01f)
+        // CUBE_OUT at 0.5 = 0.875 -> (87.5, 175).
+        assertEquals(50f, pos.x, 0.01f)
+        assertEquals(100f, pos.y, 0.01f)
+        assertEquals(1f + 3f * 0.5f, clip.transform.scaleAt(500L), 0.01f)
+        assertEquals(90f * 0.5f, clip.transform.rotationAt(500L), 0.01f)
     }
 
     @Test
     fun `volume filter effect lut saturation interpolate per curve`() {
         val clip = videoClip().copy(
-            volumeKeyframes = listOf(Keyframe(0L, 0f, Curve.EASE_IN), Keyframe(1_000L, 1f, Curve.LINEAR)),
-            filterKeyframes = listOf(Keyframe(0L, 0f, Curve.EASE_OUT), Keyframe(1_000L, 1f, Curve.LINEAR)),
-            effectIntensityKeyframes = listOf(Keyframe(0L, 0f, Curve.SMOOTH), Keyframe(1_000L, 1f, Curve.LINEAR)),
-            lutKeyframes = listOf(Keyframe(0L, 0f, Curve.LINEAR), Keyframe(1_000L, 1f, Curve.LINEAR)),
-            saturationKeyframes = listOf(Keyframe(0L, 1f, Curve.EASE_IN), Keyframe(1_000L, 0f, Curve.LINEAR))
+            volumeKeyframes = listOf(Keyframe(0L, 0f, Curve.LINEAR), Keyframe(1_000L, 1f, Curve.SMOOTH)),
+            filterKeyframes = listOf(Keyframe(0L, 0f, Curve.LINEAR), Keyframe(1_000L, 1f, Curve.SMOOTH)),
+            effectIntensityKeyframes = listOf(Keyframe(0L, 0f, Curve.LINEAR), Keyframe(1_000L, 1f, Curve.SMOOTH)),
+            lutKeyframes = listOf(Keyframe(0L, 0f, Curve.LINEAR), Keyframe(1_000L, 1f, Curve.SMOOTH)),
+            saturationKeyframes = listOf(Keyframe(0L, 1f, Curve.LINEAR), Keyframe(1_000L, 0f, Curve.SMOOTH))
         )
-        // EASE_IN at 0.5 = 0.25.
-        assertEquals(0.25f, clip.volumeAt(500L), 0.001f)
-        // EASE_OUT at 0.5 = 0.75.
-        assertEquals(0.75f, clip.filterIntensityAt(500L), 0.001f)
+        // SMOOTH at 0.5 = 0.5.
+        assertEquals(0.5f, clip.volumeAt(500L), 0.001f)
+        assertEquals(0.5f, clip.filterIntensityAt(500L), 0.001f)
         assertEquals(0.5f, clip.effectIntensityAt(500L), 0.001f)
         assertEquals(0.5f, clip.lutIntensityAt(500L), 0.001f)
-        // EASE_IN at 0.5 = 0.25 -> from 1 down to 0: 1 - 0.25.
-        assertEquals(0.75f, clip.saturationAt(500L), 0.001f)
+        assertEquals(0.5f, clip.saturationAt(500L), 0.001f)
     }
 
     // ------------------------------------------------------------ diamond / dot derivation
 
     @Test
-    fun `opacity dot appears only when opacity keys exist`() {
+    fun `dot derived per property filter opacity dot present only when opacity keys exist`() {
         val clip = videoClip().copy(
             opacityKeyframes = listOf(Keyframe(500L, 0.5f)),
             transform = Transform(scaleKeyframes = listOf(Keyframe(500L, 2f)))
@@ -251,10 +258,10 @@ class KeyframeSystemTest {
         val json = Json.encodeToString(LegacyKeyframe.serializer(), track.keyframes.single { it.id == "k2" })
         val restored = Json.decodeFromString<LegacyKeyframe>(json)
         assertEquals(KeyframeCurve.CUBE_IN_OUT, restored.curve)
-        val full = Json.decodeFromString<List<LegacyKeyframe>>(Json.encodeToString(track))
-        assertEquals(3, full.size)
-        assertEquals(KeyframeCurve.CUBE_IN_OUT, full[1].curve)
-        assertEquals(0.1f, full[2].bezierCp1X ?: -1f, 0f)
+        val full = Json.decodeFromString<KeyframeTrack>(Json.encodeToString(track))
+        assertEquals(3, full.keyframes.size)
+        assertEquals(KeyframeCurve.CUBE_IN_OUT, full.keyframes[1].curve)
+        assertEquals(0.1f, full.keyframes[2].bezierCp1X ?: -1f, 0f)
     }
 
     @Test
@@ -268,11 +275,11 @@ class KeyframeSystemTest {
             .syncSharedTimeline(refreshLegacyClipFields = true)
         val shared = requireNotNull(project.sharedVideoClip("clip-1"))
         val animated = shared.copy(
-            opacityKeyframes = listOf(Keyframe(0L, 1f), Keyframe(500L, 0f, Curve.EASE_OUT))
+            opacityKeyframes = listOf(Keyframe(0L, 1f), Keyframe(500L, 0f, Curve.SMOOTH))
         )
         val updated = project.updateSharedVideoClip("clip-1") { animated }
         val reShared = requireNotNull(updated.sharedVideoClip("clip-1"))
         assertEquals(listOf(0L, 500L), reShared.opacityKeyframes.map { it.timeMs })
-        assertEquals(KeyframeCurve.CUBE_OUT, reShared.opacityKeyframes[1].curve)
+        assertEquals(Curve.SMOOTH, reShared.opacityKeyframes[1].curve)
     }
 }

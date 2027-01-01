@@ -1083,26 +1083,15 @@ private fun SettingsRow(
 /**
  * Social account links for the Admin / Support "Please Support me" section.
  *
- * Facebook, Instagram, Threads, WhatsApp and YouTube come from [SocialLinks.defaults]
- * (the app's own social links, overridable via Firestore `app_config/social_links`).
- * Telegram is NOT present in SocialLinks, so it is a placeholder here with a
- * clearly-named config key — the real handle/URL must be replaced before shipping.
- *
- * NOTE: Do not invent personal handles. Replace the placeholder Telegram URL with the
- * real account link, or remove the Telegram row if there is no Telegram presence.
+ * Only real configured links from [SocialLinks.defaults] are exposed; no
+ * placeholder social handles are shipped.
  */
 object AdminSupportLinks {
-    val telegramPlaceholder = SocialLink(
-        key = "telegram",
-        label = "Telegram",
-        subtitle = "ApexStudio channel (placeholder)",
-        url = "https://t.me/apexstudio" // REPLACE WITH REAL TELEGRAM LINK OR REMOVE THIS ROW
-    )
+    private val supportedKeys = setOf("facebook", "instagram", "threads", "whatsapp", "youtube")
 
-    /** All support/social links shown in the Admin & Support section. */
+    /** All verified support/social links shown in the Admin & Support section. */
     fun all(): List<SocialLink> =
-        SocialLinks.defaults.filter { it.key in setOf("facebook", "instagram", "threads", "whatsapp", "youtube") } +
-            listOf(telegramPlaceholder)
+        SocialLinks.defaults.filter { it.key in supportedKeys }
 }
 
 /** Brand icon fallback when the Compose icon library lacks a brand icon. */

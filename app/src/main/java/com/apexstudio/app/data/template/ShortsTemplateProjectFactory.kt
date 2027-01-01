@@ -85,6 +85,7 @@ object ShortsTemplateProjectFactory {
             audioTracks = listOf(music),
             videoAspectRatio = 9f / 16f,
             lastTransmissionTemplateId = template.visualPresetId,
+            watermarkEnabled = true
         )
     }
 }

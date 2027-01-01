@@ -62,6 +62,7 @@ import com.apexstudio.app.data.picker.PreviewStartupLatency
 import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.isPhotoClip
 import com.apexstudio.app.domain.model.VideoFitMode
 import com.apexstudio.app.domain.model.resolveMaskAt
 import com.apexstudio.app.domain.model.toVideoAdjustments
@@ -3139,6 +3140,7 @@ private fun EditorScreenContent(
                 vm = vm,
                 mediaPicker = mediaPicker,
                 horizontalProjectLayout = horizontalProjectLayout,
+                overlayIsVideo = effectiveOverlayIsVideo,
                         onFaceTrack = { showLocalAnalysis = true; activateLocalEditorPanel(EditorPanelKey.LOCAL_ANALYSIS) },
                 // Grouped Effects sheet (Video/Body/Photo/Smart); the
                 // per-clip workspace stays reachable from its Video group.
@@ -3480,6 +3482,33 @@ private fun EditorScreenContent(
             tab = state.photoEditTab,
             vm = vm
         )
+    }
+
+    // Photo Properties side panel (Opacity / Scale / Speed / Volume + PiP
+    // frame) for the selected photo clip. Sits below the preview.
+    val photoPropertiesClip = currentSelectedClip?.takeIf {
+        it.isPhotoClip(effectiveOverlayIsVideo)
+    }
+    if (activeEditorPanel == EditorPanelKey.PHOTO_PROPERTIES && state.photoPropertiesPanelOpen && photoPropertiesClip != null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Transparent)
+                .clickable { vm.closePhotoPropertiesPanel() }
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 10.dp, bottom = 150.dp)
+                    .clickable(enabled = false) {}
+            ) {
+                PhotoPropertiesPanel(
+                    state = state,
+                    vm = vm,
+                    clip = photoPropertiesClip
+                )
+            }
+        }
     }
 
     if (activeEditorPanel == EditorPanelKey.FX) FxPanelOverlay(

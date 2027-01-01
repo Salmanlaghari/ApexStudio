@@ -139,14 +139,14 @@ internal fun ToolbarBarRow(
                                     Icon(
                                         imageVector = item.icon,
                                         contentDescription = null,
-                                        tint = if (isSelected) Color.White else ApexPalette.NeonCyan,
+                                        tint = if (isSelected) Color.White else ApexPalette.NeonPurple,
                                         modifier = Modifier.size(22.dp)
                                     )
                                     Spacer(Modifier.height(2.dp))
                                 }
                                 Text(
                                     text = item.label,
-                                    color = if (isSelected) Color.White else ApexPalette.NeonCyan,
+                                    color = if (isSelected) Color.White else ApexPalette.NeonPurple,
                                     fontSize = if (compact) 9.sp else 10.sp,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
@@ -439,6 +439,9 @@ fun EditorBottomToolbarSection(
     vm: com.apexstudio.app.presentation.viewmodel.EditorViewModel,
     mediaPicker: com.apexstudio.app.data.picker.MediaPickerHelper,
     horizontalProjectLayout: Boolean = false,
+    // Resolved overlay video hints, shared with the Photo Properties open
+    // predicate so open and render use the same "is this a photo" logic.
+    overlayIsVideo: Map<String, Boolean> = emptyMap(),
     onAi: () -> Unit = {},
     onFaceTrack: () -> Unit = {},
     onDraw: () -> Unit = {},
@@ -975,6 +978,7 @@ fun EditorBottomToolbarSection(
         onPhotoMotion = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.MOTION) },
         onPhotoCanvas = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.CANVAS) },
         onPhotoAiEnhance = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.AI_ENHANCE) },
+        onPhotoProperties = { vm.openPhotoPropertiesPanel(overlayIsVideo) },
         onCycleStickerCutout = {
             val sticker = selectedSticker
             if (sticker != null) {

@@ -151,7 +151,7 @@ fun KeyframePresetCards(
                     color = ApexPalette.TextTertiary, fontSize = 10.sp, maxLines = 1
                 )
             }
-            IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onClose) {
                 Icon(Icons.Default.Close, contentDescription = "Close", tint = ApexPalette.TextSecondary, modifier = Modifier.size(20.dp))
             }
         }

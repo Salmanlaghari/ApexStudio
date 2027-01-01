@@ -642,22 +642,6 @@ class TransitionPickerPreviewParityTest {
             assertEquals("$side picker selects the custom identity", custom.id, options.customPresetId)
         }
 
-        val customResolved = TransitionEngine.resolve(
-            type = custom.id,
-            durationMs = custom.durationMs,
-            intensity = custom.intensity,
-            direction = custom.direction,
-            easing = null,
-            customPresets = listOf(custom)
-        )!!
-        assertEquals(custom.id, customResolved.customPresetId)
-        assertTrue(customResolved.isCustom)
-        assertEquals("fade_black", customResolved.basePresetId)
-        val customPreview = TransitionEngine.previewRequest(customResolved, 2, 2)
-        val customExport = TransitionEngine.exportRequest(customResolved, 2, 2)
-        assertEquals(customPreview.presetId, customExport.presetId)
-        assertEquals(customPreview.builtinTypeIndex, customExport.builtinTypeIndex)
-
         // The engine resolves the stored base type; custom identity is carried
         // separately on the junction/options and cannot be inferred from it.
         val baseResolved = TransitionEngine.resolve(

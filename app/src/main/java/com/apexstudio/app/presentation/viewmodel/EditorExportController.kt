@@ -456,7 +456,10 @@ private fun EditorViewModel.startExportRequest(
         sliceReveal = selected?.sliceReveal,
             textOverlays = selected?.textOverlays ?: emptyList(),
             signature = s.project?.signature,
-            apexWatermarkEnabled = _export.value.settings.apexWatermarkEnabled,
+            // Template projects force the ApexStudio watermark ON: it cannot be removed
+            // in the template flow. Free-form projects still honour the user's export
+            // setting (share-to-remove).
+            apexWatermarkEnabled = _export.value.settings.apexWatermarkEnabled || (s.project?.watermarkEnabled == true),
             isProjectColorGradeTarget = selectedColorGradeTarget,
             colorStudioGrade = s.project?.colorStudioGrade.takeIf { selectedColorGradeTarget },
             stickers = stickers,
@@ -739,7 +742,9 @@ fun EditorViewModel.startPhotoExport(
     val snapshot = _state.value
     val config = buildPhotoExportConfig(
         snapshot, clip, resolution, fps, quality, aspectRatio, bitrateMbps,
-        apexWatermarkEnabled = _export.value.settings.apexWatermarkEnabled
+        // Template projects force the ApexStudio watermark ON: it cannot be removed
+        // in the template flow.
+        apexWatermarkEnabled = _export.value.settings.apexWatermarkEnabled || (snapshot.project?.watermarkEnabled == true)
     )
     val run = Any()
     photoExportRun = run

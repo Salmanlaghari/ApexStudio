@@ -185,7 +185,7 @@ fun OverlayPropertiesPanel(
                         .padding(horizontal = 5.dp, vertical = 2.dp)
                 )
             }
-            IconButton(onClick = onClose, modifier = Modifier.size(30.dp)) {
+            IconButton(onClick = onClose) {
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "Close",

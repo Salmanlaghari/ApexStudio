@@ -1,6 +1,7 @@
 package com.apexstudio.app.data.template
 
 import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.Project
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -78,7 +79,7 @@ class TemplateEngineTest {
 
     @Test
     fun allEightTemplatesExistWithExpectedShapes() {
-        assertEquals(8, TemplateEngine.templates.size)
+        assertEquals(10, TemplateEngine.templates.size)
 
         assertEquals(8, beat.slots.size)
         assertEquals(4000L, beat.totalDurationMs)
@@ -585,5 +586,129 @@ class TemplateEngineTest {
             TemplateEngine.plainSummary(template = travel)
         )
         assertFalse(TemplateEngine.plainSummary(template = beat).contains("slot"))
+    }
+
+    @Test
+    fun catalogueCoversRequiredCategories() {
+        val cats = TemplateEngine.categories()
+        assertTrue(cats.toString(), cats.contains("Travel"))
+        assertTrue(cats.toString(), cats.contains("Moments"))
+        assertTrue(cats.toString(), cats.contains("Food"))
+        assertTrue(cats.toString(), cats.contains("Fashion"))
+        assertTrue(cats.toString(), cats.contains("Nature"))
+        assertTrue(cats.toString(), cats.contains("Sad Song"))
+        assertTrue(cats.toString(), cats.contains("Urdu"))
+    }
+
+    @Test
+    fun categoryFilteringReturnsOnlyMatchingTemplates() {
+        val travel = TemplateEngine.templatesByCategory("Travel")
+        assertTrue(travel.isNotEmpty())
+        assertTrue(travel.all { it.category == "Travel" })
+        val food = TemplateEngine.templatesByCategory("Food")
+        assertTrue(food.all { it.category == "Food" })
+        val urdu = TemplateEngine.templatesByCategory("Urdu")
+        assertTrue(urdu.isNotEmpty())
+        assertTrue(urdu.all { it.category == "Urdu" })
+        assertTrue(TemplateEngine.templatesByCategory("No Such Category").isEmpty())
+        // null / blank category means "all"
+        assertEquals(TemplateEngine.templates.size, TemplateEngine.filterByCategory(TemplateEngine.templates, null).size)
+        assertEquals(TemplateEngine.templates.size, TemplateEngine.filterByCategory(TemplateEngine.templates, "").size)
+    }
+
+    @Test
+    fun slotMetadataIntegrityAcrossCatalogue() {
+        TemplateEngine.templates.forEach { t ->
+            assertTrue("template ${t.id} missing category", t.category.isNotBlank())
+            assertTrue("template ${t.id} missing name", t.name.isNotBlank())
+            assertTrue("template ${t.id} empty duration", t.totalDurationMs > 0L)
+            assertEquals(t.slots.size, TemplateEngine.requiredMediaCount(t))
+            t.slots.forEachIndexed { index, slot ->
+                assertTrue("slot $index of ${t.id} non-positive duration", slot.durationMs > 0L)
+                assertTrue(
+                    "slot $index of ${t.id} (${slot.startMs}+${slot.durationMs}) exceeds total ${t.totalDurationMs}",
+                    slot.startMs + slot.durationMs <= t.totalDurationMs)
+            }
+        }
+    }
+
+    @Test
+    fun applyBuildsCorrectClipCountOrderAndDurations() {
+        val media = (0 until 6).map { index ->
+            TemplateSlotMedia("media://clip-$index", "Clip $index", 10000, false, 0.5625f)
+        }
+        // Beat Montage: 8 sequential full-screen slots, no background clip.
+        val beat = TemplateEngine.templates.first { it.id == "beat_montage" }
+        val beatClips = TemplateEngine.buildClips(beat, media, "black://bg")
+        assertEquals(beat.slots.size, beatClips.size)
+        beatClips.forEachIndexed { index, clip ->
+            assertEquals(index * 500L, clip.timelineOffsetMs)
+            assertEquals(500L, clip.effectiveDurationMs())
+            assertEquals(0, clip.trackIndex)
+            assertEquals("media://clip-${index % media.size}", clip.uri)
+        }
+        assertEquals(4000L, beatClips.sumOf { it.effectiveDurationMs() })
+
+        // Collage: background clip plus one clip per slot.
+        val collage = TemplateEngine.templates.first { it.id == "quadrant_collage" }
+        val collageClips = TemplateEngine.buildClips(collage, media, "black://bg")
+        assertEquals(collage.slots.size + 1, collageClips.size)
+        assertTrue(collageClips.any { it.uri == "black://bg" })
+        val slotClips = collageClips.filter { it.uri != "black://bg" }
+        assertEquals(collage.slots.size, slotClips.size)
+        slotClips.forEachIndexed { index, clip ->
+            assertEquals(collage.slots[index].durationMs, clip.effectiveDurationMs())
+            assertEquals(collage.slots[index].startMs, clip.timelineOffsetMs)
+        }
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun applyRejectsWrongMediaTypeForDeclaredSlot() {
+        val videoSlot = SlotTemplate(
+            id = "test_video_slot", name = "Test Video", category = "Test", plainDescription = "",
+            aspectRatio = 9f / 16f,
+            slots = listOf(EngineTemplateSlot(startMs = 0, durationMs = 1000, position = TemplateTilePosition.FULL, mediaType = "video")),
+            texts = emptyList(), totalDurationMs = 1000, slotsNeededText = "1 video"
+        )
+        val imageMedia = listOf(TemplateSlotMedia("img://photo", "Photo", 5000, true, 1f))
+        TemplateEngine.buildClips(videoSlot, imageMedia, "black://bg")
+    }
+
+    @Test
+    fun applyAcceptsMatchingMediaType() {
+        val videoSlot = SlotTemplate(
+            id = "test_video_slot_2", name = "Test Video 2", category = "Test", plainDescription = "",
+            aspectRatio = 9f / 16f,
+            slots = listOf(EngineTemplateSlot(startMs = 0, durationMs = 1000, position = TemplateTilePosition.FULL, mediaType = "video")),
+            texts = emptyList(), totalDurationMs = 1000, slotsNeededText = "1 video"
+        )
+        val videoMedia = listOf(TemplateSlotMedia("vid://clip", "Clip", 5000, false, 0.5625f))
+        val clips = TemplateEngine.buildClips(videoSlot, videoMedia, "black://bg")
+        assertEquals(1, clips.size)
+    }
+
+    @Test
+    fun everyCatalogueTemplateAppliesWithUserMedia() {
+        val media = (0 until 6).map { index ->
+            TemplateSlotMedia("media://clip-$index", "Clip $index", 10000, false, 0.5625f)
+        }
+        TemplateEngine.templates.forEach { t ->
+            val clips = TemplateEngine.buildClips(t, media, "black://bg")
+            assertTrue("${t.id} produced no clips", clips.isNotEmpty())
+            // Every slot is filled by a user-media clip (plus an optional black bg).
+            assertTrue(
+                "${t.id}: ${clips.count { it.uri != "black://bg" }} media clips for ${t.slots.size} slots",
+                clips.count { it.uri != "black://bg" } == t.slots.size)
+        }
+    }
+
+    @Test
+    fun projectWatermarkFlagDefaultsOffAndIsForcedForTemplateProjects() {
+        val base = Project(id = "p1", name = "Draft", durationMs = 1000)
+        assertFalse(base.watermarkEnabled)
+        val templateProject = base.copy(watermarkEnabled = true)
+        assertTrue(templateProject.watermarkEnabled)
+        // Flag survives a plain copy (persisted on the project).
+        assertTrue(templateProject.copy(name = "Renamed").watermarkEnabled)
     }
 }

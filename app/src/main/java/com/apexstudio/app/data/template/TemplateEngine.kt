@@ -52,7 +52,9 @@ data class EngineTemplateSlot(
     val revealMs: Long = 500,
     val speedEase: Boolean = true,
     val fadeOutAtEndMs: Long = 0,
-    val zoomTo: Float = 1f
+    val zoomTo: Float = 1f,
+    /** "any" | "video" | "image" — the media type this slot must be filled with. */
+    val mediaType: String = "any"
 )
 
 data class TemplateTextSpec(
@@ -69,6 +71,7 @@ data class TemplateTextSpec(
 data class SlotTemplate(
     val id: String,
     val name: String,
+    val category: String = "",
     val plainDescription: String,
     val aspectRatio: Float,
     val beatMs: Long = 500,
@@ -90,6 +93,7 @@ object TemplateEngine {
         SlotTemplate(
             id = "travel_cinematic",
             name = "Travel Cinematic",
+            category = "Travel",
             plainDescription = "A big opening clip, then four corner tiles appear one by one, then a big closing clip.",
             aspectRatio = 9f / 16f,
             beatMs = 500,
@@ -154,6 +158,7 @@ object TemplateEngine {
         SlotTemplate(
             id = "beat_montage",
             name = "Beat Montage",
+            category = "Moments",
             plainDescription = "Eight full-screen clips, one after another on the beat.",
             aspectRatio = 9f / 16f,
             beatMs = 500,
@@ -184,6 +189,7 @@ object TemplateEngine {
         SlotTemplate(
             id = "quadrant_collage",
             name = "Four Corners",
+            category = "Food",
             plainDescription = "Four clips in the four corners, appearing one after another.",
             aspectRatio = 1f,
             beatMs = 500,
@@ -230,6 +236,7 @@ object TemplateEngine {
         SlotTemplate(
             id = "slice_intro",
             name = "Slice Intro",
+            category = "Fashion",
             plainDescription = "A full-screen opening, then two side-by-side clips.",
             aspectRatio = 9f / 16f,
             beatMs = 500,
@@ -255,6 +262,7 @@ object TemplateEngine {
         SlotTemplate(
             id = "slideshow_classic",
             name = "Slideshow — Classic",
+            category = "Nature",
             plainDescription = "Six full-screen photos or clips in a row, each slowly zooming in.",
             aspectRatio = 9f / 16f,
             beatMs = 500,
@@ -285,6 +293,7 @@ object TemplateEngine {
         SlotTemplate(
             id = "slideshow_beat",
             name = "Slideshow — Beat",
+            category = "Food",
             plainDescription = "Eight full-screen photos or clips, one every second, with a gentle zoom.",
             aspectRatio = 9f / 16f,
             beatMs = 500,
@@ -304,6 +313,7 @@ object TemplateEngine {
         SlotTemplate(
             id = "slideshow_story",
             name = "Slideshow — Story",
+            category = "Nature",
             plainDescription = "Five full-screen photos or clips, each shown for three seconds with a slow zoom.",
             aspectRatio = 9f / 16f,
             beatMs = 500,
@@ -324,6 +334,7 @@ object TemplateEngine {
         SlotTemplate(
             id = "lakhas_not_end_of_year",
             name = "Laghari — Not End of Year",
+            category = "Sad Song",
             plainDescription = "Two full-screen clips with end-of-year words appearing one by one. All text can be edited in the editor.",
             aspectRatio = 9f / 16f,
             beatMs = 500,
@@ -405,6 +416,59 @@ object TemplateEngine {
             ),
             totalDurationMs = 18000,
             slotsNeededText = "Needs 2 clips or photos · 18 seconds · timing applied for you"
+        ),
+        SlotTemplate(
+            id = "urdu_ghazal",
+            name = "Urdu Ghazal",
+            category = "Urdu",
+            plainDescription = "Classical ghazal pacing: reflective title over three full-screen frames.",
+            aspectRatio = 9f / 16f,
+            beatMs = 500,
+            slots = listOf(
+                EngineTemplateSlot(startMs = 0, durationMs = 5000, position = TemplateTilePosition.FULL),
+                EngineTemplateSlot(startMs = 5000, durationMs = 4000, position = TemplateTilePosition.FULL),
+                EngineTemplateSlot(startMs = 9000, durationMs = 3000, position = TemplateTilePosition.FULL)
+            ),
+            texts = listOf(
+                TemplateTextSpec(
+                    text = "URDU GHAZAL", x = 0.5f, y = 0.30f, sizeScale = 1.3f,
+                    startMs = 0, endMs = 12000, letterSpacingEm = 0.3f
+                ),
+                TemplateTextSpec(
+                    text = "Each couplet a moment", x = 0.5f, y = 0.72f, sizeScale = 0.8f,
+                    startMs = 3000, endMs = 9000
+                )
+            ),
+            totalDurationMs = 12000,
+            slotsNeededText = "Needs 3 clips or photos · 12 seconds · timing applied for you"
+        ),
+        SlotTemplate(
+            id = "urdu_nazm",
+            name = "Urdu Nazm",
+            category = "Urdu",
+            plainDescription = "Slow, poem-paced reveal across four full-screen frames.",
+            aspectRatio = 9f / 16f,
+            beatMs = 500,
+            slots = List(4) { index ->
+                EngineTemplateSlot(
+                    startMs = index * 4000L,
+                    durationMs = 4000,
+                    position = TemplateTilePosition.FULL,
+                    zoomTo = 1.1f
+                )
+            },
+            texts = listOf(
+                TemplateTextSpec(
+                    text = "URDU NAZM", x = 0.5f, y = 0.25f, sizeScale = 1.3f,
+                    startMs = 0, endMs = 16000, letterSpacingEm = 0.2f
+                ),
+                TemplateTextSpec(
+                    text = "Words that linger", x = 0.5f, y = 0.75f, sizeScale = 0.9f,
+                    startMs = 2000, endMs = 14000
+                )
+            ),
+            totalDurationMs = 16000,
+            slotsNeededText = "Needs 4 clips or photos · 16 seconds · timing applied for you"
         )
     )
 
@@ -415,6 +479,21 @@ object TemplateEngine {
         val label = if (seconds % 1f == 0f) seconds.toInt().toString() else seconds.toString()
         return "Needs ${template.slots.size} clips or photos · $label seconds · timing applied for you"
     }
+
+    /** All distinct categories present in the catalogue, sorted. "All" is prepended by the UI. */
+    fun categories(): List<String> = templates.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+
+    /** Templates in [category] (empty list for an unknown category). */
+    fun templatesByCategory(category: String): List<SlotTemplate> = templates.filter { it.category == category }
+
+    /** Pure filter predicate: [category] null or blank means "all". Unit-testable without Android. */
+    fun filterByCategory(templates: List<SlotTemplate>, category: String?): List<SlotTemplate> {
+        if (category == null || category.isBlank()) return templates
+        return templates.filter { it.category == category }
+    }
+
+    /** Ordered slot durations for the metadata line (clips count + duration). */
+    fun slotDurations(template: SlotTemplate): List<Long> = template.slots.map { it.durationMs }
 
     fun withSlideshowSettings(template: SlotTemplate, photoMs: Long, zoom: Boolean): SlotTemplate =
         withSlideshowOptions(template, SlideshowOptions(photoMs = photoMs, zoom = zoom), template.slots.size)
@@ -509,6 +588,17 @@ object TemplateEngine {
 
         val slotClips: List<MediaClip> = template.slots.mapIndexed { index, slot ->
             val item = media[index % media.size]
+            // Real slot contract: a slot declared as video/image must be filled
+            // with matching media so the applied timeline never holds the wrong type.
+            if (slot.mediaType != "any") {
+                val wantsVideo = slot.mediaType == "video"
+                if (item.isImage == wantsVideo) {
+                    throw IllegalArgumentException(
+                        "${template.id} slot $index requires ${slot.mediaType} media but " +
+                            "'${item.name}' is ${if (item.isImage) "image" else "video"}"
+                    )
+                }
+            }
             val slotDurationMs = snapToBeat(slot.durationMs, template.beatMs).coerceAtLeast(slot.durationMs)
 
             // If the source is shorter than the slot, trimEndMs is still the full slot

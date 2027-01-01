@@ -1617,6 +1617,13 @@ data class Project(
     /** Whether the original video audio is muted; missing legacy JSON defaults to unmuted. */
     val originalVideoMuted: Boolean = false,
     /**
+     * ApexStudio watermark mandatory for this project. Set to [true] when the project was
+     * created by applying a template; the export pipeline then forces the watermark ON and
+     * the template flow must not offer its removal. Default [false] keeps legacy and
+     * free-form projects on the existing share-to-remove behaviour.
+     */
+    val watermarkEnabled: Boolean = false,
+     /**
      * User watermark applied as a project-level layer. Preview and export both
      * resolve it from this single source of truth, so what the user positions
      * in the editor is exactly what bakes into the MP4. Default = off, so

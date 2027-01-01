@@ -400,5 +400,5 @@ fun percentToZoom(percent: Float): Float = (percent / 100f).coerceIn(ZOOM_MIN, Z
 fun wrapDeltaRotation(delta: Float): Float {
     val d = delta.takeIf { it.isFinite() } ?: 0f
     val wrapped = ((d % 360f) + 360f) % 360f
-    return if (wrapped > 180f) wrapped - 360f else wrapped
+    return if (wrapped >= 180f) wrapped - 360f else wrapped
 }

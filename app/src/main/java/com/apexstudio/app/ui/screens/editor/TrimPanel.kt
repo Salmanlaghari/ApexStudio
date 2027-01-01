@@ -278,8 +278,8 @@ fun TrimPanel(
                         Spacer(Modifier.width(8.dp))
                         Text(transformerTrimMessage, color = ApexPalette.NeonEmerald, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    IconButton(onClick = { onClearTransformerStatus?.invoke() }, modifier = Modifier.size(24.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = ApexPalette.NeonEmerald, modifier = Modifier.size(14.dp))
+                    IconButton(onClick = { onClearTransformerStatus?.invoke() }) {
+                        Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = ApexPalette.NeonEmerald, modifier = Modifier.size(16.dp))
                     }
                 }
             } else if (transformerTrimError != null) {
@@ -298,8 +298,8 @@ fun TrimPanel(
                         Spacer(Modifier.width(8.dp))
                         Text(transformerTrimError, color = ApexPalette.Danger, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    IconButton(onClick = { onClearTransformerStatus?.invoke() }, modifier = Modifier.size(24.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = ApexPalette.Danger, modifier = Modifier.size(14.dp))
+                    IconButton(onClick = { onClearTransformerStatus?.invoke() }) {
+                        Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = ApexPalette.Danger, modifier = Modifier.size(16.dp))
                     }
                 }
             }

@@ -20002,6 +20002,246 @@
         "durationMs": 60000
       },
       "sizeBytes": 3227
+    },
+    {
+      "id": "tpl_moments_001",
+      "name": "Moments 001",
+      "category": "moments",
+      "durationMs": 12000,
+      "slotCount": 4,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_moments_001.json",
+      "packageSha256": "7c25290135a8d14ab100c11b88d9dd4e6e128204b9f9893ccefcc23fcdcb2d6c",
+      "previewPath": "previews/tpl_moments_001.png",
+      "previewImageSha256": "e994a4356786ac36e970748df71d52944691cdd5019b7ffdaa581bb1cf083a44",
+      "musicTrack": {
+        "id": "track_cinematic",
+        "title": "Cinematic Horizon",
+        "source": "royalty",
+        "bpm": 110,
+        "durationMs": 16000
+      },
+      "sizeBytes": 2400
+    },
+    {
+      "id": "tpl_moments_002",
+      "name": "Moments 002",
+      "category": "moments",
+      "durationMs": 10000,
+      "slotCount": 3,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_moments_002.json",
+      "packageSha256": "cd599a8cefc68fd319bc7c09b34e3f13385a255a490dcf0f419767d08849e767",
+      "previewPath": "previews/tpl_moments_002.png",
+      "previewImageSha256": "f63d9b68fea02bdd06a601f5b3bae5dc3fa496c48918149ec0a40b2acea20ca4",
+      "musicTrack": {
+        "id": "track_corporate",
+        "title": "Epic Uplift Energy",
+        "source": "royalty",
+        "bpm": 120,
+        "durationMs": 16000
+      },
+      "sizeBytes": 2100
+    },
+    {
+      "id": "tpl_moments_003",
+      "name": "Moments 003",
+      "category": "moments",
+      "durationMs": 15000,
+      "slotCount": 5,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_moments_003.json",
+      "packageSha256": "78befd0ceb6c8845924d484c0aaf11ad184a04e67d4a13b64fc504dc6ad1f031",
+      "previewPath": "previews/tpl_moments_003.png",
+      "previewImageSha256": "c2af97ef33b8c6acd35b9765f32c7f7664710ec095aafdabd5bfd54bb5a2004f",
+      "musicTrack": {
+        "id": "track_indie_pop",
+        "title": "Golden Hour Memories",
+        "source": "royalty",
+        "bpm": 112,
+        "durationMs": 16000
+      },
+      "sizeBytes": 2700
+    },
+    {
+      "id": "tpl_nature_001",
+      "name": "Nature 001",
+      "category": "nature",
+      "durationMs": 14000,
+      "slotCount": 4,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_nature_001.json",
+      "packageSha256": "dd95d66e3bbffb05c93fe2ee2f68839cf73b420e1af914aba6bf9463447f047f",
+      "previewPath": "previews/tpl_nature_001.png",
+      "previewImageSha256": "25e7f1fd665f961b5bc2ceeb3b191f08060947b5836898598113d53acd6bfb80",
+      "musicTrack": {
+        "id": "track_meditation",
+        "title": "Zen Deep Resonance",
+        "source": "royalty",
+        "bpm": 60,
+        "durationMs": 20000
+      },
+      "sizeBytes": 2600
+    },
+    {
+      "id": "tpl_nature_002",
+      "name": "Nature 002",
+      "category": "nature",
+      "durationMs": 11000,
+      "slotCount": 3,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_nature_002.json",
+      "packageSha256": "6a22c67eace9eeced284a3859324f804d9d7b06180e404cd80baf495a2438e45",
+      "previewPath": "previews/tpl_nature_002.png",
+      "previewImageSha256": "f2530fff42fa386c07e49941ede26055ebfd8bef2c70d5a3ffa62447fdb7a876",
+      "musicTrack": {
+        "id": "track_ambient",
+        "title": "Ambient Astral Glow",
+        "source": "royalty",
+        "bpm": 75,
+        "durationMs": 18000
+      },
+      "sizeBytes": 2200
+    },
+    {
+      "id": "tpl_nature_003",
+      "name": "Nature 003",
+      "category": "nature",
+      "durationMs": 13000,
+      "slotCount": 4,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_nature_003.json",
+      "packageSha256": "cbabd9033c4c62ed52547d68f011218f238ffdc28bb37405c58bd5405b92346b",
+      "previewPath": "previews/tpl_nature_003.png",
+      "previewImageSha256": "bcf7c4de2e1aa9911569f975475baabecc3eb4b93813dcc76b1ecafafaf17a15",
+      "musicTrack": {
+        "id": "track_acoustic",
+        "title": "Acoustic Summer Breeze",
+        "source": "royalty",
+        "bpm": 100,
+        "durationMs": 16000
+      },
+      "sizeBytes": 2500
+    },
+    {
+      "id": "tpl_sad_song_001",
+      "name": "Sad Song 001",
+      "category": "sad_song",
+      "durationMs": 15000,
+      "slotCount": 5,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_sad_song_001.json",
+      "packageSha256": "9edb8b95c31710fb5de6f98bccd302f3a1cad9c36294e9e497df41be5caafe86",
+      "previewPath": "previews/tpl_sad_song_001.png",
+      "previewImageSha256": "cbc553211ac54b3b45a73085c278a524fa67b30b6aa7d59cef61acd36999f305",
+      "musicTrack": {
+        "id": "track_lofi",
+        "title": "Lo-Fi Midnight Study",
+        "source": "royalty",
+        "bpm": 85,
+        "durationMs": 16000
+      },
+      "sizeBytes": 2800
+    },
+    {
+      "id": "tpl_sad_song_002",
+      "name": "Sad Song 002",
+      "category": "sad_song",
+      "durationMs": 12000,
+      "slotCount": 4,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_sad_song_002.json",
+      "packageSha256": "7a74bc263163d502d7da52e7d3678e28bf475a0407a6ec3b249836783fce0be7",
+      "previewPath": "previews/tpl_sad_song_002.png",
+      "previewImageSha256": "f88ff4bca777432c55e73f6841f921b9556f97ad38e4f3c7127b7541cf26dc88",
+      "musicTrack": {
+        "id": "track_dark_ambient",
+        "title": "Abyssal Shadow Echo",
+        "source": "royalty",
+        "bpm": 70,
+        "durationMs": 18000
+      },
+      "sizeBytes": 2300
+    },
+    {
+      "id": "tpl_sad_song_003",
+      "name": "Sad Song 003",
+      "category": "sad_song",
+      "durationMs": 10000,
+      "slotCount": 3,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_sad_song_003.json",
+      "packageSha256": "98abc88f2d46de72fc38515dd71a01b76243862c09a49e8efe43f0d97c638381",
+      "previewPath": "previews/tpl_sad_song_003.png",
+      "previewImageSha256": "15f7c9d5eb9183dd488b502618e7c081bf2afd8959b5f9877af75d49756a0ce2",
+      "musicTrack": {
+        "id": "track_vintage_jazz",
+        "title": "Late Night Speakeasy",
+        "source": "royalty",
+        "bpm": 92,
+        "durationMs": 16000
+      },
+      "sizeBytes": 2000
+    },
+    {
+      "id": "tpl_urdu_001",
+      "name": "Urdu 001",
+      "category": "urdu",
+      "durationMs": 13000,
+      "slotCount": 4,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_urdu_001.json",
+      "packageSha256": "f8d11a3ded37c6aede93d9fb5ed5279ddc3126fe9f20bae8aedb5ea76980b421",
+      "previewPath": "previews/tpl_urdu_001.png",
+      "previewImageSha256": "91a96b0ca0671a8e04e43807b6bdaf5daeaf46faac3477a4570fb87dbf5eb3ff",
+      "musicTrack": {
+        "id": "track_ethnic_deep",
+        "title": "Sahara Nomadic Echoes",
+        "source": "royalty",
+        "bpm": 105,
+        "durationMs": 18000
+      },
+      "sizeBytes": 2600
+    },
+    {
+      "id": "tpl_urdu_002",
+      "name": "Urdu 002",
+      "category": "urdu",
+      "durationMs": 11000,
+      "slotCount": 3,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_urdu_002.json",
+      "packageSha256": "4aa57eb8a9f6a46229f6e8542d80ce2574aebadc597c90d585d704a477b84594",
+      "previewPath": "previews/tpl_urdu_002.png",
+      "previewImageSha256": "f3c8c6c447600077d259d230afc622b07605fec1c2e1cc7e67187477a0495295",
+      "musicTrack": {
+        "id": "track_lofi_vintage",
+        "title": "Vintage Cassette Lounge",
+        "source": "royalty",
+        "bpm": 90,
+        "durationMs": 16000
+      },
+      "sizeBytes": 2200
+    },
+    {
+      "id": "tpl_urdu_003",
+      "name": "Urdu 003",
+      "category": "urdu",
+      "durationMs": 14000,
+      "slotCount": 4,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl_urdu_003.json",
+      "packageSha256": "25db49558d7dde7a6938f1e2684c34e7fef17eb28ccda8f857861af10baf6b9d",
+      "previewPath": "previews/tpl_urdu_003.png",
+      "previewImageSha256": "141bc2c0bbed6e75b89fb0a306216818ac112b26dea802d38cf9003f85704d1d",
+      "musicTrack": {
+        "id": "track_cinema_trailer",
+        "title": "Hero Rising Requiem",
+        "source": "royalty",
+        "bpm": 116,
+        "durationMs": 18000
+      },
+      "sizeBytes": 2700
     }
   ]
 }

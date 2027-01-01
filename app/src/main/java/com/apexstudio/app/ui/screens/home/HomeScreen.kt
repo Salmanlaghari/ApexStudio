@@ -451,6 +451,7 @@ fun HomeScreen(
                 // Backdrop/music generation + wallpaper hashing is IO.
                 val readyProject = withContext(Dispatchers.IO) {
                     ApexTemplateProjectFactory.buildProject(context, baseProject, videoClip, template)
+                        .copy(watermarkEnabled = true)
                 }
                 withContext(Dispatchers.IO) { projectRepo.saveProject(readyProject) }
                 CrashMarker.mark(context, "HomeScreen: opening 512 template ${readyProject.id}")
@@ -513,7 +514,7 @@ fun HomeScreen(
                     name = template.name,
                     clips = clips,
                     videoAspectRatio = template.aspectRatio
-                ).copy(durationMs = template.totalDurationMs)
+                ).copy(durationMs = template.totalDurationMs, watermarkEnabled = true)
                 withContext(Dispatchers.IO) { projectRepo.saveProject(project) }
                 CrashMarker.mark(context, "HomeScreen: opening slot template ${project.id}")
                 if (options.addMusic) onOpenEditorTool(project.id, "music") else onProjectOpen(project.id)

@@ -70,7 +70,10 @@ internal fun buildProjectExportConfig(
     filterPreset = filterPreset,
     filterIntensity = state.filterIntensity,
     signature = state.project?.signature,
-    apexWatermarkEnabled = settings.apexWatermarkEnabled,
+    // Template projects force the ApexStudio watermark ON: it cannot be removed
+    // in the template flow. Free-form projects still honour the user's export
+    // setting (share-to-remove).
+    apexWatermarkEnabled = settings.apexWatermarkEnabled || (state.project?.watermarkEnabled == true),
     watermark = state.project?.watermark ?: com.apexstudio.app.domain.model.WatermarkSettings(),
     clipTransitions = state.project?.transitions.orEmpty(),
     videoDrawings = state.project?.videoDrawings.orEmpty(),

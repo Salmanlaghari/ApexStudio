@@ -4,6 +4,7 @@ import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.Keyframe as LegacyKeyframe
 import com.apexstudio.app.domain.model.KeyframeCurve
 import com.apexstudio.app.domain.model.KeyframeTrack
+import com.apexstudio.app.ui.screens.editor.KeyframePropertyFilter
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.transform.FreeClipTransform
 import com.apexstudio.app.domain.model.transform.persistFreeTransformToClip
@@ -20,6 +21,7 @@ import com.apexstudio.app.domain.model.timeline.curveAt
 import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
 import com.apexstudio.app.domain.model.timeline.updateSharedKeyframeTrack
+import com.apexstudio.app.domain.model.timeline.updateSharedVideoClip
 import com.apexstudio.app.domain.model.timeline.upsertAnimationValue
 import com.apexstudio.app.presentation.state.EditorState
 import kotlinx.coroutines.flow.update
@@ -236,7 +238,8 @@ fun EditorViewModel.transformSelectedClipAtPlayhead(
     }
     val targetCurve = if (nearExisting) shared.curveAt(targetTime) else Curve.SMOOTH
     armPreviewTransformUndo()
-    val updated = project.updateSharedKeyframeTrack(legacyClip.id) { clip ->
+    val updated = project.syncSharedTimeline(importLegacyAnimation = true)
+        .updateSharedVideoClip(legacyClip.id) { clip ->
         var next = if (nearExisting) clip else clip.addAnimationKeyframe(targetTime, Curve.SMOOTH)
         changedX?.let {
             next = next.upsertAnimationValue(VideoAnimationProperty.POSITION_X, targetTime, it, targetCurve)
@@ -312,6 +315,42 @@ internal fun hasKeyframeAtPlayheadForSelection(state: EditorState, playheadMs: L
     val fps = project.fps.takeIf { it > 0 } ?: 60
     val frame = TimelineFrameMath.frameIndex(playheadMs, fps)
     return clip.keyframes.keyframes.any { TimelineFrameMath.frameIndex(it.timeMs, fps) == frame }
+}
+
+/** True when the clip has any keyframe for [filter] — drives yellow dot signal in KeyframePanel. */
+internal fun EditorViewModel.clipHasKeyframesForProperty(clipId: String, filter: KeyframePropertyFilter): Boolean {
+    val project = _state.value.project ?: return false
+    // Sync once with legacy import so legacy (MediaClip keyframe track) keys are
+    // present on the shared VideoClip; caller avoids per-filter syncing by using
+    // clipHasKeyframesForPropertySynced when it already has a synced project.
+    val synced = project.syncSharedTimeline(importLegacyAnimation = true)
+    return clipHasKeyframesForPropertySynced(synced, clipId, filter)
+}
+
+/** Same as [clipHasKeyframesForProperty] but operates on an already-synced project (no per-call sync). */
+internal fun clipHasKeyframesForPropertySynced(
+    project: com.apexstudio.app.domain.model.Project,
+    clipId: String,
+    filter: KeyframePropertyFilter
+): Boolean {
+    val clip = project.sharedVideoClip(clipId) ?: return false
+    return when (filter) {
+        KeyframePropertyFilter.POSITION -> clip.transform.positionKeyframes.isNotEmpty()
+        KeyframePropertyFilter.SCALE -> clip.transform.scaleKeyframes.isNotEmpty()
+        KeyframePropertyFilter.ROTATION -> clip.transform.rotationKeyframes.isNotEmpty()
+        KeyframePropertyFilter.OPACITY -> clip.opacityKeyframes.isNotEmpty()
+        KeyframePropertyFilter.VOLUME -> clip.volumeKeyframes.isNotEmpty()
+        KeyframePropertyFilter.SATURATION -> clip.saturationKeyframes.isNotEmpty()
+        KeyframePropertyFilter.EFFECT -> clip.filterKeyframes.isNotEmpty() || clip.effectIntensityKeyframes.isNotEmpty()
+        KeyframePropertyFilter.ALL -> clip.transform.positionKeyframes.isNotEmpty()
+            || clip.transform.scaleKeyframes.isNotEmpty()
+            || clip.transform.rotationKeyframes.isNotEmpty()
+            || clip.opacityKeyframes.isNotEmpty()
+            || clip.volumeKeyframes.isNotEmpty()
+            || clip.saturationKeyframes.isNotEmpty()
+            || clip.filterKeyframes.isNotEmpty()
+            || clip.effectIntensityKeyframes.isNotEmpty()
+    }
 }
 
 /**

@@ -187,6 +187,7 @@ fun ContextualBottomToolbar(
     onReplace: () -> Unit,
     onSpeed: () -> Unit,
     onVolume: () -> Unit,
+    onOpacity: () -> Unit = {},
     onVoiceIsolate: () -> Unit = {},
     onAnimation: () -> Unit,
     onDelete: () -> Unit,
@@ -499,6 +500,7 @@ fun ContextualBottomToolbar(
                 add(CtxToolItem("Free Transform", Icons.Default.Scale, tint = ApexPalette.NeonCyan, onClick = onFreeTransform))
                 add(CtxToolItem("Center", Icons.Default.CenterFocusStrong, tint = ApexPalette.NeonCyan, onClick = onCenterOverlay, contentDescription = "Overlay ko centre mein bara karo"))
                 add(CtxToolItem("Opacity & Blend", Icons.Default.Opacity, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
+                add(CtxToolItem("Opacity", Icons.Default.Opacity, tint = ApexPalette.NeonEmerald, onClick = onOpacity))
                 add(CtxToolItem("Border & Shadow", Icons.Default.BorderStyle, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
                 add(CtxToolItem("Split", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onSplit, enabled = splitEnabled))
                 add(CtxToolItem("Trim", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onTrim))
@@ -520,6 +522,9 @@ fun ContextualBottomToolbar(
                 "Volume", Icons.Default.VolumeUp, tint = ApexPalette.NeonCyan,
                 onClick = if (isOverlaySelected) onOverlayProps else onVolume
             ))
+            if (!isOverlaySelected) {
+                add(CtxToolItem("Opacity", Icons.Default.Opacity, tint = ApexPalette.NeonEmerald, onClick = onOpacity))
+            }
             add(CtxToolItem("Isolate Voice", Icons.Default.RecordVoiceOver, tint = ApexPalette.NeonCyan, onClick = onVoiceIsolate))
             add(CtxToolItem("Animation", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onAnimation))
             add(CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters))

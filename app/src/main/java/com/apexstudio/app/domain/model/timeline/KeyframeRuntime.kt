@@ -105,7 +105,10 @@ object KeyframeRuntime {
         KeyframeCurve.SPRING,
         KeyframeCurve.OVERSHOOT,
         KeyframeCurve.BOUNCE,
-        KeyframeCurve.ELASTIC -> true
+        KeyframeCurve.ELASTIC,
+        KeyframeCurve.CUBE_IN,
+        KeyframeCurve.CUBE_OUT,
+        KeyframeCurve.CUBE_IN_OUT -> true
     }
 
     fun trackRequiresLegacyCurvePath(track: KeyframeTrack): Boolean =
@@ -302,4 +305,14 @@ object KeyframeRuntime {
         "filterIntensity" to t.filterIntensity,
         "saturation" to (t.saturation ?: 1f)
     )
+}
+
+/** Clip-local time -> project-absolute time (overflow-safe). */
+fun VideoClip.toProjectTimeMs(clipLocalMs: Long): Long =
+    KeyframeRuntime.toAbsoluteMs(clipLocalMs, inMs)
+
+/** Project-absolute time -> clip-local time, clamped to the clip window. */
+fun VideoClip.toClipLocalMs(projectMs: Long): Long {
+    val local = KeyframeRuntime.toClipLocalMs(projectMs, inMs)
+    return local.coerceAtMost((outMs - inMs).coerceAtLeast(0L))
 }

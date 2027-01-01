@@ -278,8 +278,6 @@ data class EditorState(
     val ttsVoices: List<com.apexstudio.app.data.tts.TtsVoice> = emptyList(),
     val ttsSelectedVoiceId: String? = null,
     val ttsAvailability: Map<String, com.apexstudio.app.data.tts.TtsAvailability> = emptyMap(),
-    val ttsPreviewingVoiceId: String? = null,
-    val ttsPreviewError: String? = null,
     val cameraCaptureOpen: Boolean = false,
     val coverPanelOpen: Boolean = false,
     val coverFrameMs: Long? = null,
@@ -339,6 +337,12 @@ data class EditorState(
     // Free transform panel: X/Y position, zoom %, rotation degrees,
     // centre snap, reset for the selected clip's unified free transform.
     val freeTransformOpen: Boolean = false,
+    // Opacity bottom sheet: 0-100% scrub for the selected clip (V1 or V2+ PiP),
+    // live preview + keyframe pins at the playhead. Separate from overlayPropsOpen
+    // so the PiP Properties panel's own opacity slider is never confused with it.
+    val opacityPanelOpen: Boolean = false,
+    val ttsPreviewingVoiceId: String? = null,
+    val ttsPreviewError: String? = null,
     val royaltyMusicDialogOpen: Boolean = false,
     val arFilterPanelOpen: Boolean = false,
     val activeArFilterId: String? = null,

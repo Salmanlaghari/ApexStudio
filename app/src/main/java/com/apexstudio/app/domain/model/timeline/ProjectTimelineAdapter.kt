@@ -546,11 +546,13 @@ internal fun Project.sharedVideoClip(clipId: String): VideoClip? =
             }
         ?: clips.firstOrNull { it.id == clipId }?.let { it.toSharedVideoClip(null, importLegacyAnimation = true) }
 
-internal fun Project.updateSharedVideoClip(clipId: String, transform: (VideoClip) -> VideoClip): Project {
+fun Project.updateSharedVideoClip(clipId: String, transform: (VideoClip) -> VideoClip): Project {
     val originalLegacy = clips.firstOrNull { it.id == clipId } ?: return this
     val current = sharedVideoClip(clipId) ?: originalLegacy.toSharedVideoClip(null, importLegacyAnimation = true)
     val updated = transform(current)
     val existingDrawing = videoDrawings.firstOrNull { it.clipId == clipId }
+    // Base opacity (no keys) must round-trip back to the legacy clip
+    // or preview would keep the old value after a manual drag.
     val updatedLegacy = originalLegacy.copy(
         mask = updated.mask?.toLegacyMask(),
         keyframes = updated.toLegacyKeyframeTrack(originalLegacy.keyframes)

@@ -397,6 +397,18 @@ fun EditorViewModel.closeOverlayPropsPanel() {
     _state.update { it.copy(overlayPropsOpen = false) }
 }
 
+// ---- Opacity bottom sheet open/close ----
+
+fun EditorViewModel.openOpacityPanel() {
+    val clipId = _state.value.selectedClipId
+    if (clipId == null) return
+    _state.update { it.copy(opacityPanelOpen = true) }
+}
+
+fun EditorViewModel.closeOpacityPanel() {
+    _state.update { it.copy(opacityPanelOpen = false) }
+}
+
 // ---- Free transform panel open/close ----
 
 fun EditorViewModel.openFreeTransformPanel() {

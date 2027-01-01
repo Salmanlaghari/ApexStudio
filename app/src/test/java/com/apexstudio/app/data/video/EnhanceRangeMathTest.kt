@@ -110,13 +110,15 @@ class EnhanceRangeMathTest {
 
         val kept = mutableListOf<Long>()
         var nextKeepPtsUs = 0L
-        var ptsUs = 0L
-        while (ptsUs < 1_000_000L) {
+        val sourceFps = 60L
+        var frameIndex = 0L
+        while (frameIndex < sourceFps) {
+            val ptsUs = frameIndex * 1_000_000L / sourceFps
             if (EnhanceRangeMath.shouldKeepFrame(ptsUs, nextKeepPtsUs)) {
                 kept.add(ptsUs)
                 nextKeepPtsUs = EnhanceRangeMath.nextKeepPtsUs(ptsUs, fps)
             }
-            ptsUs += 16_667L
+            frameIndex++
         }
 
         assertEquals(0L, kept.first())
@@ -167,14 +169,15 @@ class EnhanceRangeMathTest {
 
         val kept = mutableListOf<Long>()
         var nextKeepPtsUs = 0L
-        var ptsUs = 0L
         val durationUs = 15_000_000L // 15 seconds
-        while (ptsUs < durationUs) {
+        val sourceFps = 60L
+        val frameCount = durationUs * sourceFps / 1_000_000L
+        for (frameIndex in 0 until frameCount) {
+            val ptsUs = frameIndex * 1_000_000L / sourceFps
             if (EnhanceRangeMath.shouldKeepFrame(ptsUs, nextKeepPtsUs)) {
                 kept.add(ptsUs)
                 nextKeepPtsUs = EnhanceRangeMath.nextKeepPtsUs(ptsUs, fps)
             }
-            ptsUs += 1_000_000L / 60L // source frames at 60fps
         }
 
         assertEquals(0L, kept.first())
@@ -195,13 +198,14 @@ class EnhanceRangeMathTest {
         val fps = EnhanceRangeMath.outputFps(30)
         var nextKeepPtsUs = 0L
         var kept = 0L
-        var ptsUs = 0L
-        while (ptsUs < 300_000_000L) { // 5 minutes at 30fps -> 9000 frames cap boundary
+        val sourceFps = 30L
+        val frameCount = 300L * sourceFps // 5 minutes at 30fps -> 9000 frames cap boundary
+        for (frameIndex in 0 until frameCount) {
+            val ptsUs = frameIndex * 1_000_000L / sourceFps
             if (EnhanceRangeMath.shouldKeepFrame(ptsUs, nextKeepPtsUs)) {
                 kept++
                 nextKeepPtsUs = EnhanceRangeMath.nextKeepPtsUs(ptsUs, fps)
             }
-            ptsUs += 1_000_000L / 30L
         }
         assertEquals(9000L, kept)
     }

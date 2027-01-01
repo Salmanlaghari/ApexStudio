@@ -137,7 +137,7 @@ object TransitionEngine {
     }
 
     fun resolveDirection(preset: TransitionPreset, direction: String?): TransitionPreset {
-        if (direction.isNullOrBlank()) return preset
+        if (!preset.supportsDirection || direction.isNullOrBlank()) return preset
         val variantId = preset.directionVariants[direction!!.lowercase()] ?: return preset
         return byIdOrNull(variantId) ?: preset
     }
@@ -188,7 +188,8 @@ object TransitionEngine {
         val preset = byIdOrNull(baseId) ?: byIdOrNull(type) ?: crossDissolve()
         val effectiveDuration = if (custom != null) custom.durationMs else durationMs
         val effectiveIntensity = if (custom != null) custom.intensity else intensity
-        val effectiveDirection = if (custom != null) custom.direction else direction
+        val requestedDirection = if (custom != null) custom.direction else direction
+        val effectiveDirection = requestedDirection?.takeIf { preset.supportsDirection && it.isNotBlank() }
         val effectiveEasing = if (custom != null) null else easing
         val effectivePreset = resolveDirection(preset, effectiveDirection)
         return ResolvedTransition(
@@ -265,8 +266,13 @@ object TransitionEngine {
     )
 
     fun gridPresets(customPresets: List<CustomTransitionPreset> = emptyList()): List<TransitionPreset> {
-        val featured = featuredIds().mapNotNull { byIdOrNull(it) }
-        val rest = allPresets().filter { it.id !in featuredIds() }
+        val featuredOrder = featuredIds()
+        val featuredIds = featuredOrder.toSet()
+        val featured = featuredOrder.mapNotNull { byIdOrNull(it) }
+        val rest = allPresets().filter { preset ->
+            preset.id !in featuredIds &&
+                (familyBaseFor(preset.id)?.first?.let { it == preset.id } ?: true)
+        }
         return featured + rest
     }
 }

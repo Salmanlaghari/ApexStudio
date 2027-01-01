@@ -266,7 +266,7 @@ fun FilterPanel(
                         label = "Original",
                         thumbnail = thumbnails[null] ?: FilterThumbnailAssetHandler.getCustomThumbnail(context, null),
                         selected = isOriginal,
-                        onClick = {},
+                        onClick = { onFilterSelected(null) },
                         testTag = null
                     )
                 }
@@ -299,7 +299,7 @@ fun FilterPanel(
                             favouriteIds = updated
                             FilterUsageStore.saveFavourites(context, updated)
                         },
-                        onClick = {},
+                        onClick = { onFilterSelected(preset.id) },
                         testTag = null
                     )
                 }

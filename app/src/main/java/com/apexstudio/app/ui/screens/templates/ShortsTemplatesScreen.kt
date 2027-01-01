@@ -281,7 +281,8 @@ private fun ShortsTemplateCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(9f / 16f)
+                .heightIn(max = 340.dp)
+                        .aspectRatio(9f / 16f)
                 .testTag("shorts-template-preview-${template.id}")
                 .clip(RoundedCornerShape(11.dp))
                 .background(

@@ -5,6 +5,9 @@ import org.junit.Test
 
 class ChromaWallpaperCatalogueTest {
 
+    // The real Apply lifecycle and persisted project reopen are exercised by
+    // WallpaperChromaProjectIntegrationTest; this class is catalogue-only.
+
     @Test
     fun catalogueHasAtLeast100Wallpapers() {
         assertTrue("expected >= 100 wallpapers, got ${ChromaWallpaperCatalogue.all.size}",
@@ -26,25 +29,6 @@ class ChromaWallpaperCatalogueTest {
         ChromaWallpaperCatalogue.all.forEach {
             assertTrue("${it.id} has unknown category", ChromaWallpaperCatalogue.categories.contains(it.category))
         }
-    }
-
-    @Test
-    fun previewAndAppliedStateAreCancelSafe() {
-        // Simulate: user picks a wallpaper (preview), then cancels -> applied
-        // state must remain the previously applied wallpaper.
-        val applied = ChromaWallpaperCatalogue.all.first { it.kind == ChromaKind.Gradient }
-        val previewCandidate = ChromaWallpaperCatalogue.all.first { it.kind == ChromaKind.Solid }
-        assertSame(applied, ChromaWallpaperCatalogue.byId(applied.id))
-        assertSame(previewCandidate, ChromaWallpaperCatalogue.byId(previewCandidate.id))
-        assertNotSame("preview and applied are different entries", previewCandidate, applied)
-
-        // Cancel discards the preview.
-        val afterCancel = applied
-        assertEquals(applied.id, afterCancel.id)
-
-        // Apply persists the chosen wallpaper.
-        val afterApply = previewCandidate
-        assertEquals(previewCandidate.id, afterApply.id)
     }
 
     @Test

@@ -151,6 +151,10 @@ class FreeClipTransformTest {
         assertTrue(FreeClipTransform().isIdentity())
         assertFalse(FreeClipTransform(zoom = 1.001f).isIdentity())
         assertFalse(FreeClipTransform(centerX = 0.01f).isIdentity())
+        assertFalse(
+            "an explicitly chosen frame origin is a position edit, not the unset identity",
+            FreeClipTransform(centerX = 0f, centerY = 0f, positionInitialized = true).isIdentity()
+        )
     }
 
     @Test
@@ -166,6 +170,23 @@ class FreeClipTransformTest {
         assertTrue(overlayFreeTransformEqualsBase(
             FreeClipTransform(), 0.85f, 0.85f, 0.25f, 0f
         ))
+    }
+
+    @Test
+    fun freeToPersistedOverlayDistinguishesUnsetPositionFromExplicitOrigin() {
+        val unset = freeToPersistedOverlay(
+            FreeClipTransform(),
+            pipX = 0.72f, pipY = 0.81f, pipScale = 0.25f, pipRotationDeg = 0f
+        )
+        assertEquals("unset X preserves the overlay base", 0.72f, unset.x!!, 1e-6f)
+        assertEquals("unset Y preserves the overlay base", 0.81f, unset.y!!, 1e-6f)
+
+        val explicitlyAtOrigin = freeToPersistedOverlay(
+            FreeClipTransform(centerX = 0f, centerY = 0f, positionInitialized = true),
+            pipX = 0.72f, pipY = 0.81f, pipScale = 0.25f, pipRotationDeg = 0f
+        )
+        assertEquals("an explicit origin is persisted", 0f, explicitlyAtOrigin.x!!, 1e-6f)
+        assertEquals("an explicit origin is persisted", 0f, explicitlyAtOrigin.y!!, 1e-6f)
     }
 
     @Test

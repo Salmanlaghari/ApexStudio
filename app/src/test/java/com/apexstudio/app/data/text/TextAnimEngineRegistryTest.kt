@@ -3,6 +3,7 @@ package com.apexstudio.app.data.text
 import com.apexstudio.app.domain.model.TextOverlay
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -161,14 +162,38 @@ class TextAnimEngineRegistryTest {
             val preset = TextAnimPresetRegistry.presets.first {
                 TextAnimEngine.normalizeIntro(it.intro) == engineId
             }
+            val natural = TextAnimPresetRegistry.render(
+                preset, TextAnimPresetRegistry.Params(direction = null, intensity = 1f), base, 400L
+            )
             val left = TextAnimPresetRegistry.render(
                 preset, TextAnimPresetRegistry.Params(direction = "LEFT", intensity = 1f), base, 400L
             )
             val right = TextAnimPresetRegistry.render(
                 preset, TextAnimPresetRegistry.Params(direction = "RIGHT", intensity = 1f), base, 400L
             )
+            if (engineId == "SLIDE_LEFT") {
+                assertEquals("LEFT preserves SLIDE_LEFT's natural travel", natural.transXFrac, left.transXFrac, 0.0001f)
+            }
+            assertTrue("LEFT must match documented leftward travel for $engineId", left.transXFrac > 0f)
+            assertTrue("RIGHT must match documented rightward travel for $engineId", right.transXFrac < 0f)
             assertTrue("LEFT/RIGHT should override $engineId horizontal travel", left.transXFrac * right.transXFrac < 0f)
         }
+    }
+
+    @Test
+    fun `horizontal outro direction is resolved from its own phase`() {
+        val base = overlay().copy(
+            animationType = "3D_FLIP_X",
+            animationDurationMs = 800L,
+            animationIntensity = 1f,
+            outroAnimationType = "SLIDE_LEFT_OUT",
+            outroAnimationDurationMs = 800L,
+            staggerMode = "WHOLE"
+        )
+        val left = TextAnimEngine.compute(base.copy(animationDirection = "LEFT"), 4_600L)
+        val right = TextAnimEngine.compute(base.copy(animationDirection = "RIGHT"), 4_600L)
+        assertTrue("LEFT outro exits left", left.transXFrac < 0f)
+        assertTrue("RIGHT outro exits right", right.transXFrac > 0f)
     }
 
     // ------------------------------------------------------------------
@@ -180,8 +205,12 @@ class TextAnimEngineRegistryTest {
         val base = overlay()
         TextAnimPresetRegistry.presets.forEach { preset ->
             val params = TextAnimPresetRegistry.Params(durationMs = 1_200L, intensity = 0.75f, direction = "UP")
-            val engineId = TextAnimPresetRegistry.engineIdOf(preset)
-            val has3dExportAnalogue = engineId in setOf(
+            val introEngineId = TextAnimEngine.normalizeIntro(preset.intro)
+            val outroEngineId = TextAnimEngine.normalizeOutro(preset.outro)
+            val has3dExportAnalogue = introEngineId in setOf(
+                "3D_FLIP_X", "3D_ROTATE_Y", "3D_DEPTH_WARP", "3D_SWING", "3D_TUMBLE", "3D_ISOMETRIC"
+            )
+            val has3dOutro = outroEngineId in setOf(
                 "3D_FLIP_X", "3D_ROTATE_Y", "3D_DEPTH_WARP", "3D_SWING", "3D_TUMBLE", "3D_ISOMETRIC"
             )
             var analogueTransformsDiffer = false
@@ -206,8 +235,66 @@ class TextAnimEngineRegistryTest {
                     assertEquals(preview.rotZDeg, export.rotZDeg, 0.0001f)
                 }
             }
-            if (has3dExportAnalogue) assertTrue("3D export analogue should intentionally use different transforms for $engineId", analogueTransformsDiffer)
+            if (has3dExportAnalogue) {
+                assertTrue("3D intro export analogue should intentionally use different transforms for $introEngineId", analogueTransformsDiffer)
+            } else {
+                // Export's 2D analogue is implemented in computeIntro; an
+                // outro-only 3D id with a 2D intro is not exempted from parity.
+                assertFalse("outro-only 3D id must not inherit the intro-only export exception: $outroEngineId", analogueTransformsDiffer)
+            }
+            if (has3dOutro && !has3dExportAnalogue) {
+                assertFalse("3D outro with a 2D intro stays on the shared outro path", analogueTransformsDiffer)
+            }
         }
+    }
+
+    @Test
+    fun `export 3D analogues match exact expected values at half intro progress`() {
+        val expected = mapOf(
+            "3D_FLIP_X" to listOf(0.5f, 0.85f, 0.70710677f, 0f),
+            "3D_ROTATE_Y" to listOf(0.5f, 0.70710677f, 0.85f, 0f),
+            "3D_DEPTH_WARP" to listOf(0.5f, 0.3625f, 0.3625f, 0f),
+            "3D_SWING" to listOf(1f, 1f, 1f, -5.3033f),
+            "3D_TUMBLE" to listOf(0.5f, 0.7f, 0.7f, 60f),
+            "3D_ISOMETRIC" to listOf(0.5f, 0.85f, 0.85f, -8f)
+        )
+        expected.forEach { (engineId, values) ->
+            val state = TextAnimEngine.compute(
+                overlay().copy(
+                    animationType = engineId,
+                    animationDurationMs = 800L,
+                    animationIntensity = 1f,
+                    staggerMode = "WHOLE"
+                ),
+                timeMs = 400L,
+                forExport = true
+            )
+            assertEquals("$engineId alpha", values[0], state.alpha, 0.0002f)
+            assertEquals("$engineId scaleX", values[1], state.scaleX, 0.0002f)
+            assertEquals("$engineId scaleY", values[2], state.scaleY, 0.0002f)
+            assertEquals("$engineId rotZ", values[3], state.rotZDeg, 0.002f)
+        }
+    }
+
+    @Test
+    fun `3D preset preview and export match inside its distinct outro window`() {
+        val preset = TextAnimPresetRegistry.presets.first { it.id == "ae-3d-flip-letters" }
+        val base = overlay().copy(
+            startMs = 0L,
+            endMs = 5_000L,
+            animationWindowStartMs = 0L,
+            animationWindowEndMs = 5_000L
+        )
+        val params = TextAnimPresetRegistry.Params(durationMs = 800L, intensity = 1f, direction = "LEFT")
+        val timeMs = 4_600L // midpoint of this preset's 800ms SLIDE_LEFT_OUT window
+        val preview = TextAnimPresetRegistry.render(preset, params, base, timeMs, forExport = false)
+        val export = TextAnimPresetRegistry.render(preset, params, base, timeMs, forExport = true)
+
+        assertTrue("the 3D preset's distinct horizontal outro is active", preview.alpha in 0f..1f && preview.transXFrac < 0f)
+        assertEquals("outro preview/export alpha", preview.alpha, export.alpha, 0.0001f)
+        assertEquals("outro preview/export translation", preview.transXFrac, export.transXFrac, 0.0001f)
+        assertEquals("outro preview/export scale", preview.scaleX, export.scaleX, 0.0001f)
+        assertEquals("outro preview/export rotation", preview.rotZDeg, export.rotZDeg, 0.0001f)
     }
 
     @Test

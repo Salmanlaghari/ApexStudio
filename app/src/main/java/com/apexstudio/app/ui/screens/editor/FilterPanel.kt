@@ -251,7 +251,7 @@ fun FilterPanel(
             columns = GridCells.Fixed(3),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp).testTag("filter-panel-grid")
         ) {
             // "Original" card — always first so the user can snap back to unfiltered.
             item(key = "__original__") {

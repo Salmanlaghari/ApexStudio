@@ -850,7 +850,8 @@ internal fun currentFreeTransform(clip: MediaClip): FreeClipTransform {
         // Absolute scale expressed relative to the persisted base (1 = base).
         zoom = clip.pipScale / baseScale,
         rotationDeg = clip.pipRotationDeg,
-        rawRotationDeg = clip.pipRotationDeg
+        rawRotationDeg = clip.pipRotationDeg,
+        positionInitialized = true
     )
 }
 

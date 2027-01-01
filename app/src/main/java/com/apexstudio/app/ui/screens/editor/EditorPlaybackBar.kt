@@ -113,12 +113,20 @@ fun PlaybackControlBar(
             compact -> 44.dp
             else -> 48.dp
         }
-        val frameStepWidth = if (compact) 42.dp else 50.dp
+        val frameStepWidth = if (showFrameStepButtons && compact) 36.dp else if (compact) 42.dp else 50.dp
         val keyframeWidth = when {
             showFrameStepButtons && compact -> 32.dp
             showFrameStepButtons -> 40.dp
             else -> 48.dp
         }
+        val transportWidth = iconWidth * 2 + playWidth +
+            if (showFrameStepButtons) frameStepWidth * 2 else 0.dp
+        val rightActionsWidth = keyframeWidth + iconWidth
+        val transportOverlap = (transportWidth + rightActionsWidth * 2 - (maxWidth - 12.dp))
+            .coerceAtLeast(0.dp)
+        val transportShift = if (showFrameStepButtons && transportOverlap > 0.dp) {
+            transportOverlap / 2 + 4.dp
+        } else 0.dp
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) {
@@ -158,7 +166,7 @@ fun PlaybackControlBar(
                 .padding(horizontal = 6.dp)
         ) {
             Row(
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier.align(Alignment.Center).offset(x = -transportShift),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {

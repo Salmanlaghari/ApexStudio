@@ -63,7 +63,11 @@ class ScreenshotClipToolbarTest {
     private fun waitForGroupOptionDismissed(label: String) {
         val tag = "group-option-$label"
         composeRule.waitUntil(5_000L) {
-            composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().none { it.layoutInfo.isPlaced }
+            val optionGone = composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes()
+                .none { it.layoutInfo.isPlaced }
+            val sheetGone = composeRule.onAllNodesWithTag("group-tools-sheet").fetchSemanticsNodes()
+                .none { it.layoutInfo.isPlaced }
+            optionGone && sheetGone
         }
     }
 
@@ -312,11 +316,15 @@ class ScreenshotClipToolbarTest {
 
         composeRule.onNodeWithText("Audio").assertDoesNotExist()
         composeRule.onNodeWithText("More").performClick()
+        waitForToolbar("mobile-editor-more-tools", "mobile-editor-edit-tools")
         // Device Music is deduped out of the landscape More bar; it lives in
         // the Music group sub-panel opened from the Music group button.
         composeRule.onAllNodesWithText("Device Music").assertCountEquals(0)
         composeRule.onNodeWithTag("editor-more-back").performClick()
-        composeRule.onNodeWithText("Music").performClick()
+        waitForToolbar("mobile-editor-edit-tools", "mobile-editor-more-tools")
+        composeRule.onNode(
+            hasText("Music").and(hasAnyAncestor(hasTestTag("mobile-editor-edit-tools")))
+        ).performScrollTo().assertIsDisplayed().performClick()
         waitForGroupOption("Device Music")
         composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
         assertEquals("Device Music remains the landscape device-picker import route", 1, calls["device-audio"] ?: 0)
@@ -416,9 +424,12 @@ class ScreenshotClipToolbarTest {
             assertEquals("$label callback", 1, calls[action] ?: 0)
         }
         // Device Music via the Music group button on the dock.
-        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithTag("editor-more-back").performClick()
         waitForToolbar("mobile-editor-edit-tools")
-        composeRule.onNodeWithText("Music").performClick()
+        val musicGroup = composeRule.onNode(
+            hasText("Music").and(hasAnyAncestor(hasTestTag("mobile-editor-edit-tools")))
+        )
+        musicGroup.performScrollTo().assertIsDisplayed().performClick()
         waitForGroupOption("Device Music")
         composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
         waitForGroupOptionDismissed("Device Music")

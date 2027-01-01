@@ -39,7 +39,9 @@ data class FreeClipTransform(
     val pivotX: Float = 0.5f,
     val pivotY: Float = 0.5f,
     /** Un-wrapped rotation kept during a gesture (persisted value uses [rotationDeg]). */
-    val rawRotationDeg: Float = 0f
+    val rawRotationDeg: Float = 0f,
+    /** Distinguishes a valid explicit frame origin from the legacy unset position. */
+    val positionInitialized: Boolean = false
 ) {
     /** Rotation folded to [0, 360), the value persisted on the clip. */
     val rotationWrappedDeg: Float get() = normalizeRotationDeg(rotationDeg)
@@ -50,7 +52,8 @@ data class FreeClipTransform(
     fun isIdentity(): Boolean {
         val current = sanitized()
         return abs(current.zoom - 1f) < 1e-5f && abs(current.rawRotationDeg) < 1e-4f &&
-            abs(current.centerX) < 1e-5f && abs(current.centerY) < 1e-5f && !current.hasCustomPivot
+            !current.positionInitialized && abs(current.centerX) < 1e-5f &&
+            abs(current.centerY) < 1e-5f && !current.hasCustomPivot
     }
 
     /** Clamps the scale and finite-normalises every field. */
@@ -136,7 +139,8 @@ data class FreeClipTransform(
             centerY = newCenterY,
             zoom = newZoom,
             rotationDeg = newRotation,
-            rawRotationDeg = newRawRotation
+            rawRotationDeg = newRawRotation,
+            positionInitialized = true
         )
     }
 
@@ -159,6 +163,7 @@ data class FreeClipTransform(
     fun resetTransform(keepPosition: Boolean = false): FreeClipTransform =
         if (keepPosition) copy(zoom = 1f, rotationDeg = 0f, rawRotationDeg = 0f)
         else copy(centerX = 0.5f, centerY = 0.5f, zoom = 1f, rotationDeg = 0f, rawRotationDeg = 0f,
+            positionInitialized = true,
             pivotX = 0.5f, pivotY = 0.5f)
 
     /** Explicit reset of everything, including position (used by the button). */
@@ -317,10 +322,11 @@ fun freeToPersistedOverlay(
     pipRotationDeg: Float
 ): PersistedTransform {
     val sanitized = free.sanitized()
-    val clamped = if (abs(sanitized.centerX) < 1e-5f && abs(sanitized.centerY) < 1e-5f) {
-        sanitized
-    } else {
-        clampFreeTransform(sanitized, 1f, 1f, 1f)
+    val isExplicitOrigin = sanitized.positionInitialized &&
+        abs(sanitized.centerX) < 1e-5f && abs(sanitized.centerY) < 1e-5f
+    val clamped = when {
+        !sanitized.positionInitialized || isExplicitOrigin -> sanitized
+        else -> clampFreeTransform(sanitized, 1f, 1f, 1f)
     }
     val baseScale = (pipScale.takeIf { it.isFinite() && it > 0f }
         ?: MediaClipPipScaleConstants.MIN)
@@ -331,9 +337,8 @@ fun freeToPersistedOverlay(
     // A zeroed transform is the identity delta for overlays; keep the
     // persisted base position. Live overlay transforms otherwise carry the
     // absolute frame-space centre initialized from pipX/pipY.
-    val atIdentityOrigin = abs(clamped.centerX) < 1e-5f && abs(clamped.centerY) < 1e-5f
-    val persistedX = if (atIdentityOrigin) pipX else clamped.centerX
-    val persistedY = if (atIdentityOrigin) pipY else clamped.centerY
+    val persistedX = if (!clamped.positionInitialized) pipX else clamped.centerX
+    val persistedY = if (!clamped.positionInitialized) pipY else clamped.centerY
     return PersistedTransform(
         x = (persistedX.takeIf { it.isFinite() } ?: 0.5f).coerceIn(0f, 1f),
         y = (persistedY.takeIf { it.isFinite() } ?: 0.5f).coerceIn(0f, 1f),

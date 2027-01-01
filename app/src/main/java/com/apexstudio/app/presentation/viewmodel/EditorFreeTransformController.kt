@@ -41,7 +41,8 @@ internal fun EditorViewModel.freeTransformOfClip(clip: com.apexstudio.app.domain
             rotationDeg = clip.pipRotationDeg,
             rawRotationDeg = clip.pipRotationDeg,
             pivotX = 0.5f,
-            pivotY = 0.5f
+            pivotY = 0.5f,
+            positionInitialized = true
         )
         // Overlays persist absolute values: the free transform is relative to
         // them, so the identity free transform maps back to the same base.
@@ -58,7 +59,8 @@ internal fun EditorViewModel.freeTransformOfClip(clip: com.apexstudio.app.domain
         rotationDeg = animated.rotationDeg,
         rawRotationDeg = animated.rotationDeg,
         pivotX = 0.5f,
-        pivotY = 0.5f
+        pivotY = 0.5f,
+        positionInitialized = true
     )
 }
 

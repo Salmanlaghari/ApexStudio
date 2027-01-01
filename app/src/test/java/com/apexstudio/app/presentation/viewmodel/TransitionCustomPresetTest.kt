@@ -2,6 +2,7 @@ package com.apexstudio.app.presentation.viewmodel
 
 import com.apexstudio.app.data.transition.TransitionApplyOptions
 import com.apexstudio.app.data.transition.TransitionEngine
+import com.apexstudio.app.data.gl.TransitionCompositeMath
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
 import kotlinx.serialization.json.Json
@@ -90,6 +91,26 @@ class TransitionCustomPresetTest {
         assertEquals("wipe_right", resolved.effectiveTypeId)
         assertEquals(250L, resolved.durationMs)
         assertEquals(0.5f, resolved.intensity, 0f)
+        val previewRequest = TransitionEngine.previewRequest(resolved, 2, 2)
+        val exportRequest = TransitionEngine.exportRequest(resolved, 2, 2)
+        assertEquals("custom apply remains resolvable for export", previewRequest.presetId, exportRequest.presetId)
+        assertEquals(previewRequest.builtinTypeIndex, exportRequest.builtinTypeIndex)
+        val outgoing = IntArray(4) { 0xFFFF0000.toInt() }
+        val incoming = IntArray(4) { 0xFF0000FF.toInt() }
+        val exportedPixels = TransitionCompositeMath.composite(
+            outgoing,
+            incoming,
+            2,
+            2,
+            exportRequest.builtinTypeIndex!!,
+            progress = 0.5f,
+            globalAlpha = 1f,
+            intensity = exportRequest.intensity
+        )
+        org.junit.Assert.assertTrue(
+            "applied custom junction renders an intermediate export frame",
+            exportedPixels.any { it != outgoing[0] && it != incoming[0] }
+        )
 
         // Deleting the custom preset must not break the stored junction:
         // base + overrides are enough for preview and export.

@@ -62,7 +62,11 @@ class PhaseZeroToolbarTest {
     private fun waitForGroupOptionDismissed(label: String) {
         val tag = "group-option-$label"
         composeRule.waitUntil(5_000L) {
-            composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().none { it.layoutInfo.isPlaced }
+            val optionGone = composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes()
+                .none { it.layoutInfo.isPlaced }
+            val sheetGone = composeRule.onAllNodesWithTag("group-tools-sheet").fetchSemanticsNodes()
+                .none { it.layoutInfo.isPlaced }
+            optionGone && sheetGone
         }
     }
 
@@ -136,7 +140,10 @@ class PhaseZeroToolbarTest {
         composeRule.onNodeWithText("Mega Pack").assertIsDisplayed().performClick()
         // Text opens its group sub-panel; Captions inside it is the real
         // captions route, and Canvas (Edit group) opens crop.
-        composeRule.onNodeWithText("Text").performClick()
+        scrollToolbarItemIntoView("Text", "editor_global_toolbar")
+        composeRule.onNode(
+            hasText("Text").and(hasAnyAncestor(hasTestTag("editor_global_toolbar")))
+        ).performClick()
         waitForGroupOption("Captions")
         composeRule.onNodeWithTag("group-option-Captions").performScrollTo().performClick()
         waitForGroupOptionDismissed("Captions")
@@ -163,6 +170,27 @@ class PhaseZeroToolbarTest {
             "music", "effects", "project-tools", "crop",
             "stickers", "captions", "filters", "media"
         ).forEach { action -> assertEquals("$action callback", 1, calls[action] ?: 0) }
+    }
+
+    @Test
+    fun `mobile Text group opens Captions through the actual easy-mode toolbar`() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            testToolbar(
+                ToolbarSelectionKind.NONE,
+                calls,
+                horizontalProjectLayout = true
+            )
+        }
+
+        scrollToolbarItemIntoView("Text", "mobile-editor-edit-tools")
+        composeRule.onNode(
+            hasText("Text").and(hasAnyAncestor(hasTestTag("mobile-editor-edit-tools")))
+        ).performClick()
+        waitForGroupOption("Captions")
+        composeRule.onNodeWithTag("group-option-Captions").performScrollTo().performClick()
+        waitForGroupOptionDismissed("Captions")
+        composeRule.runOnIdle { assertEquals("Captions keeps its real callback", 1, calls["captions"] ?: 0) }
     }
 
     @Test fun `Project tools and video Adjust use independent callbacks in swapping dock`() {
@@ -426,6 +454,7 @@ class PhaseZeroToolbarTest {
         deselectAction: () -> Unit = {},
         freezeEnabled: Boolean = false,
         isOverlaySelected: Boolean = false,
+        horizontalProjectLayout: Boolean = false,
         afterAction: (String) -> Unit = {}
     ) {
         fun count(name: String) {
@@ -436,6 +465,7 @@ class PhaseZeroToolbarTest {
         ContextualBottomToolbar(
             onToggleTransformBox = {},
             selectionKind = selectionKind,
+            horizontalProjectLayout = horizontalProjectLayout,
             onMedia = { count("media") },
             onDeviceAudio = { count("device-audio") },
             onText = { count("text") },

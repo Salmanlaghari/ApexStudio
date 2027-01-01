@@ -267,20 +267,22 @@ class FxFilterPanelTest {
         val selected = mutableStateOf<String?>(null)
 
         compose.setContent {
-            FilterPanel(
-                manifest = manifest,
-                activeFilterId = selected.value,
-                intensity = 0.5f,
-                activeCategory = category.value,
-                onCategoryChange = { category.value = it },
-                onFilterSelected = { selected.value = it },
-                onIntensityChange = {},
-                onClose = {}
-            )
+            Box(Modifier.width(375.dp).height(760.dp)) {
+                FilterPanel(
+                    manifest = manifest,
+                    activeFilterId = selected.value,
+                    intensity = 0.5f,
+                    activeCategory = category.value,
+                    onCategoryChange = { category.value = it },
+                    onFilterSelected = { selected.value = it },
+                    onIntensityChange = {},
+                    onClose = {}
+                )
+            }
         }
 
-        compose.onNodeWithTag("filter-category-portrait").performClick()
-        compose.onNodeWithTag("filter-card-soft").performScrollTo().performClick()
+        compose.onNodeWithTag("filter-category-portrait").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag("filter-card-soft").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle {
             assertEquals("portrait", category.value)
             assertEquals("soft", selected.value)

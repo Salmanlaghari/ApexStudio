@@ -115,6 +115,26 @@ class TransitionEngineTest {
     }
 
     @Test
+    fun directionKeysAreTrimmedNormalizedAndValidatedAgainstPresetVariants() {
+        val normalized = TransitionEngine.resolve(
+            type = "wipe_left", durationMs = 500L, intensity = 1f,
+            direction = "  RIGHT  ", easing = null
+        )!!
+        assertEquals("right", normalized.direction)
+        assertEquals("wipe_right", normalized.effectiveTypeId)
+
+        val unsupported = TransitionEngine.resolve(
+            type = "wipe_left", durationMs = 500L, intensity = 1f,
+            direction = "diagonal", easing = null
+        )!!
+        assertEquals("wipe_left", unsupported.effectiveTypeId)
+        assertNull("unsupported direction must not leak into resolved metadata", unsupported.direction)
+        assertEquals("wipe_left", TransitionEngine.resolveDirection(
+            TransitionEngine.byIdOrNull("wipe_left")!!, "  diagonal "
+        ).id)
+    }
+
+    @Test
     fun legacyIdsStillResolveToEnginePresets() {
         assertEquals("cross_dissolve", TransitionEngine.resolve("dissolve", 500L, 1f, null, null)!!.effectiveTypeId)
         assertEquals("cross_dissolve", TransitionEngine.resolve("cross", 500L, 1f, null, null)!!.effectiveTypeId)
@@ -393,8 +413,25 @@ class TransitionEngineTest {
         )!!
         assertEquals(resolved.effectiveTypeId, plannedResolved.effectiveTypeId)
         assertEquals(resolved.intensity, plannedResolved.intensity, 0f)
-        assertEquals(TransitionEngine.previewRequest(resolved, 64, 64).presetId,
-            TransitionEngine.exportRequest(plannedResolved, 64, 64).presetId)
+        val previewRequest = TransitionEngine.previewRequest(resolved, 2, 2)
+        val exportRequest = TransitionEngine.exportRequest(plannedResolved, 2, 2)
+        assertEquals(custom.id, planned.customPresetId)
+        assertEquals(previewRequest.presetId, exportRequest.presetId)
+        assertEquals(previewRequest.builtinTypeIndex, exportRequest.builtinTypeIndex)
+        val outgoing = IntArray(4) { 0xFFFF0000.toInt() }
+        val incoming = IntArray(4) { 0xFF0000FF.toInt() }
+        val previewPixels = com.apexstudio.app.data.gl.TransitionCompositeMath.composite(
+            outgoing, incoming, 2, 2, previewRequest.builtinTypeIndex!!, 0.5f, 1f,
+            intensity = previewRequest.intensity
+        )
+        val exportPixels = com.apexstudio.app.data.gl.TransitionCompositeMath.composite(
+            outgoing, incoming, 2, 2, exportRequest.builtinTypeIndex!!, 0.5f, 1f,
+            intensity = exportRequest.intensity
+        )
+        assertTrue("the custom-ID junction must render a real intermediate frame", previewPixels.any {
+            it != outgoing[0] && it != incoming[0]
+        })
+        assertTrue("preview and export render the same custom transition", previewPixels.contentEquals(exportPixels))
     }
 
     @Test
@@ -414,6 +451,8 @@ class TransitionEngineTest {
         // Directional families keep a single base card; the direction is a
         // control, not a second preset, so the grid stays finite and stable.
         assertTrue("wipe_left card missing", "wipe_left" in ids)
+        assertTrue("slide_left must remain available as the slide family base", "slide_left" in ids)
+        assertTrue("featured wipe_up is an intentional family-variant exception", "wipe_up" in ids)
         assertEquals(1, ids.count { it.startsWith("wipe_") && it != "clock_wipe" && it != "wipe_left" })
         assertFalse("wipe_right is a direction control, not a second card", "wipe_right" in ids)
         assertFalse("wipe_down is a direction control, not a second card", "wipe_down" in ids)
@@ -602,6 +641,22 @@ class TransitionPickerPreviewParityTest {
             assertEquals("$side picker keeps the base type", custom.basePresetId, options.type)
             assertEquals("$side picker selects the custom identity", custom.id, options.customPresetId)
         }
+
+        val customResolved = TransitionEngine.resolve(
+            type = custom.id,
+            durationMs = custom.durationMs,
+            intensity = custom.intensity,
+            direction = custom.direction,
+            easing = null,
+            customPresets = listOf(custom)
+        )!!
+        assertEquals(custom.id, customResolved.customPresetId)
+        assertTrue(customResolved.isCustom)
+        assertEquals("fade_black", customResolved.basePresetId)
+        val customPreview = TransitionEngine.previewRequest(customResolved, 2, 2)
+        val customExport = TransitionEngine.exportRequest(customResolved, 2, 2)
+        assertEquals(customPreview.presetId, customExport.presetId)
+        assertEquals(customPreview.builtinTypeIndex, customExport.builtinTypeIndex)
 
         // The engine resolves the stored base type; custom identity is carried
         // separately on the junction/options and cannot be inferred from it.

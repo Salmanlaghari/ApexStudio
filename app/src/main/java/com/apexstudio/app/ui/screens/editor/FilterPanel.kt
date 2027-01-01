@@ -578,6 +578,7 @@ private fun FilterCard(
         modifier = Modifier
             .width(88.dp)
             .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
             .background(
                 if (selected) EditorPalette.BgElevated
                 else EditorPalette.BgSurface

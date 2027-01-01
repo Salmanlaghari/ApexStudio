@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -281,7 +281,7 @@ private fun ShortsTemplateCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 340.dp)
+                .widthIn(max = 191.dp)
                         .aspectRatio(9f / 16f)
                 .testTag("shorts-template-preview-${template.id}")
                 .clip(RoundedCornerShape(11.dp))

@@ -50,8 +50,8 @@ class WatermarkLayoutTest {
         )
         for (pos in positions) {
             val (x, y) = WatermarkLayout.origin(pos, 0.25f, 0.9f, 0.9f)
-            assertTrue("x out of range for $pos: $x", x in 0f..0.1f)
-            assertTrue("y out of range for $pos: $y", y in 0f..0.1f)
+            assertTrue("x out of range for $pos: $x", x in 0f..(1f - 0.9f))
+            assertTrue("y out of range for $pos: $y", y in 0f..(1f - 0.9f))
         }
     }
 

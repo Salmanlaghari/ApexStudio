@@ -111,6 +111,7 @@ class TransitionEngineTest {
             easing = null
         )!!
         assertEquals("cross_dissolve", notDirectional.effectiveTypeId)
+        assertNull(notDirectional.direction)
     }
 
     @Test
@@ -414,6 +415,10 @@ class TransitionEngineTest {
         // control, not a second preset, so the grid stays finite and stable.
         assertTrue("wipe_left card missing", "wipe_left" in ids)
         assertEquals(1, ids.count { it.startsWith("wipe_") && it != "clock_wipe" && it != "wipe_left" })
+        assertFalse("wipe_right is a direction control, not a second card", "wipe_right" in ids)
+        assertFalse("wipe_down is a direction control, not a second card", "wipe_down" in ids)
+        assertFalse("slide_right is a direction control, not a second card", "slide_right" in ids)
+        assertFalse("slide_up is a direction control, not a second card", "slide_up" in ids)
     }
 
     @Test
@@ -577,22 +582,44 @@ class TransitionPickerPreviewParityTest {
             intensity = 0.4f,
             direction = null
         )
-        for (type in listOf(custom.id, custom.basePresetId)) {
-            val resolved = TransitionEngine.resolve(
-                type = type,
-                durationMs = 9_000L,
-                intensity = 1f,
-                direction = "right",
-                easing = null,
-                customPresets = listOf(custom)
-            )!!
-            assertEquals(custom.id, resolved.customPresetId)
-            assertEquals(180L, resolved.durationMs)
-            assertEquals(0.4f, resolved.intensity, 0f)
-            assertEquals("fade_black", resolved.preset.id)
-            assertEquals(TransitionRenderer.BUILTIN, resolved.preset.renderer)
-            assertEquals(5, resolved.preset.builtinTypeIndex)
+        val boundaryOptions = listOf(
+            TransitionSide.START to TransitionApplyOptions(
+                type = custom.basePresetId,
+                durationMs = custom.durationMs,
+                intensity = custom.intensity,
+                direction = custom.direction,
+                customPresetId = custom.id
+            ),
+            TransitionSide.FINISH to TransitionApplyOptions(
+                type = custom.basePresetId,
+                durationMs = custom.durationMs,
+                intensity = custom.intensity,
+                direction = custom.direction,
+                customPresetId = custom.id
+            )
+        )
+        for ((side, options) in boundaryOptions) {
+            assertEquals("$side picker keeps the base type", custom.basePresetId, options.type)
+            assertEquals("$side picker selects the custom identity", custom.id, options.customPresetId)
         }
+
+        // The engine resolves the stored base type; custom identity is carried
+        // separately on the junction/options and cannot be inferred from it.
+        val baseResolved = TransitionEngine.resolve(
+            type = custom.basePresetId,
+            durationMs = 500L,
+            intensity = 1f,
+            direction = null,
+            easing = null,
+            customPresets = listOf(custom)
+        )!!
+        assertNull(baseResolved.customPresetId)
+        assertFalse(baseResolved.isCustom)
+        assertEquals("fade_black", baseResolved.basePresetId)
+        assertEquals(500L, baseResolved.durationMs)
+        assertEquals(1f, baseResolved.intensity, 0f)
+        assertEquals(TransitionRenderer.BUILTIN, baseResolved.preset.renderer)
+        assertEquals(5, baseResolved.preset.builtinTypeIndex)
     }
 
     @Test

@@ -11,7 +11,7 @@ import kotlin.math.roundToInt
  *
  * The curve is a composition of two endpoint-preserving, monotonic stages:
  *   - shadow lift:  x + lift * x * (1 - x)      (lifts low/mid, f(0)=0, f(1)=1)
- *   - highlight roll-off: x ^ (1 / (1 + roll))  (compresses highs, f(0)=0, f(1)=1)
+ *   - highlight roll-off: x ^ (1 + roll)         (compresses highs, f(0)=0, f(1)=1)
  * both monotonic on [0,1], so the composition and its strength-lerp against identity
  * are monotonic with fixed endpoints. Pure, allocation-free math with no per-pixel
  * Kotlin loops in the hot path — intended to run in a shader / ColorMatrix / LUT.
@@ -35,7 +35,7 @@ object ApexVisionSoftwareHdr {
     internal fun highlightRollOffCurve(x: Float, roll: Float): Float {
         val t = x.coerceIn(0f, 1f)
         val r = roll.coerceIn(0f, 1f)
-        val exponent = 1f / (1f + r) // in [0.5, 1]; >1 compresses mids/highlights
+        val exponent = 1f + r // in [1, 2]; >1 compresses mids/highlights
         return Math.pow(t.toDouble(), exponent.toDouble()).toFloat().coerceIn(0f, 1f)
     }
 

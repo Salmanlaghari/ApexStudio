@@ -587,8 +587,6 @@ data class MediaClip(
             (trackIndex in 1..9 && (type == ClipType.VIDEO || type == ClipType.IMAGE))
 
     /**
-
-    /**
      * True when this overlay clip should be visible at [timeMs] on the
      * timeline: from its [timelineOffsetMs] for exactly its trimmed
      * duration. The preview canvas and the export visibility check

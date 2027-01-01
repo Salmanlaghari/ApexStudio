@@ -89,20 +89,25 @@ object MaskMath {
         val innerR = 0.2f
         val pi = PI.toFloat()
         var angle = -pi / 2f
-        var sx = cos(angle) * r
-        var sy = sin(angle) * r
-        var minDist = Float.MAX_VALUE
         val step = pi / points
+        val lastAngle = angle + (points * 2 - 1) * step
+        var sx = cos(lastAngle) * innerR
+        var sy = sin(lastAngle) * innerR
+        var minDist = Float.MAX_VALUE
+        var inside = false
         for (i in 0 until points * 2) {
             val rad = if (i % 2 == 0) r else innerR
             val nx = cos(angle) * rad
             val ny = sin(angle) * rad
             minDist = min(minDist, pointLineDist(px, py, sx, sy, nx, ny))
+            if ((sy > py) != (ny > py) &&
+                px < (nx - sx) * (py - sy) / (ny - sy) + sx
+            ) inside = !inside
             sx = nx
             sy = ny
             angle += step
         }
-        return minDist
+        return if (inside) -minDist else minDist
     }
 
     private fun pointLineDist(px: Float, py: Float, x1: Float, y1: Float, x2: Float, y2: Float): Float {

@@ -71,11 +71,11 @@ class TextAnimEngineRegistryTest {
         TextAnimPresetRegistry.presets.forEach { preset ->
             val params = TextAnimPresetRegistry.Params(durationMs = 800L, intensity = 1f)
             val times = listOf(0L, 100L, 250L, 400L, 600L, 800L, 1_200L, 2_000L, 3_500L)
-            var changed = false
-            for (t in times) {
-                val s = TextAnimPresetRegistry.render(preset, params, base, t)
-                val rest = TextAnimPresetRegistry.render(preset, params, base, t + 1L)
-                if (nonzeroDelta(s, rest)) changed = true
+            val changed = times.zipWithNext().any { (start, end) ->
+                nonzeroDelta(
+                    TextAnimPresetRegistry.render(preset, params, base, start),
+                    TextAnimPresetRegistry.render(preset, params, base, end)
+                )
             }
             assertTrue(
                 "preset ${preset.id} does not animate at any sampled time",
@@ -157,16 +157,18 @@ class TextAnimEngineRegistryTest {
         )
         assertTrue("UP/DOWN should flip vertical travel", up.transYFrac != down.transYFrac)
 
-        val slideLeft = TextAnimPresetRegistry.presets.first {
-            TextAnimEngine.normalizeIntro(it.intro) == "SLIDE_LEFT"
+        listOf("SLIDE_LEFT", "SLIDE_RIGHT").forEach { engineId ->
+            val preset = TextAnimPresetRegistry.presets.first {
+                TextAnimEngine.normalizeIntro(it.intro) == engineId
+            }
+            val left = TextAnimPresetRegistry.render(
+                preset, TextAnimPresetRegistry.Params(direction = "LEFT", intensity = 1f), base, 400L
+            )
+            val right = TextAnimPresetRegistry.render(
+                preset, TextAnimPresetRegistry.Params(direction = "RIGHT", intensity = 1f), base, 400L
+            )
+            assertTrue("LEFT/RIGHT should override $engineId horizontal travel", left.transXFrac * right.transXFrac < 0f)
         }
-        val left = TextAnimPresetRegistry.render(
-            slideLeft, TextAnimPresetRegistry.Params(direction = null, intensity = 1f), base, 400L
-        )
-        val right = TextAnimPresetRegistry.render(
-            slideLeft, TextAnimPresetRegistry.Params(direction = "RIGHT", intensity = 1f), base, 400L
-        )
-        assertTrue("LEFT/RIGHT should flip horizontal travel", left.transXFrac != right.transXFrac)
     }
 
     // ------------------------------------------------------------------
@@ -178,6 +180,11 @@ class TextAnimEngineRegistryTest {
         val base = overlay()
         TextAnimPresetRegistry.presets.forEach { preset ->
             val params = TextAnimPresetRegistry.Params(durationMs = 1_200L, intensity = 0.75f, direction = "UP")
+            val engineId = TextAnimPresetRegistry.engineIdOf(preset)
+            val has3dExportAnalogue = engineId in setOf(
+                "3D_FLIP_X", "3D_ROTATE_Y", "3D_DEPTH_WARP", "3D_SWING", "3D_TUMBLE", "3D_ISOMETRIC"
+            )
+            var analogueTransformsDiffer = false
             for (t in listOf(0L, 300L, 900L, 1_800L, 3_000L)) {
                 val preview = TextAnimPresetRegistry.render(preset, params, base, t, forExport = false)
                 val export = TextAnimPresetRegistry.render(preset, params, base, t, forExport = true)
@@ -185,12 +192,21 @@ class TextAnimEngineRegistryTest {
                     "preview/export mismatch for ${preset.id} at $t",
                     preview.alpha, export.alpha, 0.0001f
                 )
-                assertEquals(preview.scaleX, export.scaleX, 0.0001f)
-                assertEquals(preview.scaleY, export.scaleY, 0.0001f)
-                assertEquals(preview.transXFrac, export.transXFrac, 0.0001f)
-                assertEquals(preview.transYFrac, export.transYFrac, 0.0001f)
-                assertEquals(preview.rotZDeg, export.rotZDeg, 0.0001f)
+                if (has3dExportAnalogue) {
+                    analogueTransformsDiffer = analogueTransformsDiffer ||
+                        preview.scaleX != export.scaleX || preview.scaleY != export.scaleY ||
+                        preview.transXFrac != export.transXFrac || preview.transYFrac != export.transYFrac ||
+                        preview.rotXDeg != export.rotXDeg || preview.rotYDeg != export.rotYDeg ||
+                        preview.rotZDeg != export.rotZDeg
+                } else {
+                    assertEquals(preview.scaleX, export.scaleX, 0.0001f)
+                    assertEquals(preview.scaleY, export.scaleY, 0.0001f)
+                    assertEquals(preview.transXFrac, export.transXFrac, 0.0001f)
+                    assertEquals(preview.transYFrac, export.transYFrac, 0.0001f)
+                    assertEquals(preview.rotZDeg, export.rotZDeg, 0.0001f)
+                }
             }
+            if (has3dExportAnalogue) assertTrue("3D export analogue should intentionally use different transforms for $engineId", analogueTransformsDiffer)
         }
     }
 

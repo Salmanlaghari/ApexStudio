@@ -77,6 +77,45 @@ object StickerCatalogue {
                 glyph = name
             ))
         }
+
+        // Additional original emoji and typography items expand the free-stock
+        // set while keeping each entry independently identifiable/searchable.
+        val extraFaces = listOf(
+            "Beaming" to "😁", "Squinting" to "😆", "Sweating Smile" to "😅", "Slight Smile" to "🙂",
+            "Upside Down" to "🙃", "Relieved" to "😌", "Sleepy" to "😴", "Zipper Mouth" to "🤐",
+            "Shushing" to "🤫", "Hugging" to "🤗", "Star-Struck" to "🤩", "Cowboy" to "🤠",
+            "Nerd" to "🤓", "Monocle" to "🧐", "Saluting" to "🫡", "Melting" to "🫠",
+            "Crying" to "😭", "Angry" to "😡", "Pleading" to "🥺", "Mind Blown" to "🤯",
+            "Ghost" to "👻", "Robot" to "🤖", "Cat Smile" to "😺", "Fox" to "🦊"
+        )
+        extraFaces.forEachIndexed { i, (name, glyph) ->
+            add(StickerItem(
+                id = "$PREFIX-emoji-extra-${i + 1}",
+                name = name,
+                category = "Emoji",
+                tags = listOf("face", "emoji", glyph, name.lowercase().replace(" ", "-")),
+                kind = StickerKind.Emoji,
+                glyph = glyph
+            ))
+        }
+
+        val extraTexts = listOf(
+            "Good Vibes", "Stay Curious", "Weekend Mode", "Create More", "No Bad Days", "Choose Joy",
+            "On The Go", "Hello Sunshine", "Make It Happen", "Take It Easy", "Big Energy", "Stay Golden",
+            "Good Things", "Be Kind", "Main Character", "Out Of Office", "Dream Big", "Little Wins",
+            "Hot And Happy", "Fresh Start", "Slow Down", "Lets Go", "Mood Booster", "Happy Place",
+            "Wild Thing", "Just Breathe", "Keep Shining", "Summer State", "On Repeat", "Good Times"
+        )
+        extraTexts.forEachIndexed { i, name ->
+            add(StickerItem(
+                id = "$PREFIX-text-extra-${i + 1}",
+                name = name,
+                category = "Text",
+                tags = listOf("text", "typography", name.lowercase().replace(" ", "-"), "caption"),
+                kind = StickerKind.Text,
+                glyph = name
+            ))
+        }
     }
 
     /** Categories in first-seen order for category browsing. */

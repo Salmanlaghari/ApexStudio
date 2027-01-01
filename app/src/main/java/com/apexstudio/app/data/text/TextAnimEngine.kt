@@ -151,9 +151,21 @@ object TextAnimEngine {
     private fun applyManualOptions(state: State, overlay: TextOverlay): State {
         val intensity = overlay.animationIntensity.coerceIn(0f, 1f)
         val direction = overlay.animationDirection?.uppercase()
-        // LEFT/RIGHT set horizontal travel direction; UP/DOWN vertical.
-        // Null = the preset's natural direction (multiplier 1).
-        val signX = when (direction) { "LEFT" -> -1f; "RIGHT" -> 1f; else -> 1f }
+        // For horizontal slides, map LEFT/RIGHT to the documented direction
+        // of travel relative to that preset's natural offset. Other presets
+        // retain the legacy sign multiplier. Null = natural direction.
+        val introType = normalizeIntro(overlay.animationType)
+        val naturalSlideSign = when (introType) {
+            "SLIDE_LEFT" -> 1f
+            "SLIDE_RIGHT" -> -1f
+            else -> null
+        }
+        val hasHorizontalOverride = direction == "LEFT" || direction == "RIGHT"
+        val signX = if (naturalSlideSign != null && hasHorizontalOverride) {
+            (if (direction == "LEFT") 1f else -1f) / naturalSlideSign
+        } else {
+            when (direction) { "LEFT" -> -1f; "RIGHT" -> 1f; else -> 1f }
+        }
         val signY = when (direction) { "UP" -> 1f; "DOWN" -> -1f; else -> 1f }
         return State(
             alpha = state.alpha,

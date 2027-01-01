@@ -298,6 +298,42 @@ class TextAnimEngineRegistryTest {
     }
 
     @Test
+    fun `2D intro with a 3D outro id does not inherit the intro export exception`() {
+        val preset = TextAnimPreset(
+            id = "test-2d-intro-3d-outro",
+            name = "Test mixed phase",
+            category = "Test",
+            intro = "FADE_IN",
+            introMs = 800L,
+            outro = "3D_FLIP_X",
+            outroMs = 800L,
+            stagger = StaggerMode.WHOLE,
+            staggerAmount = 0f,
+            tags = emptyList(),
+            plainHint = ""
+        )
+        val base = overlay().copy(
+            startMs = 0L,
+            endMs = 5_000L,
+            animationWindowStartMs = 0L,
+            animationWindowEndMs = 5_000L
+        )
+        val timeMs = 4_600L
+        assertEquals("the intro engine is the only export-analogue classifier", "FADE_IN", TextAnimPresetRegistry.engineIdOf(preset))
+        val preview = TextAnimPresetRegistry.render(preset, TextAnimPresetRegistry.Params(), base, timeMs)
+        val export = TextAnimPresetRegistry.render(preset, TextAnimPresetRegistry.Params(), base, timeMs, forExport = true)
+
+        assertEquals(preview.alpha, export.alpha, 0.0001f)
+        assertEquals(preview.scaleX, export.scaleX, 0.0001f)
+        assertEquals(preview.scaleY, export.scaleY, 0.0001f)
+        assertEquals(preview.transXFrac, export.transXFrac, 0.0001f)
+        assertEquals(preview.transYFrac, export.transYFrac, 0.0001f)
+        assertEquals(preview.rotXDeg, export.rotXDeg, 0.0001f)
+        assertEquals(preview.rotYDeg, export.rotYDeg, 0.0001f)
+        assertEquals(preview.rotZDeg, export.rotZDeg, 0.0001f)
+    }
+
+    @Test
     fun `engine sample equals registry render for the same params`() {
         // Pick a real kinetic, INTRO_OUTRO preset by id (no `|| true` fallback):
         // POP_SPRING intro + FADE_OUT outro, so the outro must NOT reuse the

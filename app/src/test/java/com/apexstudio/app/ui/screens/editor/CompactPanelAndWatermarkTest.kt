@@ -73,9 +73,10 @@ class CompactPanelAndWatermarkTest {
         }
         // Sheet content is displayed inside the bounded bottom sheet. Include
         // measured bounds if the device viewport clips the card unexpectedly.
-        val card = compose.onNodeWithTag("compact_sheet_card")
+        val card = compose.onNodeWithTag("compact_sheet_card", useUnmergedTree = true)
         val cardNode = card.fetchSemanticsNode()
-        val outsideNode = compose.onNodeWithTag("compact_sheet_tap_outside").fetchSemanticsNode()
+        val outsideTag = "compact_sheet_tap_outside"
+        val outsideNode = compose.onNodeWithTag(outsideTag, useUnmergedTree = true).fetchSemanticsNode()
         try {
             card.assertIsDisplayed()
         } catch (failure: AssertionError) {
@@ -88,7 +89,7 @@ class CompactPanelAndWatermarkTest {
         compose.onNodeWithText("OK").assertIsDisplayed()
         // Tapping in the empty area ABOVE the compact card dismisses it
         // (tap-outside path) while leaving the preview/timeline reachable.
-        compose.onNodeWithTag("compact_sheet_tap_outside").performTouchInput {
+        compose.onNodeWithTag(outsideTag, useUnmergedTree = true).performTouchInput {
             click(Offset(180f, 40f))
         }
         compose.runOnIdle { assertTrue(dismissed) }

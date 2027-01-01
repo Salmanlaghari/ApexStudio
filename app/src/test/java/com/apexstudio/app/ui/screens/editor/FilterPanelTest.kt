@@ -100,7 +100,7 @@ class FilterPanelTest {
             }
         }
 
-        compose.onNodeWithText("Amber Glow").performClick()
+        compose.onNodeWithTag("filter-card-filter_amber").performClick()
         compose.runOnIdle { assertEquals("filter_amber", selected) }
     }
 

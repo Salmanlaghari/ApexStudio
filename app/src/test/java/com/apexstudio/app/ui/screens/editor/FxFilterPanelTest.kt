@@ -280,7 +280,7 @@ class FxFilterPanelTest {
         }
 
         compose.onNodeWithTag("filter-category-portrait").performClick()
-        compose.onNodeWithText("Soft Portrait").performScrollTo().performClick()
+        compose.onNodeWithTag("filter-card-soft").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals("portrait", category.value)
             assertEquals("soft", selected.value)

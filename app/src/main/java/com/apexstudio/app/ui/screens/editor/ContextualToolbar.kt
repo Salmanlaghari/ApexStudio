@@ -824,10 +824,13 @@ fun ContextualBottomToolbar(
         // Main: Effects group entry point; Music owns the device picker.
         CtxToolItem("Effects", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
         // Branch: FX effects route kept distinct from the Effects group button.
-        CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects)
+        CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
+        // These grouped tools remain directly reachable from easy-mode More.
+        CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
+        CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover)
     ).map(::routed)
     val easyMoreRepeatedLabels = setOf(
-        "Stickers", "History", "Music", "FX", "Effects", "Device Music"
+        "Stickers", "History", "Music", "FX", "Effects", "Device Music", "Captions", "BG Remove"
     )
     val easyMoreItems = easyMoreShortcuts + moreItems.filterNot { it.label in easyMoreRepeatedLabels }
     if (showToolbarNotes) {

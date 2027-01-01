@@ -155,10 +155,10 @@ data class FreeClipTransform(
     /** Absolute values with a fresh pivot at the clip centre (reset pivot). */
     fun withPivotAtCenter(): FreeClipTransform = copy(pivotX = 0.5f, pivotY = 0.5f)
 
-    /** Reset zoom/rotation to base, keep the user's pan (reset transform). */
+    /** Reset zoom/rotation to base; optionally return the centre to frame centre. */
     fun resetTransform(keepPosition: Boolean = false): FreeClipTransform =
         if (keepPosition) copy(zoom = 1f, rotationDeg = 0f, rawRotationDeg = 0f)
-        else copy(centerX = 0f, centerY = 0f, zoom = 1f, rotationDeg = 0f, rawRotationDeg = 0f,
+        else copy(centerX = 0.5f, centerY = 0.5f, zoom = 1f, rotationDeg = 0f, rawRotationDeg = 0f,
             pivotX = 0.5f, pivotY = 0.5f)
 
     /** Explicit reset of everything, including position (used by the button). */

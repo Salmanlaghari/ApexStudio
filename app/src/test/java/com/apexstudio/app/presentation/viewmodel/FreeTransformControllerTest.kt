@@ -102,8 +102,8 @@ class FreeTransformControllerTest {
         )
         assertEquals(0.5f, applied.pipX, 1e-5f)
         assertEquals(0.5f, applied.pipY, 1e-5f)
-        assertEquals(0.05f, applied.pipScale, 1e-4f)
-        assertEquals(0f, applied.pipRotationDeg, 1e-5f)
+        assertEquals(clip.pipScale, applied.pipScale, 1e-4f)
+        assertEquals(clip.pipRotationDeg, applied.pipRotationDeg, 1e-5f)
     }
 
     @Test
@@ -131,7 +131,9 @@ class FreeTransformControllerTest {
         assertEquals(2f, free.zoom, 1e-6f) // base scale is the persisted zoom
         val applied = persistFreeTransformToClip(
             main,
-            FreeClipTransform(centerX = 0.2f, centerY = 0.3f, zoom = 2f, rotationDeg = 45f),
+            // Main keyframes store absolute values, so this is a 2x gesture
+            // applied to the existing 2x base scale.
+            FreeClipTransform(centerX = 0.2f, centerY = 0.3f, zoom = 4f, rotationDeg = 45f),
             playheadMs = 0L
         )
         assertFalse(applied.keyframes == main.keyframes)

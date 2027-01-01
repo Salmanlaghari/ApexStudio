@@ -52,6 +52,20 @@ class PhaseZeroToolbarTest {
         }
     }
 
+    private fun waitForGroupOption(label: String) {
+        val tag = "group-option-$label"
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().any { it.layoutInfo.isPlaced }
+        }
+    }
+
+    private fun waitForGroupOptionDismissed(label: String) {
+        val tag = "group-option-$label"
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().none { it.layoutInfo.isPlaced }
+        }
+    }
+
     @Test
     fun `Add Image and Add Video dispatch their distinct supplied callbacks`() {
         val calls = mutableMapOf<String, Int>()
@@ -123,9 +137,13 @@ class PhaseZeroToolbarTest {
         // Text opens its group sub-panel; Captions inside it is the real
         // captions route, and Canvas (Edit group) opens crop.
         composeRule.onNodeWithText("Text").performClick()
+        waitForGroupOption("Captions")
         composeRule.onNodeWithTag("group-option-Captions").performScrollTo().performClick()
+        waitForGroupOptionDismissed("Captions")
         composeRule.onNodeWithText("Edit").performClick()
+        waitForGroupOption("Canvas")
         composeRule.onNodeWithTag("group-option-Canvas").performScrollTo().performClick()
+        waitForGroupOptionDismissed("Canvas")
         scrollToolbarItemIntoView("More", "editor_global_toolbar")
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         waitForToolbar("editor_more_toolbar", "editor_global_toolbar")

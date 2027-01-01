@@ -53,6 +53,20 @@ class ScreenshotClipToolbarTest {
         }
     }
 
+    private fun waitForGroupOption(label: String) {
+        val tag = "group-option-$label"
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().any { it.layoutInfo.isPlaced }
+        }
+    }
+
+    private fun waitForGroupOptionDismissed(label: String) {
+        val tag = "group-option-$label"
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().none { it.layoutInfo.isPlaced }
+        }
+    }
+
     @Test
     @Config(qualifiers = "w420dp-h800dp-mdpi")
     fun primaryBarFitsAllGroupAndToolButtonsWithoutHorizontalClippingAt420dp() {
@@ -72,9 +86,12 @@ class ScreenshotClipToolbarTest {
         }
         // Group buttons open their sub-panels; option taps use the real routes.
         composeRule.onNodeWithText("Music").performClick()
+        waitForGroupOption("Audio Mix")
         composeRule.onNodeWithTag("group-option-Audio Mix").performScrollTo().performClick()
+        waitForGroupOptionDismissed("Audio Mix")
         assertEquals("Audio Mix must open the audio mixer", 1, calls["audio-mix"] ?: 0)
         composeRule.onNodeWithText("Edit").performClick()
+        waitForGroupOption("BG Remove")
         composeRule.onNodeWithTag("group-option-BG Remove").performScrollTo().performClick()
         assertEquals("BG Remove must open bg removal", 1, calls["bg-remover"] ?: 0)
     }
@@ -300,6 +317,7 @@ class ScreenshotClipToolbarTest {
         composeRule.onAllNodesWithText("Device Music").assertCountEquals(0)
         composeRule.onNodeWithTag("editor-more-back").performClick()
         composeRule.onNodeWithText("Music").performClick()
+        waitForGroupOption("Device Music")
         composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
         assertEquals("Device Music remains the landscape device-picker import route", 1, calls["device-audio"] ?: 0)
     }
@@ -401,9 +419,12 @@ class ScreenshotClipToolbarTest {
         composeRule.onNodeWithContentDescription("Back").performClick()
         waitForToolbar("mobile-editor-edit-tools")
         composeRule.onNodeWithText("Music").performClick()
+        waitForGroupOption("Device Music")
         composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
+        waitForGroupOptionDismissed("Device Music")
         assertEquals("Device Music remains the easy-mode device picker", 1, calls["device-audio"] ?: 0)
         composeRule.onNodeWithText("Text").performScrollTo().performClick()
+        waitForGroupOption("Banners")
         composeRule.onNodeWithTag("group-option-Banners").performScrollTo().performClick()
         assertEquals("Banners remains available in its Text group", 1, calls["banners"] ?: 0)
     }

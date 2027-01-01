@@ -217,7 +217,7 @@ class KeyframeSystemTest {
     fun `removeOpacityKeyframeAt removes only opacity keys`() {
         val clip = videoClip().copy(
             opacityKeyframes = listOf(Keyframe(0L, 1f), Keyframe(500L, 0.5f), Keyframe(1_000L, 0f)),
-            scaleKeyframes = listOf(Keyframe(0L, 1f), Keyframe(500L, 2f), Keyframe(1_000L, 3f))
+            transform = Transform(scaleKeyframes = listOf(Keyframe(0L, 1f), Keyframe(500L, 2f), Keyframe(1_000L, 3f)))
         )
         val removed = clip.removeOpacityKeyframeAt(500L)
         assertEquals(listOf(0L, 1_000L), removed.opacityKeyframes.map { it.timeMs })

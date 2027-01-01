@@ -2711,6 +2711,8 @@ fun VideoTimeline(
     // Multi-layer controls (wired by the editor screen).
     hiddenVideoLayers: Set<Int> = state.hiddenVideoLayers,
     lockedVideoLayers: Set<Int> = state.lockedVideoLayers,
+    onToggleVideoLayerVisibility: (Int) -> Unit = {},
+    onToggleVideoLayerLock: (Int) -> Unit = {},
     playerPositionFlow: kotlinx.coroutines.flow.StateFlow<Long>? = null,
     activeFilterId: String? = state.activeFilterId,
     filterIntensity: Float = state.filterIntensity,
@@ -2882,6 +2884,8 @@ fun VideoTimeline(
         onTrimAudioTrack = onTrimAudioTrack,
         hiddenVideoLayers = hiddenVideoLayers,
         lockedVideoLayers = lockedVideoLayers,
+        onToggleVideoLayerVisibility = onToggleVideoLayerVisibility,
+        onToggleVideoLayerLock = onToggleVideoLayerLock,
         playerPositionFlow = playerPositionFlow,
         scrollState = scrollState,
         vScrollState = vScrollState,
@@ -3548,7 +3552,7 @@ private fun TimelineVideoLayerRow(
     ) {
         IconButton(
             onClick = { onToggleVisibility(layerIndex) },
-            modifier = Modifier.size(24.dp).testTag("timeline-layer-visibility-$layerIndex").semantics { role = Role.ToggleButton }
+            modifier = Modifier.size(24.dp).testTag("timeline-layer-visibility-$layerIndex").semantics { role = Role.Checkbox }
         ) {
             Icon(
                 if (isHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
@@ -3559,7 +3563,7 @@ private fun TimelineVideoLayerRow(
         }
         IconButton(
             onClick = { onToggleLock(layerIndex) },
-            modifier = Modifier.size(24.dp).testTag("timeline-layer-lock-$layerIndex").semantics { role = Role.ToggleButton }
+            modifier = Modifier.size(24.dp).testTag("timeline-layer-lock-$layerIndex").semantics { role = Role.Checkbox }
         ) {
             Icon(
                 if (isLocked) Icons.Default.Lock else Icons.Default.LockOpen,

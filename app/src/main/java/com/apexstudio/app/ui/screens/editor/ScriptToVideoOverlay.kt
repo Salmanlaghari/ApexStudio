@@ -168,6 +168,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
     var status by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var workJob by remember { mutableStateOf<Job?>(null) }
+    var previewingSceneId by remember { mutableStateOf<String?>(null) }
     var stages by remember {
         mutableStateOf(ScriptGenerationStage.values().map { ScriptStageItem(it) })
     }
@@ -381,6 +382,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                 return
             }
         }
+        previewingSceneId = null
         vm.stopTtsVoicePreview()
         busy = true
         errorMessage = null
@@ -793,6 +795,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                                         IconButton(
                                             onClick = {
                                                 selectedVoiceId = voice.id
+                                                previewingSceneId = null
                                                 if (isPlaying) vm.stopTtsVoicePreview()
                                                 else vm.previewTtsVoice(voice.id)
                                             },
@@ -1150,14 +1153,57 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                                     }
                                 }
                             }
-                            OutlinedButton(
-                                onClick = { toggleSceneSearch(scene) },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                modifier = Modifier.testTag("s2v_replace_${scene.index}")
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(if (clip == null) "Search clip" else "Replace", fontSize = 11.sp)
+                                val sceneVoicePlaying = previewingSceneId == scene.id && state.ttsPreviewingVoiceId != null
+                                OutlinedButton(
+                                    onClick = {
+                                        if (sceneVoicePlaying) {
+                                            previewingSceneId = null
+                                            vm.stopTtsVoicePreview()
+                                            return@OutlinedButton
+                                        }
+                                        val voiceId = selectedVoiceId ?: state.ttsSelectedVoiceId
+                                        when {
+                                            scene.text.isBlank() -> {
+                                                errorMessage = "Scene ${scene.index + 1} has no narration text to preview."
+                                            }
+                                            voiceId == null -> {
+                                                errorMessage = "Choose a narration language and voice before previewing Scene ${scene.index + 1}."
+                                            }
+                                            state.ttsAvailability[voiceId] == TtsAvailability.MissingData -> {
+                                                errorMessage = "Voice data for the selected narrator voice is not installed on this device."
+                                            }
+                                            else -> {
+                                                errorMessage = null
+                                                previewingSceneId = scene.id
+                                                vm.previewTtsVoice(voiceId, sampleText = scene.text)
+                                            }
+                                        }
+                                    },
+                                    enabled = !busy,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier.testTag("s2v_scene_voice_preview_${scene.index}")
+                                ) {
+                                    Icon(
+                                        imageVector = if (sceneVoicePlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                        contentDescription = if (sceneVoicePlaying) "Stop scene voice preview" else "Preview scene voice",
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(if (sceneVoicePlaying) "Stop" else "Voice", fontSize = 11.sp)
+                                }
+                                OutlinedButton(
+                                    onClick = { toggleSceneSearch(scene) },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier.testTag("s2v_replace_${scene.index}")
+                                ) {
+                                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(if (clip == null) "Search clip" else "Replace", fontSize = 11.sp)
+                                }
                             }
                         }
 
@@ -1172,6 +1218,10 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                         OutlinedTextField(
                             value = scene.text,
                             onValueChange = { newText ->
+                                if (previewingSceneId == scene.id) {
+                                    previewingSceneId = null
+                                    vm.stopTtsVoicePreview()
+                                }
                                 scenes = ScriptToVideoEngine.updateSceneText(scenes, scene.id, newText)
                                 if (replaceTargetSceneId == scene.id) {
                                     clipSearchQuery = ScriptToVideoEngine.stockSearchQuery(newText)

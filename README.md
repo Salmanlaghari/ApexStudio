@@ -15,7 +15,7 @@
 
 <p align="center">
   <strong>High-end & Powerful On-Device Video Editor for Android</strong><br>
-  <em>Professional editing and export on your phone. Zero watermark.</em>
+  <em>Professional editing and export on your phone. Optional watermark (required on templates).</em>
 </p>
 
 <p align="center">
@@ -125,7 +125,7 @@
     </td>
     <td width="50%">
       <h3>📱 Admin & Support</h3>
-      <p>Settings → Admin & Support: "Please Support me" with tappable Facebook, Instagram, Threads, WhatsApp, YouTube, Telegram icons. Telegram link is a placeholder — replace with the real handle.</p>
+      <p>Settings → Admin & Support: "Please Support me" with tappable Facebook, Instagram, Threads, WhatsApp, and YouTube icons backed by verified defaults.</p>
     </td>
   </tr>
 </table>
@@ -150,8 +150,8 @@ Editing, effects, colour and export run on the phone; your project media is not 
 ### 🎨 134 Animated 3D Stickers — FREE
 Original designs, Lottie-powered, 60fps smooth. Hearts, stars, fire, confetti, animals, emojis. Better quality than CapCut/TikTok — and completely free.
 
-### 💰 100% FREE — No Watermark, No Ads, No Subscription
-- ✅ No watermark on exports
+### 💰 100% FREE — No Ads, No Subscription
+- ✅ Watermark optional on blank projects (mandatory on templates)
 - ✅ No ads, no interruptions
 - ✅ No subscription — all features free forever
 - ✅ No hidden costs

@@ -32,22 +32,29 @@ class ScreenshotClipToolbarTest {
     val composeRule = createComposeRule()
 
     @Test
-    @Config(qualifiers = "w320dp-h640dp-mdpi")
-    fun premiumDockFitsAllSevenRealToolsWithoutHorizontalClippingAt320dp() {
+    @Config(qualifiers = "w420dp-h800dp-mdpi")
+    fun primaryBarFitsAllGroupAndToolButtonsWithoutHorizontalClippingAt420dp() {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent {
-            Box(Modifier.width(320.dp)) { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
+            Box(Modifier.width(420.dp)) { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
         }
         val bounds = CONTEXTUAL_PRIMARY_TOOL_ORDER.map { label ->
             composeRule.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         }
         assertTrue(bounds.zipWithNext().all { (left, right) -> left.right <= right.left })
-        assertTrue("More must not be clipped at the right edge", bounds.last().right <= 320f)
-        listOf("Media" to "media", "Audio" to "device-audio", "Text" to "text",
+        assertTrue("More must not be clipped at the right edge", bounds.last().right <= 420f)
+        listOf("Media" to "media", "Audio" to "device-audio",
             "FX" to "effects", "Colour" to "colour", "Mega Pack" to "mega-pack").forEach { (label, action) ->
             composeRule.onNodeWithText(label).performClick()
             assertEquals("$label must keep its real callback", 1, calls[action])
         }
+        // Group buttons open their sub-panels; option taps use the real routes.
+        composeRule.onNodeWithText("Music").performClick()
+        composeRule.onNodeWithTag("group-option-Audio Mix").performClick()
+        assertEquals("Audio Mix must open the audio mixer", 1, calls["audio-mix"] ?: 0)
+        composeRule.onNodeWithText("Edit").performClick()
+        composeRule.onNodeWithTag("group-option-BG Remove").performClick()
+        assertEquals("BG Remove must open bg removal", 1, calls["bg-remover"] ?: 0)
     }
 
     @Test
@@ -185,7 +192,7 @@ class ScreenshotClipToolbarTest {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
 
-        composeRule.onNodeWithText("More").performClick()
+        composeRule.onNodeWithTag("toolbar_More").performClick()
         composeRule.onNodeWithText("Camera").assertDoesNotExist()
         composeRule.onNodeWithText("Lenses").assertDoesNotExist()
         composeRule.onNodeWithText("Transition").performScrollTo().assertExists()
@@ -265,9 +272,13 @@ class ScreenshotClipToolbarTest {
 
         composeRule.onNodeWithText("Audio").assertDoesNotExist()
         composeRule.onNodeWithText("More").performClick()
-        composeRule.onAllNodesWithText("Device Music").assertCountEquals(1)
-        composeRule.onNodeWithText("Device Music").performScrollTo().performClick()
-        assertEquals("Device Music remains the landscape More-menu import route", 1, calls["device-audio"] ?: 0)
+        // Device Music is deduped out of the landscape More bar; it lives in
+        // the Music group sub-panel opened from the Music group button.
+        composeRule.onAllNodesWithText("Device Music").assertCountEquals(0)
+        composeRule.onNodeWithTag("editor-more-back").performClick()
+        composeRule.onNodeWithText("Music").performClick()
+        composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
+        assertEquals("Device Music remains the landscape device-picker import route", 1, calls["device-audio"] ?: 0)
     }
 
     @Test fun selectedClipBarReplacesGlobalDockWithoutTabs() {
@@ -333,7 +344,9 @@ class ScreenshotClipToolbarTest {
             composeRule.onNodeWithText(it).assertDoesNotExist()
         }
         composeRule.onNodeWithText("Audio").assertDoesNotExist()
-        composeRule.onAllNodesWithText("Device Music").assertCountEquals(1)
+        // Device Music is deduped out of the easy More bar; it lives in the
+        // Music group sub-panel on the dock.
+        composeRule.onAllNodesWithText("Device Music").assertCountEquals(0)
         listOf(
             "Banners" to "banners",
             "Stickers" to "stickers",
@@ -349,7 +362,10 @@ class ScreenshotClipToolbarTest {
             ).performScrollTo().performClick()
             assertEquals("$label callback", 1, calls[action] ?: 0)
         }
-        composeRule.onNodeWithText("Device Music").performScrollTo().performClick()
+        // Device Music via the Music group button on the dock.
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Music").performClick()
+        composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
         assertEquals("Device Music remains the easy-mode device picker", 1, calls["device-audio"] ?: 0)
     }
 

@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -20,11 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 
 @Composable
 fun BackgroundToolsLauncherPanel(
@@ -50,37 +48,25 @@ fun BackgroundToolsLauncherPanel(
             }
         }
         Spacer(Modifier.height(12.dp))
-        Button(
+        PremiumGroupedButton(
+            icon = null,
+            label = "AI background replacement",
             onClick = onOpenAiBackground,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF29293B), contentColor = ApexPalette.TextPrimary)
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("AI background replacement", fontWeight = FontWeight.SemiBold)
-                Text("Blur, solid color, or a project image", fontSize = 10.sp, color = ApexPalette.TextPrimary.copy(alpha = 0.7f))
-            }
-        }
+            modifier = Modifier.fillMaxWidth()
+        )
         Spacer(Modifier.height(8.dp))
-        Button(
+        PremiumGroupedButton(
+            icon = null,
+            label = "Background removal (preview)",
             onClick = onOpenBackgroundRemoval,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF29293B), contentColor = ApexPalette.TextPrimary)
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Background removal (preview)", fontWeight = FontWeight.SemiBold)
-                Text("See the cutout live in the preview — preview only, export blocked while on", fontSize = 10.sp, color = ApexPalette.TextPrimary.copy(alpha = 0.7f))
-            }
-        }
+            modifier = Modifier.fillMaxWidth()
+        )
         Spacer(Modifier.height(8.dp))
-        Button(
+        PremiumGroupedButton(
+            icon = null,
+            label = "Chroma key + wallpapers",
             onClick = onOpenChromaWallpaper,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = ApexPalette.NeonCyan, contentColor = Color(0xFF071018))
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Chroma key + wallpapers", fontWeight = FontWeight.Bold)
-                Text("Green/blue screen, download a catalog wallpaper, then Apply", fontSize = 10.sp)
-            }
-        }
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

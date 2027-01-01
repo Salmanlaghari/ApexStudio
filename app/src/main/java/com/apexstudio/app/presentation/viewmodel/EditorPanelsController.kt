@@ -316,12 +316,12 @@ internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
     TRIM, GPU_FILTER, COLOR_GRADING, ADJUSTMENTS, QUALITY_ENHANCE, FX, TRANSMISSION, AUTO_TEMPLATES, TRANSITION,
     TEXT, TEXT_HUB, AUDIO_MIXER, CLIP_VOLUME, AUDIO_FADE, ROYALTY_MUSIC_DIALOG, SPEED, STICKER,
     SIGNATURE, VOICE_RECORDER, TTS_VOICEOVER, AR_FILTER, COVER, CHROMA_KEY, MASK,
-    TEXT_MASK, PIN_SWAY, SLICE_REVEAL, CAMERA_TRACKING, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, MEGA_PACK, ADJUST_PACK,
+    TEXT_MASK, PIN_SWAY, SLICE_REVEAL, CAMERA_TRACKING, OVERLAY_PROPERTIES, HELP, KEYFRAME, OPACITY, PHOTO_EDIT, EDIT_PACK, MEGA_PACK, ADJUST_PACK,
     COLOR_SCOPES, BG_REMOVER, BACKGROUND_REPLACE, BACKGROUND_REMOVAL, AUTO_CLIP, MUSIC_LIBRARY, SFX_LIBRARY,
-    HISTORY_DRAFTS, MARKER_DIALOG, MARKER_LIST,
+    HISTORY_DRAFTS, MARKER_DIALOG, MARKER_LIST, LYRIC_BROLL, AUTO_EDIT,
     VOICE_ISOLATE, AI_TOOLS(false), VIDEO_PRESETS(false), VIDEO_UPSCALE(false), LOCAL_ANALYSIS(false),
     CROP(false), VIDEO_DRAWING(false), ADD_MEDIA_MENU(false),
-    ROYALTY_MUSIC_SHEET(false), LOCAL_CHALLENGE(false)
+    ROYALTY_MUSIC_SHEET(false), LOCAL_CHALLENGE(false), WATERMARK(false), BEAT_SYNC(false), OBJECT_TRACKING(false)
 }
 
 /** Open state-backed editor sheets, kept in visual priority order for first-frame arbitration. */
@@ -331,6 +331,9 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (filterPanelOpen || colorGradingLutPanelOpen) add(EditorPanelKey.COLOR_GRADING)
     if (adjustmentsPanelOpen) add(EditorPanelKey.ADJUSTMENTS)
     if (qualityEnhancePanelOpen) add(EditorPanelKey.QUALITY_ENHANCE)
+    if (watermarkPanelOpen) add(EditorPanelKey.WATERMARK)
+    if (beatSyncPanelOpen) add(EditorPanelKey.BEAT_SYNC)
+    if (objectTrackingPanelOpen) add(EditorPanelKey.OBJECT_TRACKING)
     if (fxPanelOpen) add(EditorPanelKey.FX)
     if (transmissionPanelOpen) add(EditorPanelKey.TRANSMISSION)
     if (autoTemplatePanelOpen) add(EditorPanelKey.AUTO_TEMPLATES)
@@ -358,6 +361,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (overlayPropsOpen) add(EditorPanelKey.OVERLAY_PROPERTIES)
     if (helpDialogOpen) add(EditorPanelKey.HELP)
     if (keyframePanelOpen) add(EditorPanelKey.KEYFRAME)
+    if (opacityPanelOpen) add(EditorPanelKey.OPACITY)
     if (photoEditPanelOpen) add(EditorPanelKey.PHOTO_EDIT)
     if (editPackPanelOpen) add(EditorPanelKey.EDIT_PACK)
     if (megaPackPanelOpen) add(EditorPanelKey.MEGA_PACK)
@@ -370,6 +374,8 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (musicLibraryPanelOpen) add(EditorPanelKey.MUSIC_LIBRARY)
     if (sfxLibraryPanelOpen) add(EditorPanelKey.SFX_LIBRARY)
     if (historyDraftsPanelOpen) add(EditorPanelKey.HISTORY_DRAFTS)
+    if (lyricBrollPanelOpen) add(EditorPanelKey.LYRIC_BROLL)
+    if (autoEditPanelOpen) add(EditorPanelKey.AUTO_EDIT)
     if (markerDialogMarkerId != null) add(EditorPanelKey.MARKER_DIALOG)
     if (markerListVisible) add(EditorPanelKey.MARKER_LIST)
 }
@@ -405,6 +411,9 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             adjustmentsPanelOpen = active == EditorPanelKey.ADJUSTMENTS && state.adjustmentsPanelOpen,
             adjustmentsCompareMode = active == EditorPanelKey.ADJUSTMENTS && state.adjustmentsCompareMode,
             qualityEnhancePanelOpen = active == EditorPanelKey.QUALITY_ENHANCE && state.qualityEnhancePanelOpen,
+            watermarkPanelOpen = active == EditorPanelKey.WATERMARK && state.watermarkPanelOpen,
+            beatSyncPanelOpen = active == EditorPanelKey.BEAT_SYNC && state.beatSyncPanelOpen,
+            objectTrackingPanelOpen = active == EditorPanelKey.OBJECT_TRACKING && state.objectTrackingPanelOpen,
             fxPanelOpen = active == EditorPanelKey.FX && state.fxPanelOpen,
             transmissionPanelOpen = active == EditorPanelKey.TRANSMISSION && state.transmissionPanelOpen,
             autoTemplatePanelOpen = active == EditorPanelKey.AUTO_TEMPLATES && state.autoTemplatePanelOpen,
@@ -434,6 +443,7 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             overlayPropsOpen = active == EditorPanelKey.OVERLAY_PROPERTIES && state.overlayPropsOpen,
             helpDialogOpen = active == EditorPanelKey.HELP && state.helpDialogOpen,
             keyframePanelOpen = active == EditorPanelKey.KEYFRAME && state.keyframePanelOpen,
+            opacityPanelOpen = active == EditorPanelKey.OPACITY && state.opacityPanelOpen,
             photoEditPanelOpen = active == EditorPanelKey.PHOTO_EDIT && state.photoEditPanelOpen,
             editPackPanelOpen = active == EditorPanelKey.EDIT_PACK && state.editPackPanelOpen,
             megaPackPanelOpen = active == EditorPanelKey.MEGA_PACK && state.megaPackPanelOpen,
@@ -451,6 +461,8 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             musicLibraryPanelOpen = active == EditorPanelKey.MUSIC_LIBRARY && state.musicLibraryPanelOpen,
             sfxLibraryPanelOpen = active == EditorPanelKey.SFX_LIBRARY && state.sfxLibraryPanelOpen,
             historyDraftsPanelOpen = active == EditorPanelKey.HISTORY_DRAFTS && state.historyDraftsPanelOpen,
+            lyricBrollPanelOpen = active == EditorPanelKey.LYRIC_BROLL && state.lyricBrollPanelOpen,
+            autoEditPanelOpen = active == EditorPanelKey.AUTO_EDIT && state.autoEditPanelOpen,
             markerDialogMarkerId = if (active == EditorPanelKey.MARKER_DIALOG) state.markerDialogMarkerId else null,
             markerDialogIsNew = active == EditorPanelKey.MARKER_DIALOG && state.markerDialogIsNew,
             markerListVisible = active == EditorPanelKey.MARKER_LIST && state.markerListVisible

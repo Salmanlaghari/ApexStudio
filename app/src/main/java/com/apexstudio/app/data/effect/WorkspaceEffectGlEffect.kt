@@ -43,30 +43,55 @@ class WorkspaceEffectGlEffect(
         private val frameEffectProvider: ((Long) -> WorkspaceEffect?)?,
         useHdr: Boolean
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
-        private val program = try {
-            GlProgram(VERTEX_SHADER, fragmentShaderSource())
-        } catch (e: Exception) {
-            throw VideoFrameProcessingException("Failed to compile workspace effect shader", e)
-        }
+        // Reusable uniform buffers: drawFrame runs per frame, so it must not
+        // allocate FloatArrays for the preset/texel uniforms.
+        private val gainUniform = FloatArray(3)
+        private val offsetUniform = FloatArray(3)
+        private val toneUniform = FloatArray(3)
+        private val texelUniform = FloatArray(2)
         private var width = 1
         private var height = 1
+        private val fallbackProgram: Boolean
+        private val program: GlProgram
 
         init {
-            program.setBufferAttribute(
-                "aFramePosition",
-                GlUtil.getNormalizedCoordinateBounds(),
-                GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE
-            )
-            program.setFloatsUniform("uTransformationMatrix", GlUtil.create4x4IdentityMatrix())
-            program.setFloatsUniform(
-                "uTexTransformationMatrix",
-                floatArrayOf(
-                    0.5f, 0f, 0f, 0f,
-                    0f, 0.5f, 0f, 0f,
-                    0f, 0f, 1f, 0f,
-                    0.5f, 0.5f, 0f, 1f
+            val compiled = runCatching { GlProgram(VERTEX_SHADER, fragmentShaderSource()) }
+            if (compiled.isSuccess) {
+                program = compiled.getOrThrow()
+                fallbackProgram = false
+                program.setBufferAttribute(
+                    "aFramePosition",
+                    GlUtil.getNormalizedCoordinateBounds(),
+                    GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE
                 )
-            )
+                program.setFloatsUniform("uTransformationMatrix", GlUtil.create4x4IdentityMatrix())
+                program.setFloatsUniform(
+                    "uTexTransformationMatrix",
+                    floatArrayOf(
+                        0.5f, 0f, 0f, 0f,
+                        0f, 0.5f, 0f, 0f,
+                        0f, 0f, 1f, 0f,
+                        0.5f, 0.5f, 0f, 1f
+                    )
+                )
+            } else {
+                // Graceful fallback: unsupported devices keep the plain source
+                // frame instead of failing preview and export playback.
+                program = try {
+                    GlProgram(PASSTHROUGH_VERTEX_SHADER, PASSTHROUGH_FRAGMENT_SHADER)
+                } catch (e: Exception) {
+                    throw VideoFrameProcessingException(
+                        "Failed to compile workspace effect shader",
+                        compiled.exceptionOrNull() ?: e
+                    )
+                }
+                fallbackProgram = true
+                program.setBufferAttribute(
+                    "aFramePosition",
+                    GlUtil.getNormalizedCoordinateBounds(),
+                    GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE
+                )
+            }
         }
 
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
@@ -77,6 +102,13 @@ class WorkspaceEffectGlEffect(
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             try {
+                if (fallbackProgram) {
+                    program.use()
+                    program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+                    program.bindAttributesAndUniforms()
+                    GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+                    return
+                }
                 val sourceTimeMs = sourceTimeMs(presentationTimeUs, sourceTimeOffsetMs)
                 val liveEffect = frameEffectProvider?.invoke(presentationTimeUs)
                     ?.takeIf { it.id == effect.id } ?: effect
@@ -101,12 +133,29 @@ class WorkspaceEffectGlEffect(
                 program.setFloatUniform("uKind", kindFor(liveEffect.id).toFloat())
                 val presetParameters = WorkspaceFilterPresetAdditions.find(liveEffect.id)?.parameters
                     ?: DownloadedWorkspaceFilters.find(liveEffect.id)?.parameters
-                program.setFloatsUniform("uGain", presetParameters?.let { floatArrayOf(it.gainR, it.gainG, it.gainB) } ?: floatArrayOf(1f, 1f, 1f))
-                program.setFloatsUniform("uOffset", presetParameters?.let { floatArrayOf(it.offsetR, it.offsetG, it.offsetB) } ?: floatArrayOf(0f, 0f, 0f))
-                program.setFloatsUniform("uTone", presetParameters?.let { floatArrayOf(it.contrast, it.saturation, it.gamma) } ?: floatArrayOf(1f, 1f, 1f))
+                if (presetParameters != null) {
+                    gainUniform[0] = presetParameters.gainR
+                    gainUniform[1] = presetParameters.gainG
+                    gainUniform[2] = presetParameters.gainB
+                    offsetUniform[0] = presetParameters.offsetR
+                    offsetUniform[1] = presetParameters.offsetG
+                    offsetUniform[2] = presetParameters.offsetB
+                    toneUniform[0] = presetParameters.contrast
+                    toneUniform[1] = presetParameters.saturation
+                    toneUniform[2] = presetParameters.gamma
+                } else {
+                    gainUniform[0] = 1f; gainUniform[1] = 1f; gainUniform[2] = 1f
+                    offsetUniform[0] = 0f; offsetUniform[1] = 0f; offsetUniform[2] = 0f
+                    toneUniform[0] = 1f; toneUniform[1] = 1f; toneUniform[2] = 1f
+                }
+                program.setFloatsUniform("uGain", gainUniform)
+                program.setFloatsUniform("uOffset", offsetUniform)
+                program.setFloatsUniform("uTone", toneUniform)
                 val elapsedMs = if (sourceTimeMs >= liveEffect.startMs) sourceTimeMs - liveEffect.startMs else 0L
                 program.setFloatUniform("uElapsed", (elapsedMs.coerceAtMost(86_400_000L) / 1_000f))
-                program.setFloatsUniform("uTexel", floatArrayOf(1f / width, 1f / height))
+                texelUniform[0] = 1f / width
+                texelUniform[1] = 1f / height
+                program.setFloatsUniform("uTexel", texelUniform)
                 program.setFloatUniform("uAspect", width.toFloat() / height.toFloat())
                 program.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -170,6 +219,19 @@ class WorkspaceEffectGlEffect(
                 id == WorkspaceEffectPresets.COOL_BLUE -> 40
                 id == WorkspaceEffectPresets.COLOUR_ADJUST -> 41
                 id == WorkspaceEffectPresets.DASH_MAGNIFIER -> 42
+                // Prince screenshot design effects: each gets its OWN shader kind
+                // (43-49) with a dedicated GLSL branch, so none collides with
+                // an existing look (RETRO_35MM=38, VFX_CHROMATIC_SPLIT=23,
+                // CYBERPUNK_GLOW=32, SPLIT_2=3, VFX_EDGE_GLOW=27,
+                // SMOKE_FOG=33, VFX_SCAN_GLITCH=24). Preview and export share
+                // this same pipeline, so each renders its own distinct look.
+                id == WorkspaceEffectPresets.FX_1994 -> 43
+                id == WorkspaceEffectPresets.FX_3D_GLASSES -> 44
+                id == WorkspaceEffectPresets.FX_ACID_BLOTTER -> 45
+                id == WorkspaceEffectPresets.FX_APP_WINDOW -> 46
+                id == WorkspaceEffectPresets.FX_AURA -> 47
+                id == WorkspaceEffectPresets.FX_BLURRED -> 48
+                id == WorkspaceEffectPresets.FX_CAMERA_SHAKE -> 49
                 else -> -1
             }
         }
@@ -185,8 +247,32 @@ class WorkspaceEffectGlEffect(
             }
         """.trimIndent()
 
+        private val PASSTHROUGH_VERTEX_SHADER = """
+            attribute vec4 aFramePosition;
+            varying vec2 vTextureCoord;
+            void main() {
+                gl_Position = aFramePosition;
+                vTextureCoord = aFramePosition.xy * 0.5 + 0.5;
+            }
+        """.trimIndent()
+
+        private val PASSTHROUGH_FRAGMENT_SHADER = """
+            precision mediump float;
+            varying vec2 vTextureCoord;
+            uniform sampler2D uTexSampler;
+            void main() {
+                gl_FragColor = texture2D(uTexSampler, vTextureCoord);
+            }
+        """.trimIndent()
+
+        /** Compiled once; rebuilding this long GLSL string per shader stage caused compile jank. */
+        private var cachedFragmentShader: String? = null
+
         /** Shared GLSL for all workspace-effect users; split variants repeat identical source tiles. */
-        internal fun fragmentShaderSource(): String = """
+        @Synchronized
+        internal fun fragmentShaderSource(): String {
+            cachedFragmentShader?.let { return it }
+            val source = """
             precision highp float;
             varying vec2 vTextureCoord;
             uniform sampler2D uTexSampler;
@@ -598,6 +684,70 @@ class WorkspaceEffectGlEffect(
                     // export; uElapsed is seconds since the segment start
                     // in both, so the wobble phase matches frame for frame.
                     effected = dashMagnifierLook(vTextureCoord);
+                } else if (uKind < 43.5) {
+                    // 1994: vintage camcorder — warm crush, lifted blacks,
+                    // soft chroma noise, faint scan-line rolling. Distinct
+                    // from RETRO_35MM (38) which keeps cooler blacks.
+                    vec3 c1994 = mix(original.rgb, vec3(studioLuma(original.rgb)), 0.18);
+                    c1994 = c1994 * vec3(1.10, 1.02, 0.88) + vec3(-0.02, 0.0, 0.05);
+                    float grain1994 = hash21(gl_FragCoord.xy + vec2(uElapsed * 61.7)) - 0.5;
+                    c1994 += grain1994 * 0.06;
+                    float scan = 0.5 + 0.5 * sin(vTextureCoord.y * 900.0 - uElapsed * 6.0);
+                    c1994 *= 1.0 - scan * 0.06;
+                    effected = c1994;
+                } else if (uKind < 44.5) {
+                    // 3D Glasses: anaglyph red/cyan chromatic separation —
+                    // sample red from one offset, cyan from the other.
+                    vec2 anaglyphOff = vec2(0.006, -0.004) * (uAspect < 1.0 ? 1.0 : 0.6);
+                    float rCh = texture2D(uTexSampler, vTextureCoord + anaglyphOff).r;
+                    float bCh = texture2D(uTexSampler, vTextureCoord - anaglyphOff).b;
+                    effected = vec3(rCh, original.g, bCh);
+                } else if (uKind < 45.5) {
+                    // Acid Blotter: psychedelic saturation with magenta/cyan
+                    // edge bloom and a chromatic-wobble edge.
+                    vec3 cAcid = original.rgb * vec3(1.35, 0.95, 1.45);
+                    float lAcid = studioLuma(cAcid);
+                    cAcid = mix(vec3(lAcid), cAcid, 1.5);
+                    vec2 acidUv = vTextureCoord + 0.012 * vec2(sin(uElapsed * 3.1), cos(uElapsed * 2.7));
+                    float acidEdge = smoothstep(0.75, 1.0, length(acidUv - 0.5)) * 0.5;
+                    effected = mix(cAcid, vec3(1.0, 0.2, 1.0), acidEdge) + cAcid * 0.25;
+                } else if (uKind < 46.5) {
+                    // App Window: clip shown inside a browser/app window frame
+                    // with a title bar and a side panel, like a live preview.
+                    float winBar = smoothstep(0.16, 0.17, vTextureCoord.y) * (1.0 - smoothstep(0.20, 0.21, vTextureCoord.y));
+                    float winGap = (1.0 - smoothstep(0.02, 0.05, min(abs(vTextureCoord.x - 0.5), 0.5)))
+                        * (1.0 - smoothstep(0.02, 0.05, min(abs(vTextureCoord.y - 0.5), 0.5)));
+                    vec3 cWin = original.rgb;
+                    cWin = mix(cWin, vec3(0.08, 0.10, 0.16), winBar * 0.85);
+                    cWin = mix(cWin, vec3(0.12, 0.14, 0.20), winGap * 0.55);
+                    effected = cWin;
+                } else if (uKind < 47.5) {
+                    // Aura: soft edge glow around shapes with bloom, centre
+                    // kept sharp — distinct from VFX_EDGE_GLOW (27) which is
+                    // a hard outline.
+                    vec2 aUv = vTextureCoord - 0.5;
+                    float aR = length(aUv) * uAspect;
+                    float aEdge = 1.0 - smoothstep(0.35, 0.75, aR);
+                    vec3 aAura = original.rgb + vec3(0.35, 0.20, 0.85) * pow(aEdge, 1.6) * 0.8;
+                    aAura += studioBlur(vTextureCoord, 10.0) * 0.25;
+                    effected = mix(original.rgb, aAura, 0.85);
+                } else if (uKind < 48.5) {
+                    // Blurred: layered animated fog, thicker toward the bottom,
+                    // soft atmospheric blur — distinct from SMOKE_FOG (33).
+                    float fogFall = smoothstep(0.4, 1.0, vTextureCoord.y);
+                    vec2 fogUv = vTextureCoord + vec2(sin(uElapsed * 0.8), cos(uElapsed * 0.6)) * 0.03 * fogFall;
+                    vec3 fogBlurred = texture2D(uTexSampler, fogUv).rgb;
+                    effected = mix(original.rgb, fogBlurred, 0.45 + 0.4 * fogFall);
+                } else if (uKind < 49.5) {
+                    // Camera Shake: broken-screen glitch lines with displaced
+                    // color channels — distinct from VFX_SCAN_GLITCH (24).
+                    float shakeAmp = 0.012 * step(0.7, hash21(vec2(floor(uElapsed * 12.0), 3.7)));
+                    vec2 shakeVec = vec2(sin(uElapsed * 40.0), cos(uElapsed * 37.0)) * shakeAmp;
+                    vec3 cShakeR = texture2D(uTexSampler, vTextureCoord + shakeVec).rgb;
+                    vec3 cShakeB = texture2D(uTexSampler, vTextureCoord - shakeVec).rgb;
+                    effected = vec3(cShakeR.r, original.g, cShakeB.b);
+                    float glitchLines = step(0.965, hash21(vec2(floor(vTextureCoord.y * 220.0), floor(uElapsed * 24.0))));
+                    effected = mix(effected, vec3(studioLuma(effected)), glitchLines * 0.7);
                 } else {
                     effected = original.rgb;
                 }
@@ -612,7 +762,10 @@ class WorkspaceEffectGlEffect(
                 graded += studioGrain(vTextureCoord, 0.18 * uGrain);
                 gl_FragColor = vec4(mix(original.rgb, clamp(graded, 0.0, 1.0), uEnabled * uIntensity), original.a);
             }
-        """.trimIndent()
+            """.trimIndent()
+            cachedFragmentShader = source
+            return source
+        }
 
         /** The one canonical effect-chain constructor used in preview and both export routes. */
         fun createEffects(

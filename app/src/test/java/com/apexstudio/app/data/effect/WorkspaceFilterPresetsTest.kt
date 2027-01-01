@@ -20,10 +20,10 @@ class WorkspaceFilterPresetsTest {
                 WorkspaceEffectPresets.CINEMATIC_NOIR, WorkspaceEffectPresets.RETRO_35MM,
                 WorkspaceEffectPresets.DREAMY_GLOW, WorkspaceEffectPresets.COOL_BLUE
             )
-        assertEquals(113, WorkspaceFilterPresetAdditions.entries.size)
-        assertEquals(113, WorkspaceFilterPresetAdditions.entries.map { it.parameters }.distinct().size)
-        assertEquals(129, WorkspaceFilterPresets.all.size)
-        assertEquals(129, WorkspaceFilterPresets.all.map { it.id }.distinct().size)
+        assertEquals(129, WorkspaceFilterPresetAdditions.entries.size)
+        assertEquals(129, WorkspaceFilterPresetAdditions.entries.map { it.parameters }.distinct().size)
+        assertEquals(145, WorkspaceFilterPresets.all.size)
+        assertEquals(145, WorkspaceFilterPresets.all.map { it.id }.distinct().size)
         assertEquals(original, WorkspaceFilterPresets.all.map { it.id }.filter { it !in WorkspaceFilterPresetAdditions.ids }.toSet())
         assertTrue(WorkspaceFilterPresets.all.all {
             it.id in WorkspaceEffectPresets.all && it.id in WorkspaceEffectPresets.filterIds && it.description.isNotBlank()

@@ -2,6 +2,7 @@ package com.apexstudio.app.ui.screens.editor
 
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,12 +44,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.data.effect.WorkspaceFilterThumbnailGenerator
 import com.apexstudio.app.domain.model.EffectStack
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.WorkspaceEffect
@@ -174,6 +179,19 @@ internal fun FeaturedEffectsPanel(
     val context = LocalContext.current
     var query by remember(originalClip.id) { mutableStateOf("") }
     var message by remember(originalClip.id) { mutableStateOf<String?>(null) }
+    // Real look thumbnails for the Featured + Smart rows (CPU mirror of the
+    // shared shader on a bundled sample). Falls back to swatches if a device
+    // cannot render them, never to a crash.
+    var studioThumbs by remember { mutableStateOf<Map<String, ImageBitmap>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        studioThumbs = runCatching {
+            WorkspaceFilterThumbnailGenerator.generate(
+                context = context,
+                source = null,
+                presetIds = (StudioEffectsCatalog.featured + StudioEffectsCatalog.smart).map { it.id }
+            )
+        }.getOrDefault(emptyMap())
+    }
     val firstStudio = draft.firstOrNull { it.id in StudioEffectsCatalog.adjustableIds && it.enabled }
     var intensity by remember(originalClip.id) {
         mutableFloatStateOf(firstStudio?.intensity ?: 0.60f)
@@ -267,17 +285,17 @@ internal fun FeaturedEffectsPanel(
 
         val visibleFeatured = StudioEffectsCatalog.featured.filter {
             query.isBlank() || WorkspaceEffectPresets.label(it.id)
-                .contains(query, ignoreCase = true)
+                .contains(query, ignoreCase = true) || it.blurb.contains(query, ignoreCase = true)
         }
         val visibleSmart = StudioEffectsCatalog.smart.filter {
             query.isBlank() || WorkspaceEffectPresets.label(it.id)
-                .contains(query, ignoreCase = true)
+                .contains(query, ignoreCase = true) || it.blurb.contains(query, ignoreCase = true)
         }
         if (visibleFeatured.isNotEmpty()) {
             Text("Featured 🔥", color = EditorPalette.TextPrimary,
                 fontWeight = FontWeight.Bold, fontSize = 14.sp)
             visibleFeatured.forEach { choice ->
-                StudioEffectRow(choice, draft) { on -> toggle(choice, on) }
+                StudioEffectRow(choice, draft, studioThumbs[choice.id]) { on -> toggle(choice, on) }
             }
         }
         if (visibleSmart.isNotEmpty()) {
@@ -288,7 +306,7 @@ internal fun FeaturedEffectsPanel(
                 color = EditorPalette.TextSecondary, fontSize = 10.sp
             )
             visibleSmart.forEach { choice ->
-                StudioEffectRow(choice, draft) { on -> toggle(choice, on) }
+                StudioEffectRow(choice, draft, studioThumbs[choice.id]) { on -> toggle(choice, on) }
             }
         }
         if (visibleFeatured.isEmpty() && visibleSmart.isEmpty()) {
@@ -449,6 +467,7 @@ internal fun FeaturedEffectsPanel(
 private fun StudioEffectRow(
     choice: StudioEffectChoice,
     draft: List<WorkspaceEffect>,
+    sampleImage: ImageBitmap? = null,
     onToggle: (Boolean) -> Unit
 ) {
     val isOn = draft.any { it.id == choice.id && it.enabled }
@@ -466,7 +485,17 @@ private fun StudioEffectRow(
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (choice.id == WorkspaceEffectPresets.DASH_MAGNIFIER) {
+        if (sampleImage != null) {
+            Image(
+                bitmap = sampleImage,
+                contentDescription = "${WorkspaceEffectPresets.label(choice.id)} sample preview",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .testTag("studio-thumb-${choice.id}")
+            )
+        } else if (choice.id == WorkspaceEffectPresets.DASH_MAGNIFIER) {
             DashMagnifierThumbnail(Modifier.size(36.dp))
         } else {
             Box(
@@ -593,6 +622,17 @@ internal fun FiltersCollectionPanel(
     modifier: Modifier = Modifier
 ) {
     var message by remember(originalClip.id) { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    var filterThumbs by remember { mutableStateOf<Map<String, ImageBitmap>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        filterThumbs = runCatching {
+            WorkspaceFilterThumbnailGenerator.generate(
+                context = context,
+                source = null,
+                presetIds = StudioEffectsCatalog.filters.map { it.id }
+            )
+        }.getOrDefault(emptyMap())
+    }
     val selected = draft.firstOrNull {
         it.id in StudioEffectsCatalog.filterIds && it.enabled
     }
@@ -670,17 +710,31 @@ internal fun FiltersCollectionPanel(
                         .padding(8.dp)
                         .testTag("filter-card-${choice.id}")
                 ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(64.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(Color(choice.swatch), EditorPalette.BgDeep)
+                    val sample = filterThumbs[choice.id]
+                    if (sample != null) {
+                        Image(
+                            bitmap = sample,
+                            contentDescription = "${WorkspaceEffectPresets.label(choice.id)} sample preview",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(64.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .testTag("filter-card-sample-${choice.id}")
+                        )
+                    } else {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(64.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(Color(choice.swatch), EditorPalette.BgDeep)
+                                    )
                                 )
-                            )
-                    )
+                        )
+                    }
                     Spacer(Modifier.height(6.dp))
                     Text(
                         WorkspaceEffectPresets.label(choice.id),

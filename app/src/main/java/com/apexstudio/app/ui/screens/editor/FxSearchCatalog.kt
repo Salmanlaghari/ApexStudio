@@ -2,6 +2,7 @@ package com.apexstudio.app.ui.screens.editor
 
 import android.content.Context
 import com.apexstudio.app.data.fx.DownloadedFxEffect
+import com.apexstudio.app.data.effects.EffectsEngine
 import com.apexstudio.app.data.fx.FxPreset
 import org.json.JSONArray
 import java.util.Locale
@@ -49,11 +50,11 @@ internal object FxSearchCatalog {
         val tokens = normalize(query).split(' ').filter(String::isNotBlank)
         if (tokens.isEmpty()) return emptyList()
 
-        val builtIns = FxPreset.values().map { preset ->
+        val builtIns = EffectsEngine.definitions.map { def ->
             FxSearchResult(
-                id = preset.id,
-                label = preset.label,
-                category = preset.category,
+                id = def.id,
+                label = def.name,
+                category = def.fxPreset?.category ?: def.category.label,
                 downloaded = false,
             )
         }

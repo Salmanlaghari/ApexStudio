@@ -17,6 +17,8 @@ import com.apexstudio.app.domain.model.SpeedCurveMath
  * produce a black preview.
  */
 object ApexTemplateCatalog {
+    fun allOriginalTen(): List<ApexTemplate> = ApexOriginalTemplates.originalTen
+
 
     /** Bundled LUT ids (filter manifest) used by the 512 templates. */
     val FILTER_IDS: Set<String> = setOf(

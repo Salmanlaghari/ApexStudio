@@ -161,6 +161,10 @@ android {
     buildConfigField("String", "DRIVE_MANIFEST_FILE_ID", buildString(driveConfig("APEX_DRIVE_MANIFEST_ID")))
     // Full manifest download URL (optional). When set it wins over the file id.
     buildConfigField("String", "DRIVE_MANIFEST_URL", buildString(driveConfig("APEX_DRIVE_MANIFEST_URL")))
+    // Optional custom Apex AI provider config for Script to Video (NOT ChatGPT).
+    // Empty by default until securely configured via environment / build secrets.
+    buildConfigField("String", "APEX_AI_API_KEY", buildString(driveConfig("APEX_AI_API_KEY")))
+    buildConfigField("String", "APEX_AI_ENDPOINT", buildString(driveConfig("APEX_AI_ENDPOINT")))
   }
 
   sourceSets.getByName("main").assets.setSrcDirs(listOf(stagedAssets, identityAssets))

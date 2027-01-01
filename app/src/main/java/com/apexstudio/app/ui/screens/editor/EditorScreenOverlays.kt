@@ -105,6 +105,7 @@ import kotlinx.coroutines.withContext
 import com.apexstudio.app.domain.model.timeline.sharedKeyframeTrackFor
 import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.domain.model.timeline.animationTransformAt
+import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
 /**
  * Modal overlay sections extracted from [EditorScreen] to keep it under the
  * JVM 64KB method limit. Pure extraction — no behavior changes.
@@ -1869,6 +1870,10 @@ fun KeyframePanelOverlay(
         else -> com.apexstudio.app.domain.model.KeyframeTrack()
     }
     val sharedClip = (textClip ?: targetClip)?.let { project?.sharedVideoClip(it.id) }
+    // Sync ONCE per recomposition (not per filter): reuse for the yellow-dot signal.
+    val syncedProject = remember(project, targetClipId) {
+        project?.syncSharedTimeline(importLegacyAnimation = true)
+    }
     val sharedPlayheadValue = sharedClip?.animationTransformAt(state.playerPositionMs)
     val textAtPlayheadTransform = textOverlay?.keyframes?.interpolateAt(state.playerPositionMs)
     val initialPropertyFilter = state.keyframePropertyFilter?.let {
@@ -1952,7 +1957,11 @@ fun KeyframePanelOverlay(
                     },
                     initialPropertyFilter = initialPropertyFilter ?: KeyframePropertyFilter.ALL,
                     propertyHasKeyframes = { filter ->
-                        targetClipId?.let { vm.clipHasKeyframesForProperty(it, filter) } == true
+                        // Reuse the single synced project (legacy keys included via
+                        // importLegacyAnimation) so ~8 filters cost 1 sync per recomposition.
+                        targetClipId?.let { id ->
+                            syncedProject?.let { clipHasKeyframesForPropertySynced(it, id, filter) } == true
+                        } == true
                     },
                     onRemove = { kfId ->
                         if (editingText && textClipId != null && textOverlayId != null) {

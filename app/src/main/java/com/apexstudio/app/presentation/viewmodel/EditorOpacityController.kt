@@ -1,5 +1,6 @@
 package com.apexstudio.app.presentation.viewmodel
 
+import com.apexstudio.app.domain.model.timeline.Curve
 import com.apexstudio.app.domain.model.timeline.VideoAnimationProperty
 import com.apexstudio.app.domain.model.timeline.removeOpacityKeyframeAt
 import com.apexstudio.app.domain.model.timeline.sharedVideoClip
@@ -42,10 +43,16 @@ fun EditorViewModel.addClipOpacityKeyframeAt(clipId: String, timeMs: Long) {
     val targetTime = timeMs.coerceIn(0L, original.durationMs.coerceAtLeast(0L))
     val synced = original.syncSharedTimeline(importLegacyAnimation = true)
     val shared = synced.sharedVideoClip(clipId) ?: return
+    // Idempotent: do not add a second key at an existing time.
+    if (shared.opacityKeyframes.any { it.timeMs == targetTime }) return
+    // Sample effective opacity AFTER syncSharedTimeline(importLegacyAnimation = true)
+    // so legacy (MediaClip keyframe track) opacity keys are counted.
     val effective = if (shared.opacityKeyframes.isEmpty()) shared.opacity else shared.opacityAt(targetTime)
     pushUndo()
     val updated = synced.updateSharedVideoClip(clipId) { current ->
-        current.upsertAnimationValue(VideoAnimationProperty.OPACITY, targetTime, effective)
+        current.upsertAnimationValue(
+            VideoAnimationProperty.OPACITY, targetTime, effective, curve = Curve.SMOOTH
+        )
     }
     _state.update { current -> if (current.project?.id == original.id) current.copy(project = updated) else current }
     persistProject()

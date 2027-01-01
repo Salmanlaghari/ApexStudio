@@ -187,7 +187,7 @@ fun ContextualBottomToolbar(
     onReplace: () -> Unit,
     onSpeed: () -> Unit,
     onVolume: () -> Unit,
-    onOpacity: () -> Unit,
+    onOpacity: () -> Unit = {},
     onVoiceIsolate: () -> Unit = {},
     onAnimation: () -> Unit,
     onDelete: () -> Unit,

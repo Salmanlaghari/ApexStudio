@@ -320,7 +320,20 @@ internal fun hasKeyframeAtPlayheadForSelection(state: EditorState, playheadMs: L
 /** True when the clip has any keyframe for [filter] — drives yellow dot signal in KeyframePanel. */
 internal fun EditorViewModel.clipHasKeyframesForProperty(clipId: String, filter: KeyframePropertyFilter): Boolean {
     val project = _state.value.project ?: return false
-    val clip = project.syncSharedTimeline().sharedVideoClip(clipId) ?: return false
+    // Sync once with legacy import so legacy (MediaClip keyframe track) keys are
+    // present on the shared VideoClip; caller avoids per-filter syncing by using
+    // clipHasKeyframesForPropertySynced when it already has a synced project.
+    val synced = project.syncSharedTimeline(importLegacyAnimation = true)
+    return clipHasKeyframesForPropertySynced(synced, clipId, filter)
+}
+
+/** Same as [clipHasKeyframesForProperty] but operates on an already-synced project (no per-call sync). */
+internal fun clipHasKeyframesForPropertySynced(
+    project: com.apexstudio.app.domain.model.Project,
+    clipId: String,
+    filter: KeyframePropertyFilter
+): Boolean {
+    val clip = project.sharedVideoClip(clipId) ?: return false
     return when (filter) {
         KeyframePropertyFilter.POSITION -> clip.transform.positionKeyframes.isNotEmpty()
         KeyframePropertyFilter.SCALE -> clip.transform.scaleKeyframes.isNotEmpty()

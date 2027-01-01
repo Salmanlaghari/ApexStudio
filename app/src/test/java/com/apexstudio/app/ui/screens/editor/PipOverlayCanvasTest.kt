@@ -610,9 +610,9 @@ class PipOverlayCanvasTest {
                     onMoveOverlayClip = { _, _, _, _ -> },
                     onScaleOverlayClip = { _, scale, _ -> lastScale = scale },
                     onRotateOverlayClip = { _, delta, _ -> lastRotationDelta = delta },
-                    onFreeTransformOverlayClip = { _, free, _ ->
-                        lastRotationDelta = free.rotationDeg
-                        lastScale = overlay().pipScale * free.zoom
+                    onFreeTransformOverlayClip = { _, transform, _ ->
+                        lastScale = transform.zoom
+                        lastRotationDelta = transform.rotationDeg
                     },
                     onOverlayGestureEnd = { gestureEndCount++ },
                     onRemoveOverlayClip = {},
@@ -669,9 +669,9 @@ class PipOverlayCanvasTest {
                     onMoveOverlayClip = { _, _, _, _ -> moveCount++ },
                     onScaleOverlayClip = { _, scale, _ -> lastScale = scale },
                     onRotateOverlayClip = { _, delta, _ -> lastRotationDelta = delta },
-                    onFreeTransformOverlayClip = { _, free, _ ->
-                        lastRotationDelta = free.rotationDeg
-                        lastScale = overlay().pipScale * free.zoom
+                    onFreeTransformOverlayClip = { _, transform, _ ->
+                        lastScale = transform.zoom
+                        lastRotationDelta = transform.rotationDeg
                     },
                     onOverlayGestureEnd = { endCount++ },
                     onRemoveOverlayClip = {},

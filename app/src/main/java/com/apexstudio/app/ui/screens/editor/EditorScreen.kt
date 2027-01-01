@@ -62,6 +62,7 @@ import com.apexstudio.app.data.picker.PreviewStartupLatency
 import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.isPhotoClip
 import com.apexstudio.app.domain.model.VideoFitMode
 import com.apexstudio.app.domain.model.resolveMaskAt
 import com.apexstudio.app.domain.model.toVideoAdjustments

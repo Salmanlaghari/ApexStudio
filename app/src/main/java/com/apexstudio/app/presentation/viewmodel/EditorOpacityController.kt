@@ -7,6 +7,7 @@ import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
 import com.apexstudio.app.domain.model.timeline.updateSharedVideoClip
 import com.apexstudio.app.domain.model.timeline.upsertAnimationValue
+import com.apexstudio.app.domain.model.isPhotoClip
 import kotlinx.coroutines.flow.update
 
 /**

@@ -24,7 +24,12 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class KeyframeSystemTest {
 
     private fun videoClip() = VideoClip(
@@ -80,16 +85,16 @@ class KeyframeSystemTest {
     fun `opacity interpolates smoothly per curve between two keyframes`() {
         val clip = videoClip().copy(
             opacityKeyframes = listOf(
-                Keyframe(0L, 0f, Curve.LINEAR),
-                Keyframe(1_000L, 1f, Curve.SMOOTH)
+                Keyframe(0L, 0f, Curve.EASE_IN),
+                Keyframe(1_000L, 1f, Curve.LINEAR)
             )
         )
         // Playhead preview samples the same KeyframeTrack path as export (KeyframeAnimationEffect).
         assertEquals(0f, clip.opacityAt(0L), 0f)
-        // LINEAR segment ending at t=0.. no keyframe before 0, so holds first key.
+        // The outgoing key owns the typed timeline segment's EASE_IN curve.
         assertEquals(0f, clip.opacityAt(0L), 0f)
-        // Midpoint on LINEAR segment (curve owned by *next* keyframe = CUBE_IN, so t^3).
-        assertEquals(0.5f, clip.opacityAt(500L), 0.001f)
+        // Midpoint on EASE_IN is t^2.
+        assertEquals(0.25f, clip.opacityAt(500L), 0.001f)
         assertEquals(1f, clip.opacityAt(1_000L), 0f)
     }
 
@@ -101,44 +106,44 @@ class KeyframeSystemTest {
                 scale = 1f,
                 rotationDeg = 0f,
                 positionKeyframes = listOf(
-                    Keyframe(0L, XY(0f, 0f), Curve.LINEAR),
-                    Keyframe(1_000L, XY(100f, 200f), Curve.SMOOTH)
+                    Keyframe(0L, XY(0f, 0f), Curve.EASE_OUT),
+                    Keyframe(1_000L, XY(100f, 200f), Curve.LINEAR)
                 ),
                 scaleKeyframes = listOf(
-                    Keyframe(0L, 1f, Curve.LINEAR),
-                    Keyframe(1_000L, 4f, Curve.SMOOTH)
+                    Keyframe(0L, 1f, Curve.EASE_OUT),
+                    Keyframe(1_000L, 4f, Curve.LINEAR)
                 ),
                 rotationKeyframes = listOf(
-                    Keyframe(0L, 0f, Curve.LINEAR),
-                    Keyframe(1_000L, 90f, Curve.SMOOTH)
+                    Keyframe(0L, 0f, Curve.EASE_OUT),
+                    Keyframe(1_000L, 90f, Curve.LINEAR)
                 )
             )
         )
         val pos = clip.transform.positionAt(500L)
-        // CUBE_OUT at 0.5 = 0.875 -> (87.5, 175).
-        assertEquals(50f, pos.x, 0.01f)
-        assertEquals(100f, pos.y, 0.01f)
-        assertEquals(1f + 3f * 0.5f, clip.transform.scaleAt(500L), 0.01f)
-        assertEquals(90f * 0.5f, clip.transform.rotationAt(500L), 0.01f)
+        // EASE_OUT at 0.5 = 0.75 -> (75, 150).
+        assertEquals(75f, pos.x, 0.01f)
+        assertEquals(150.0f, pos.y, 0.01f)
+        assertEquals(1f + 3f * 0.75f, clip.transform.scaleAt(500L), 0.01f)
+        assertEquals(90f * 0.75f, clip.transform.rotationAt(500L), 0.01f)
     }
 
     @Test
     fun `volume filter effect lut saturation interpolate per curve`() {
         val clip = videoClip().copy(
-            volumeKeyframes = listOf(Keyframe(0L, 0f, Curve.LINEAR), Keyframe(1_000L, 1f, Curve.SMOOTH)),
-            filterKeyframes = listOf(Keyframe(0L, 0f, Curve.LINEAR), Keyframe(1_000L, 1f, Curve.SMOOTH)),
-            effectIntensityKeyframes = listOf(Keyframe(0L, 0f, Curve.LINEAR), Keyframe(1_000L, 1f, Curve.SMOOTH)),
-            lutKeyframes = listOf(Keyframe(0L, 0f, Curve.LINEAR), Keyframe(1_000L, 1f, Curve.SMOOTH)),
-            saturationKeyframes = listOf(Keyframe(0L, 1f, Curve.LINEAR), Keyframe(1_000L, 0f, Curve.SMOOTH))
+            volumeKeyframes = listOf(Keyframe(0L, 0f, Curve.EASE_IN), Keyframe(1_000L, 1f, Curve.LINEAR)),
+            filterKeyframes = listOf(Keyframe(0L, 0f, Curve.EASE_OUT), Keyframe(1_000L, 1f, Curve.LINEAR)),
+            effectIntensityKeyframes = listOf(Keyframe(0L, 0f, Curve.SMOOTH), Keyframe(1_000L, 1f, Curve.LINEAR)),
+            lutKeyframes = listOf(Keyframe(0L, 0f, Curve.LINEAR), Keyframe(1_000L, 1f, Curve.LINEAR)),
+            saturationKeyframes = listOf(Keyframe(0L, 1f, Curve.EASE_IN), Keyframe(1_000L, 0f, Curve.LINEAR))
         )
-        // CUBE_IN at 0.5 = 0.125.
-        assertEquals(0.125f, clip.volumeAt(500L), 0.001f)
-        // CUBE_OUT at 0.5 = 0.875.
-        assertEquals(0.875f, clip.filterIntensityAt(500L), 0.001f)
+        // EASE_IN at 0.5 = 0.25.
+        assertEquals(0.25f, clip.volumeAt(500L), 0.001f)
+        // EASE_OUT at 0.5 = 0.75.
+        assertEquals(0.75f, clip.filterIntensityAt(500L), 0.001f)
         assertEquals(0.5f, clip.effectIntensityAt(500L), 0.001f)
         assertEquals(0.5f, clip.lutIntensityAt(500L), 0.001f)
-        // BOUNCE at 0.5 = 0.765625 -> from 1 down to 0: 1 - 0.765625.
-        assertEquals(1f - 0.765625f, clip.saturationAt(500L), 0.001f)
+        // EASE_IN at 0.5 = 0.25 -> from 1 down to 0: 1 - 0.25.
+        assertEquals(0.75f, clip.saturationAt(500L), 0.001f)
     }
 
     // ------------------------------------------------------------ diamond / dot derivation

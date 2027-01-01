@@ -255,42 +255,50 @@ fun FilterPanel(
         ) {
             // "Original" card — always first so the user can snap back to unfiltered.
             item(key = "__original__") {
-                FilterCard(
-                    filterId = null,
-                    label = "Original",
-                    thumbnail = thumbnails[null] ?: FilterThumbnailAssetHandler.getCustomThumbnail(context, null),
-                    selected = isOriginal,
-                    onClick = { onFilterSelected(null) },
-                    testTag = "filter-card-original"
-                )
+                Box(
+                    modifier = Modifier
+                        .testTag("filter-card-original")
+                        .clickable { onFilterSelected(null) }
+                ) {
+                    FilterCard(
+                        filterId = null,
+                        label = "Original",
+                        thumbnail = thumbnails[null] ?: FilterThumbnailAssetHandler.getCustomThumbnail(context, null),
+                        selected = isOriginal,
+                        onClick = {},
+                        testTag = null
+                    )
+                }
             }
             gridItems(visiblePresets, key = { it.id }) { preset ->
                 val custom = FilterThumbnailAssetHandler.getCustomThumbnail(context, preset.id)
-                FilterCard(
-                    filterId = preset.id,
-                    label = preset.name,
-                    thumbnail = thumbnails[preset.id] ?: custom,
-                    selected = activeFilterId == preset.id,
-                    isFavourite = preset.id in favouriteIds,
-                    onToggleFavourite = {
-                        val updated = FilterUsageStore.toggleFavourite(favouriteIds, preset.id)
-                        favouriteIds = updated
-                        FilterUsageStore.saveFavourites(context, updated)
-                    },
-                    onClick = {
-                        // Fire the selection callback first so the caller always
-                        // observes the tap, even if the recent-tracking side
-                        // effects below throw in a restricted (Robolectric /
-                        // headless) environment.
-                        onFilterSelected(preset.id)
-                        runCatching {
-                            val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
-                            recentIds = updatedRecents
-                            FilterUsageStore.saveRecents(context, updatedRecents)
+                Box(
+                    modifier = Modifier
+                        .testTag("filter-card-${preset.id}")
+                        .clickable {
+                            onFilterSelected(preset.id)
+                            runCatching {
+                                val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
+                                recentIds = updatedRecents
+                                FilterUsageStore.saveRecents(context, updatedRecents)
+                            }
                         }
-                    },
-                    testTag = "filter-card-${preset.id}"
-                )
+                ) {
+                    FilterCard(
+                        filterId = preset.id,
+                        label = preset.name,
+                        thumbnail = thumbnails[preset.id] ?: custom,
+                        selected = activeFilterId == preset.id,
+                        isFavourite = preset.id in favouriteIds,
+                        onToggleFavourite = {
+                            val updated = FilterUsageStore.toggleFavourite(favouriteIds, preset.id)
+                            favouriteIds = updated
+                            FilterUsageStore.saveFavourites(context, updated)
+                        },
+                        onClick = {},
+                        testTag = null
+                    )
+                }
             }
         }
 
@@ -558,7 +566,7 @@ private fun FilterCard(
     isFavourite: Boolean = false,
     onToggleFavourite: (() -> Unit)? = null,
     onClick: () -> Unit,
-    testTag: String
+    testTag: String? = null
 ) {
     val palette = ApexThemeTokens.current
     Column(
@@ -575,11 +583,7 @@ private fun FilterCard(
                 if (selected) palette.primary else EditorPalette.BorderGlass,
                 RoundedCornerShape(12.dp)
             )
-            .clickable(
-                onClick = onClick,
-                role = androidx.compose.ui.semantics.Role.Button
-            )
-            .testTag(testTag)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .semantics {
                 contentDescription = "$label, ${if (selected) "selected" else "not selected"} filter"
                 this.selected = selected

@@ -241,9 +241,13 @@ fun clampFreeTransform(
     }
     // Clip larger than the frame (zoomed in): keep the centre reachable but
     // do not allow the unrotated box centre to leave [0,1].
+    val safeMinX = minOf(minX, maxX)
+    val safeMaxX = maxOf(minX, maxX)
+    val safeMinY = minOf(minY, maxY)
+    val safeMaxY = maxOf(minY, maxY)
     return current.copy(
-        centerX = current.centerX.coerceIn(minX, maxX).let { if (it.isFinite()) it else 0.5f },
-        centerY = current.centerY.coerceIn(minY, maxY).let { if (it.isFinite()) it else 0.5f }
+        centerX = current.centerX.coerceIn(safeMinX, safeMaxX).let { if (it.isFinite()) it else 0.5f },
+        centerY = current.centerY.coerceIn(safeMinY, safeMaxY).let { if (it.isFinite()) it else 0.5f }
     )
 }
 

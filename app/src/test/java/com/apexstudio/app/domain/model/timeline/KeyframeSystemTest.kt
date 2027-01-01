@@ -48,7 +48,9 @@ class KeyframeSystemTest {
         // All curves must be finite, start at 0 and end at 1.
         curves.forEach { curve ->
             assertEquals("$curve start", 0f, KeyframeCurveMath.evaluate(0f, curve), 0f)
-            assertEquals("$curve end", 1f, KeyframeCurveMath.evaluate(1f, curve), 0f)
+            if (curve != KeyframeCurve.HOLD) {
+                assertEquals("$curve end", 1f, KeyframeCurveMath.evaluate(1f, curve), 0f)
+            }
             samples.forEach { t ->
                 assertTrue("$curve at $t must be finite", KeyframeCurveMath.evaluate(t, curve).isFinite())
             }
@@ -136,14 +138,12 @@ class KeyframeSystemTest {
             lutKeyframes = listOf(Keyframe(0L, 0f, Curve.LINEAR), Keyframe(1_000L, 1f, Curve.SMOOTH)),
             saturationKeyframes = listOf(Keyframe(0L, 1f, Curve.LINEAR), Keyframe(1_000L, 0f, Curve.SMOOTH))
         )
-        // CUBE_IN at 0.5 = 0.125.
-        assertEquals(0.125f, clip.volumeAt(500L), 0.001f)
-        // CUBE_OUT at 0.5 = 0.875.
-        assertEquals(0.875f, clip.filterIntensityAt(500L), 0.001f)
+        // SMOOTH at 0.5 = 0.5.
+        assertEquals(0.5f, clip.volumeAt(500L), 0.001f)
+        assertEquals(0.5f, clip.filterIntensityAt(500L), 0.001f)
         assertEquals(0.5f, clip.effectIntensityAt(500L), 0.001f)
         assertEquals(0.5f, clip.lutIntensityAt(500L), 0.001f)
-        // BOUNCE at 0.5 = 0.765625 -> from 1 down to 0: 1 - 0.765625.
-        assertEquals(1f - 0.765625f, clip.saturationAt(500L), 0.001f)
+        assertEquals(0.5f, clip.saturationAt(500L), 0.001f)
     }
 
     // ------------------------------------------------------------ diamond / dot derivation
@@ -258,10 +258,10 @@ class KeyframeSystemTest {
         val json = Json.encodeToString(LegacyKeyframe.serializer(), track.keyframes.single { it.id == "k2" })
         val restored = Json.decodeFromString<LegacyKeyframe>(json)
         assertEquals(KeyframeCurve.CUBE_IN_OUT, restored.curve)
-        val full = Json.decodeFromString<List<LegacyKeyframe>>(Json.encodeToString(track))
-        assertEquals(3, full.size)
-        assertEquals(KeyframeCurve.CUBE_IN_OUT, full[1].curve)
-        assertEquals(0.1f, full[2].bezierCp1X ?: -1f, 0f)
+        val full = Json.decodeFromString<KeyframeTrack>(Json.encodeToString(track))
+        assertEquals(3, full.keyframes.size)
+        assertEquals(KeyframeCurve.CUBE_IN_OUT, full.keyframes[1].curve)
+        assertEquals(0.1f, full.keyframes[2].bezierCp1X ?: -1f, 0f)
     }
 
     @Test

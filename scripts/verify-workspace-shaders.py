@@ -27,6 +27,24 @@ def run():
         assert len(values) == 9, f"{bare_id}: expected 9 shader parameters"
         added_filters.append(("filter_" + bare_id, values))
     assert len(added_filters) == 68, f"expected 68 additional presets, found {len(added_filters)}"
+    # Expansion recipes (audit F6): the 60 WorkspaceEffectPresetExpansion
+    # entries ride the exact same kind-22 shader path as the inline looks
+    # above, but were never parsed or pixel-checked here, so a typo in any
+    # recipe's 9 numbers shipped unverified. Parse and render each one.
+    # (Together with the 69 inline looks — 68 matched here + the multi-line
+    # lakha_4k_hdr, which has its own kind-28 branch below — this is the
+    # full 129-entry catalog WorkspaceEffectGlEffectTest pins.)
+    expansion_source = (root / "app/src/main/java/com/apexstudio/app/domain/model/WorkspaceEffectPresetExpansion.kt").read_text()
+    recipe_rows = re.findall(
+        r'Recipe\("([^"]+)"[^)]*?,\s*([^,]+f),\s*([^,]+f),\s*([^,]+f),\s*([^,]+f),\s*([^,]+f),\s*([^,]+f),\s*([^,]+f),\s*([^,]+f),\s*([^,]+f)\)',
+        expansion_source)
+    recipe_filters = []
+    for row in recipe_rows:
+        recipe_id = row[0]
+        values = [float(value.strip().removesuffix("f")) for value in row[1:]]
+        assert len(values) == 9, f"{recipe_id}: expected 9 recipe values"
+        recipe_filters.append(("filter_" + recipe_id, values))
+    assert len(recipe_filters) == 60, f"expected 60 expansion recipes, found {len(recipe_filters)}"
     vertex = textwrap.dedent(re.search(r'private val VERTEX_SHADER = """(.*?)"""', source, re.S).group(1)).strip()
     fragment = textwrap.dedent(re.search(r'fun fragmentShaderSource\(\): String \{.*?val source = """(.*?)"""', source, re.S).group(1)).strip()
     display = egl.eglGetDisplay(egl.EGL_DEFAULT_DISPLAY)
@@ -128,6 +146,60 @@ def run():
             added_outputs.add(output.tobytes())
             result.append({"preset": preset_id, "kind": 22, "changed_pixels": changed, "disabled_and_zero_intensity_identity": True})
         assert len(added_outputs) == len(added_filters), "Additional preset outputs are not all distinct"
+        # Expansion recipes (60): same kind-22 path, previously unrendered.
+        for preset_id, params in recipe_filters:
+            assert np.array_equal(render(22, enabled=0, params=params), pixels), f"{preset_id}: disabled recipe modified pixels"
+            assert np.array_equal(render(22, intensity=0, params=params), pixels), f"{preset_id}: zero-strength recipe modified pixels"
+            output = render(22, params=params)
+            changed = int(np.count_nonzero(np.any(output[:, :, :3] != pixels[:, :, :3], axis=-1)))
+            assert changed > 0, f"{preset_id}: recipe did not change pixels"
+            assert np.array_equal(output[:, :, 3], pixels[:, :, 3]), f"{preset_id}: alpha changed"
+            added_outputs.add(output.tobytes())
+            result.append({"preset": preset_id, "kind": 22, "changed_pixels": changed, "disabled_and_zero_intensity_identity": True})
+        assert len(added_outputs) == len(added_filters) + len(recipe_filters), \
+            "Full 128-preset kind-22 catalog (68 inline + 60 recipes) is not all distinct"
+        # Extended authored kinds (audit F6): kinds 28-41 and 43-49 were
+        # never compiled or pixel-checked by this script — 21 real shader
+        # branches (Lakha HDR, Neon Glow, Cinematic Film, Soft Bokeh,
+        # Cyberpunk, Smoke & Fog, Portrait Enhance, Background Blur, Dramatic
+        # Lighting, Noir, Retro 35mm, Dreamy Glow, Cool Blue, Colour Adjust,
+        # and the seven fx_* design effects) could regress silently.
+        extended_kinds = [
+            ("lakha_4k_hdr", 28), ("neon_glow", 29), ("cinematic_film", 30),
+            ("soft_bokeh", 31), ("cyberpunk_glow", 32), ("smoke_fog", 33),
+            ("portrait_enhance", 34), ("background_blur", 35),
+            ("dramatic_lighting", 36), ("cinematic_noir", 37), ("retro_35mm", 38),
+            ("dreamy_glow", 39), ("cool_blue", 40), ("colour_adjust", 41),
+            ("fx_1994", 43), ("fx_3d_glasses", 44), ("fx_acid_blotter", 45),
+            ("fx_app_window", 46), ("fx_aura", 47), ("fx_blurred", 48),
+            ("fx_camera_shake", 49),
+        ]
+        extended_animated = {33, 45, 48, 49}  # branches that consume uElapsed
+        extended_outputs = {}
+        for ext_name, ext_kind in extended_kinds:
+            assert np.array_equal(render(ext_kind, enabled=0), pixels), f"{ext_name}: disabled effect modified pixels"
+            assert np.array_equal(render(ext_kind, intensity=0), pixels), f"{ext_name}: zero intensity modified pixels"
+            if ext_kind == 41:
+                # Colour Adjust is a deliberately NEUTRAL node: at default
+                # grade uniforms it must pass pixels through untouched, and
+                # the grade uniforms (exposure here) must actually work.
+                assert np.array_equal(render(ext_kind), pixels), \
+                    f"{ext_name}: neutral stage modified pixels at default uniforms"
+                output = render(ext_kind, exposure=.4)
+            else:
+                output = render(ext_kind)
+            changed = int(np.count_nonzero(np.any(output[:, :, :3] != pixels[:, :, :3], axis=-1)))
+            assert changed > 0, f"{ext_name}: enabled effect did not edit any pixels"
+            assert np.array_equal(output[:, :, 3], pixels[:, :, 3]), f"{ext_name}: alpha changed"
+            animated = ext_kind in extended_animated
+            if animated:
+                assert not np.array_equal(output, render(ext_kind, elapsed=.9)), \
+                    f"{ext_name}: time uniform did not animate"
+            extended_outputs[ext_name] = output.tobytes()
+            result.append({"preset": ext_name, "kind": ext_kind, "changed_pixels": changed,
+                           "time_varying": animated, "disabled_and_zero_intensity_identity": True})
+        assert len(set(extended_outputs.values())) == len(extended_outputs), \
+            "Extended kinds rendered duplicate pixel output — two branches collide"
         vfx = [("vfx_chromatic_split", 23), ("vfx_scan_glitch", 24), ("vfx_light_leak", 25), ("vfx_vignette", 26), ("vfx_edge_glow", 27)]
         for vfx_id, kind in vfx:
             assert vfx_id in source or vfx_id in (root / "app/src/main/java/com/apexstudio/app/domain/model/Models.kt").read_text(), f"missing VFX mapping: {vfx_id}"

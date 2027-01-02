@@ -94,6 +94,7 @@ fun PlaybackControlBar(
             .testTag("editor-playback-controls")
     ) {
         val compact = maxWidth < 360.dp
+        val veryNarrow = maxWidth < 300.dp
         // Prince order (2 Jan 2027): the row is EXACTLY
         // Previous / Play / Next in the middle and Keyframe + Fullscreen
         // at the side — "baqi kuch nahi". The timecode readout and the
@@ -116,7 +117,7 @@ fun PlaybackControlBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Kilo CRITICAL: narrow width par center ko left shift karo taake side actions se overlap na ho.
-                val shift = if (compact) (-28).dp else 0.dp
+                val shift = if (veryNarrow) (-28).dp else 0.dp
                 Box(Modifier.offset(x = shift)) { Row(verticalAlignment = Alignment.CenterVertically) {
                 TransportIconButton(Icons.Default.SkipPrevious, "Previous clip boundary", canNavigate, onPrevious, buttonWidth = iconWidth)
                 TransportIconButton(

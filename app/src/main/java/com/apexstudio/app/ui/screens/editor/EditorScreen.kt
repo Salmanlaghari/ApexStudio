@@ -311,6 +311,11 @@ private fun EditorScreenContent(
         com.apexstudio.app.data.export.TransitionSegmentCache(context.applicationContext)
     }
     var transitionPreviewReady by remember(projectId) { mutableStateOf(false) }
+    // True only after the transition player rendered a real frame for the
+    // CURRENT playlist item. Revealing the SurfaceView before that shows a
+    // black surface between bridge/source items (source TextureView is
+    // hidden while the transition preview is on screen).
+    var transitionPreviewItemReady by remember(projectId) { mutableStateOf(false) }
     var transitionPreviewFailed by remember(projectId) { mutableStateOf(false) }
     var transitionPreviewRetryCount by remember(projectId) { mutableStateOf(0) }
     val editorExportState by vm.export.collectAsStateWithLifecycle()
@@ -2070,6 +2075,7 @@ private fun EditorScreenContent(
             vm.setPreviewOnlyError(null)
             transitionPreviewPlayer = null
             transitionPreviewReady = false
+            transitionPreviewItemReady = false
             transitionPreviewFailed = false
         } else if (transitionPreviewPlayer == null && !transitionPreviewFailed &&
             !com.apexstudio.app.data.export.transitionRetryBudgetExhausted(transitionPreviewRetryCount)
@@ -2088,6 +2094,7 @@ private fun EditorScreenContent(
                     override fun onRenderedFirstFrame() {
                         if (transitionPreviewPlayer === player) {
                             transitionPreviewReady = true
+                            transitionPreviewItemReady = true
                             vm.setPreviewOnlyError(null)
                         }
                     }
@@ -2097,6 +2104,10 @@ private fun EditorScreenContent(
 
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                         if (transitionPreviewPlayer === player) {
+                            // A bridge/source item swap has no frame on the
+                            // SurfaceView yet: keep the source preview visible
+                            // until onRenderedFirstFrame confirms the new item.
+                            transitionPreviewItemReady = false
                             applyTransitionSegmentPresentation(player, player.currentMediaItemIndex)
                         }
                     }
@@ -2105,6 +2116,7 @@ private fun EditorScreenContent(
                         if (transitionPreviewPlayer !== player) return
                         Log.e("EditorScreen", "Transition preview failed; using source player", error)
                         transitionPreviewReady = false
+                        transitionPreviewItemReady = false
                         transitionPreviewFailed = true
                         transitionPreviewPlayer = null
                         vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
@@ -2112,6 +2124,7 @@ private fun EditorScreenContent(
                 })
                 transitionPreviewPlayer = player
                 transitionPreviewReady = false
+                transitionPreviewItemReady = false
                 transitionPreviewFailed = false
             } catch (error: Exception) {
                 Log.e("EditorScreen", "Transition preview player init failed", error)
@@ -2149,6 +2162,7 @@ private fun EditorScreenContent(
             if (transitionPreviewPlayer !== player) return
             runCatching { player.release() }
             transitionPreviewReady = false
+            transitionPreviewItemReady = false
             transitionPreviewFailed = true
             transitionPreviewPlayer = null
             vm.setPreviewOnlyError(message)
@@ -2988,7 +3002,7 @@ private fun EditorScreenContent(
                     hasPlayer = it != null
                 )
             },
-            transitionPlayerVisible = transitionPreviewReady,
+            transitionPlayerVisible = transitionPreviewReady && transitionPreviewItemReady,
             transitionPreviewNotice = transitionPreviewNotice,
             isCoverMode = isCoverMode,
             isTimelineFocusMode = isTimelineFocusMode,

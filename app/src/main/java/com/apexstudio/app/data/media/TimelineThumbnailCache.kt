@@ -263,7 +263,12 @@ object TimelineThumbnailCache {
             val timeUs = if (sourceTimeMs > Long.MAX_VALUE / 1_000L) Long.MAX_VALUE
                 else sourceTimeMs * 1_000L
             val frame = try {
-                retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                // Exact frame first: OPTION_CLOSEST_SYNC returns the nearest
+                // keyframe, so sparse-GOP clips repeated the same first frame
+                // across the whole filmstrip (Prince, 2 Jan 2027). Fall back
+                // to the sync frame only when the exact decode fails.
+                retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                    ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                     ?: retriever.getFrameAtTime(timeUs)
             } catch (e: Exception) {
                 Log.w(TAG, "getFrameAtTime($timeUs) failed for $effectiveUri", e)

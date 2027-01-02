@@ -41,7 +41,12 @@ internal fun bindEditorPreviewItem(
     playing: Boolean,
     transitionPlan: ProjectTransitionTimeline.Plan? = null,
 ) {
+    // Never prepare past the clip's last presentable frame: ExoPlayer would
+    // start in STATE_ENDED, render no frame and leave the preview black.
+    val mediaEndMs = clip.durationMs.takeIf { it > 0L } ?: clip.trimEndMs
+    val lastFrameMs = (minOf(clip.trimEndMs, mediaEndMs) - 1L).coerceAtLeast(0L)
     val startPositionMs = previewSourcePosition(clip, clips, projectPositionMs, transitionPlan)
+        .coerceIn(0L, lastFrameMs)
     player.setMediaItem(item, startPositionMs)
     player.prepare()
     player.playbackParameters = PlaybackParameters(SpeedCurveMath.sanitizeConstantSpeed(clip.speedMultiplier))

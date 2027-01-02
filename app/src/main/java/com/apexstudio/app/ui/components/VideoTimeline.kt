@@ -3178,11 +3178,10 @@ private fun FilmstripCells(
         )
         for (cell in firstCell..lastCell) {
             val keyMs = cell * frameIntervalMs
-            val frameBmp = filmstripFrames[sourceKey to keyMs] ?: run {
-                val idx = clipKeys.binarySearch(keyMs)
-                val earlier = if (idx >= 0) idx - 1 else -idx - 2
-                if (earlier >= 0) filmstripFrames[sourceKey to clipKeys[earlier]] else null
-            }
+            // Only the cell's own frame: repeating an earlier key here
+            // painted one decoded frame across the whole clip while the
+            // rest of the strip was still decoding (Prince, 2 Jan 2027).
+            val frameBmp = filmstripFrames[sourceKey to keyMs]
             Box(
                 modifier = Modifier
                     .offset(x = (cell * frameIntervalMs * msToDp).dp)

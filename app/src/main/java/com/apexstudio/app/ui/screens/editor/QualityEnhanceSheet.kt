@@ -498,8 +498,6 @@ internal fun QualityEnhanceSheetContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 when (activeTab) {

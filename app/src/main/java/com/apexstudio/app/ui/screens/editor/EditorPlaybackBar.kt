@@ -116,7 +116,7 @@ fun PlaybackControlBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Kilo CRITICAL: narrow width par center ko left shift karo taake side actions se overlap na ho.
-                val shift = if (maxWidth < 340.dp) (-28).dp else 0.dp
+                val shift = if (compact) (-28).dp else 0.dp
                 Box(Modifier.offset(x = shift)) { Row(verticalAlignment = Alignment.CenterVertically) {
                 TransportIconButton(Icons.Default.SkipPrevious, "Previous clip boundary", canNavigate, onPrevious, buttonWidth = iconWidth)
                 TransportIconButton(

@@ -200,8 +200,9 @@ object TextAnimPresetRegistry {
     /**
      * Renders the per-frame [TextAnimEngine.State] for [preset] with user
      * [params] at [timeMs] (clip-timeline ms), using [overlay]'s transform,
-     * style and window. [forExport] selects the 2D export analogue for 3D
-     * presets. The result is identical in the picker thumbnail, the canvas
+     * style and window. [forExport] is retained for API compatibility; the
+     * engine now produces the same true-3D state for preview and export,
+     * so the result is identical in the picker thumbnail, the canvas
      * preview and the MP4 export because all three sample the same engine.
      */
     fun render(

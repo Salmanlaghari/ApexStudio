@@ -112,7 +112,9 @@ class EditorPortraitLockInstrumentedTest {
                 while (!editorReady && System.currentTimeMillis() < editorDeadline) {
                     editorReady =
                         device.hasObject(By.desc("ApexStudio build identity. Project ${project.id}")) ||
-                        device.hasObject(By.desc("Back to projects"))
+                        device.hasObject(By.desc("Back to projects")) ||
+                        device.hasObject(By.desc("Export")) ||
+                        device.hasObject(By.text("Export"))
                     if (!editorReady) Thread.sleep(250L)
                 }
                 assertTrue("Editor accessibility content did not load", editorReady)

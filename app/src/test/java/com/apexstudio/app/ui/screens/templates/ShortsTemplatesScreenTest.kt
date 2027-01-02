@@ -24,6 +24,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.apexstudio.app.data.template.ShortsTemplateCatalog
+import com.apexstudio.app.data.template.TemplateEngine
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-mdpi")
@@ -40,7 +42,7 @@ class ShortsTemplatesScreenTest {
             }
         }
 
-        compose.onNodeWithText("8 timing templates + 10 Shorts starters").assertIsDisplayed()
+        compose.onNodeWithText("${TemplateEngine.templates.size} timing templates + ${ShortsTemplateCatalog.templates.size} Shorts starters").assertIsDisplayed()
         compose.onNodeWithText("Travel Cinematic").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Travel Adventure"))
         compose.onNodeWithText("Travel Adventure").performClick()

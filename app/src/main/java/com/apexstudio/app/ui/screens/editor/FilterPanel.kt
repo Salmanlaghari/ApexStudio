@@ -260,13 +260,13 @@ fun FilterPanel(
                     modifier = Modifier
                         .testTag("filter-card-original")
                         .semantics { onClick { onFilterSelected(null); true } }
+                        .clickable { onFilterSelected(null) }
                 ) {
                     FilterCard(
                         filterId = null,
                         label = "Original",
                         thumbnail = thumbnails[null] ?: FilterThumbnailAssetHandler.getCustomThumbnail(context, null),
                         selected = isOriginal,
-                        onClick = { onFilterSelected(null) },
                         testTag = null
                     )
                 }
@@ -287,6 +287,14 @@ fun FilterPanel(
                                 true
                             }
                         }
+                        .clickable {
+                            onFilterSelected(preset.id)
+                            runCatching {
+                                val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
+                                recentIds = updatedRecents
+                                FilterUsageStore.saveRecents(context, updatedRecents)
+                            }
+                        }
                 ) {
                     FilterCard(
                         filterId = preset.id,
@@ -299,7 +307,6 @@ fun FilterPanel(
                             favouriteIds = updated
                             FilterUsageStore.saveFavourites(context, updated)
                         },
-                        onClick = { onFilterSelected(preset.id) },
                         testTag = null
                     )
                 }
@@ -569,7 +576,6 @@ private fun FilterCard(
     selected: Boolean,
     isFavourite: Boolean = false,
     onToggleFavourite: (() -> Unit)? = null,
-    onClick: () -> Unit,
     testTag: String? = null
 ) {
     val palette = ApexThemeTokens.current
@@ -578,7 +584,6 @@ private fun FilterCard(
         modifier = Modifier
             .width(88.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
             .background(
                 if (selected) EditorPalette.BgElevated
                 else EditorPalette.BgSurface
@@ -632,6 +637,7 @@ private fun FilterCard(
                 IconButton(
                     onClick = onToggleFavourite,
                     modifier = Modifier
+                        .size(36.dp)
                         .align(Alignment.TopStart)
                         .testTag("filter-fav-$filterId")
                         .semantics {

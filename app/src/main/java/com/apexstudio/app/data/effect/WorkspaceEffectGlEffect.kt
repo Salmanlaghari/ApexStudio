@@ -709,7 +709,12 @@ class WorkspaceEffectGlEffect(
                     float lAcid = studioLuma(cAcid);
                     cAcid = mix(vec3(lAcid), cAcid, 1.5);
                     vec2 acidUv = vTextureCoord + 0.012 * vec2(sin(uElapsed * 3.1), cos(uElapsed * 2.7));
-                    float acidEdge = smoothstep(0.75, 1.0, length(acidUv - 0.5)) * 0.5;
+                    // The UV-space corner radius is at most ~0.707, so the
+                    // old smoothstep(0.75, 1.0, ...) was 0 everywhere and
+                    // the wobble edge never rendered (caught by the host
+                    // shader regression). 0.45-0.70 puts the band on the
+                    // actual corner falloff, so the edge really shimmers.
+                    float acidEdge = smoothstep(0.45, 0.70, length(acidUv - 0.5)) * 0.5;
                     effected = mix(cAcid, vec3(1.0, 0.2, 1.0), acidEdge) + cAcid * 0.25;
                 } else if (uKind < 46.5) {
                     // App Window: clip shown inside a browser/app window frame

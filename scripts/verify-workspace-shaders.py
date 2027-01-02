@@ -206,8 +206,14 @@ def run():
             assert np.array_equal(output[:, :, 3], pixels[:, :, 3]), f"{ext_name}: alpha changed"
             animated = ext_kind in extended_animated
             if animated:
-                assert not np.array_equal(output, render(ext_kind, elapsed=.9)), \
-                    f"{ext_name}: time uniform did not animate"
+                # Compare against several later phases so hash-stepped
+                # animations (camera shake's stepped amplitude, glitch
+                # rows) cannot pass/fail on one unlucky pair.
+                animates = any(
+                    not np.array_equal(output, render(ext_kind, elapsed=later))
+                    for later in (0.5, 0.9, 1.7, 2.3)
+                )
+                assert animates, f"{ext_name}: time uniform did not animate"
             extended_outputs[ext_name] = output.tobytes()
             result.append({"preset": ext_name, "kind": ext_kind, "changed_pixels": changed,
                            "time_varying": animated, "disabled_and_zero_intensity_identity": True,

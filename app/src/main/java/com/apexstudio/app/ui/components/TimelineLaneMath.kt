@@ -133,12 +133,13 @@ fun clampOverlayTrimEdge(
 }
 
 /**
- * CapCut layer stack order (Prince, 11 Dec 2026): overlay/video layers
- * render DIRECTLY ABOVE the main strip with the frontmost layer
- * (highest trackIndex) topmost, so screen order reads as stacking
- * order on the video. Input may mix overlay-clip layers and additional
- * video layers; duplicates collapse, main (0) and out-of-range layers
- * never produce a row.
+ * Descending overlay stack order (highest trackIndex first). NOTE: the
+ * production timeline does NOT currently use this helper — it renders
+ * below-main rows via [overlayTimelineBelowMainOrder] (ascending), so the
+ * topmost timeline row is the LOWEST overlay layer while the frontmost
+ * layer paints last in preview/export. Kept (with its test) as the
+ * documented descending alternative if the row order spec changes; do not
+ * cite it as the current behaviour.
  */
 fun capCutAboveMainStackOrder(trackIndices: List<Int>): List<Int> =
     trackIndices.filter { it in 1..9 }.distinct().sortedDescending()

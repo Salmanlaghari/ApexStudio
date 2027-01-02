@@ -3,8 +3,6 @@ sync-from-github:
   image: alpine/git:2.45.2
   variables:
     GIT_STRATEGY: none
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "ci/sync-trigger"'
   script:
     - git clone --no-checkout https://github.com/Salmanlaghari/ApexStudio.git src
     - cd src

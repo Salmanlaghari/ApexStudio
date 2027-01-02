@@ -3,7 +3,9 @@ stages:
 
 sync-from-github:
   stage: sync
-  image: alpine/git:2.45.2
+  image:
+    name: alpine/git:2.45.2
+    entrypoint: [""]
   variables:
     GIT_STRATEGY: none
   script:

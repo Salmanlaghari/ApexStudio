@@ -724,6 +724,23 @@ fun EditorViewModel.applyTextStyleGallery(clipId: String, overlayId: String, pre
     updateTextOverlay(clipId, overlayId) { preset.applyTo(it) }
 
 
+/**
+ * Applies one canonical Mega Text Studio look (816 renderer-backed presets)
+ * to the selected text overlay. The preset is re-resolved from the studio's
+ * own catalogue by id, so a stale/foreign preset object can never apply
+ * fabricated values; the user's words, timing, transform and keyframes are
+ * untouched (see [com.apexstudio.app.data.text.MegaTextPreset.applyTo]).
+ */
+fun EditorViewModel.applyMegaTextPreset(
+    clipId: String,
+    overlayId: String,
+    preset: com.apexstudio.app.data.text.MegaTextPreset
+) = updateTextOverlay(clipId, overlayId) { overlay ->
+    val canonical = com.apexstudio.app.data.text.ApexMegaTextStudio.find(preset.id)
+    if (canonical != null && canonical == preset) canonical.applyTo(overlay) else overlay
+}
+
+
 fun EditorViewModel.setTextOverlayStrokeWidth(clipId: String, overlayId: String, scale: Float) =
     updateTextOverlay(clipId, overlayId) { it.copy(strokeWidthScale = scale.coerceIn(0f, 3f)) }
 

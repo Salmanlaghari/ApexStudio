@@ -808,6 +808,12 @@ fun TextPanelOverlay(
                         vm.applyTextDesignMotion(textClip.id, targetOverlayId, preset)
                     }
                 },
+                onApplyMegaPreset = { preset ->
+                    val targetOverlayId = ensureStyleTargetOverlayId()
+                    if (textClip != null && targetOverlayId != null) {
+                        vm.applyMegaTextPreset(textClip.id, targetOverlayId, preset)
+                    }
+                },
                 onClose = {
                     vm.closeTextPanel()
                     onCloseWorkspace()

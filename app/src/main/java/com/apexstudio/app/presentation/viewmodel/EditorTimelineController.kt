@@ -1122,6 +1122,29 @@ internal fun v1StartBefore(clips: List<MediaClip>, clipId: String): Long {
     return acc
 }
 
+/**
+ * Timeline ms where [clipId] starts on V1 using the TRANSITION-AWARE plan —
+ * the same authority the filmstrip draws and the preview/export play
+ * ([com.apexstudio.app.data.export.ProjectTransitionTimeline.build]).
+ * With an active overlap transition, a clip really starts `overlap` ms earlier
+ * than the naive cumulative sum, so ripple anchors computed from the naive sum
+ * used to land late by the accumulated overlap and silently skipped layers in
+ * that window. Falls back to [v1StartBefore] when the clip is not on V1 or the
+ * plan has no entry for it (e.g. transition list still normalising).
+ */
+internal fun v1TimelineStartMs(
+    clips: List<MediaClip>,
+    transitions: List<ClipTransition>,
+    clipId: String
+): Long {
+    val isOnV1 = clips.any { it.id == clipId && isMainTrack(it) }
+    if (isOnV1 && transitions.isNotEmpty()) {
+        val plan = com.apexstudio.app.data.export.ProjectTransitionTimeline.build(clips, transitions)
+        plan.entries.firstOrNull { it.clip.id == clipId }?.let { return it.timelineStartMs }
+    }
+    return v1StartBefore(clips, clipId)
+}
+
 /** Shift every non-main-track item at/after [anchorMs] by [deltaMs]. */
 internal fun rippleOverlays(
     clips: List<MediaClip>,
@@ -1147,6 +1170,44 @@ internal fun rippleAudioTracks(
     return tracks.map { track ->
         if (track.startTimeMs < anchorMs) track
         else track.copy(startTimeMs = shiftProjectTime(track.startTimeMs, deltaMs))
+    }
+}
+
+/**
+ * Shift project-time sticker windows with the same boundary rule as visual
+ * overlays. Stickers placed at/after the edit boundary ride the ripple;
+ * "to project end" stickers (endMs == Long.MAX_VALUE) stay open-ended.
+ */
+internal fun rippleStickers(
+    stickers: List<StickerOverlay>,
+    anchorMs: Long,
+    deltaMs: Long
+): List<StickerOverlay> {
+    if (deltaMs == 0L) return stickers
+    return stickers.map { sticker ->
+        if (sticker.startMs < anchorMs) sticker
+        else sticker.copy(
+            startMs = shiftProjectTime(sticker.startMs, deltaMs),
+            endMs = if (sticker.endMs == Long.MAX_VALUE) Long.MAX_VALUE
+            else shiftProjectTime(sticker.endMs, deltaMs)
+        )
+    }
+}
+
+/**
+ * Shift project-time adjustment layers (colour grade lane) with the same
+ * boundary rule as visual overlays, so grades stay glued to the scene they
+ * were placed against when V1 ripple-trims/duplicates/deletes.
+ */
+internal fun rippleAdjustmentLayers(
+    layers: List<AdjustmentLayerClip>,
+    anchorMs: Long,
+    deltaMs: Long
+): List<AdjustmentLayerClip> {
+    if (deltaMs == 0L) return layers
+    return layers.map { layer ->
+        if (layer.timelineOffsetMs < anchorMs) layer
+        else layer.copy(timelineOffsetMs = shiftProjectTime(layer.timelineOffsetMs, deltaMs))
     }
 }
 
@@ -1218,14 +1279,21 @@ fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
         var rippled = proj.clips
         var audioTracks = proj.audioTracks
         var markers = proj.markers
+        var stickers = proj.stickers
+        var adjustmentLayers = proj.adjustmentLayers
         if (s.rippleEditing && trimTarget != null && isMainTrack(trimTarget)) {
             val safeStart = requestedStart
             val safeEnd = requestedEnd
             val oldDur = trimTarget.effectiveDurationMs()
             val newDur = trimTarget.copy(trimStartMs = safeStart, trimEndMs = safeEnd).effectiveDurationMs()
-            val anchor = v1StartBefore(proj.clips, clipId) + minOf(oldDur, newDur)
+            val anchor = v1TimelineStartMs(proj.clips, proj.transitions, clipId) + minOf(oldDur, newDur)
             rippled = rippleOverlays(proj.clips, anchor, newDur - oldDur)
             audioTracks = rippleAudioTracks(proj.audioTracks, anchor, newDur - oldDur)
+            // Project-time sticker windows and adjustment layers ride the same
+            // ripple as overlays/audio, otherwise trimming V1 silently leaves
+            // stickers and colour grades behind at stale timeline positions.
+            stickers = rippleStickers(proj.stickers, anchor, newDur - oldDur)
+            adjustmentLayers = rippleAdjustmentLayers(proj.adjustmentLayers, anchor, newDur - oldDur)
             // Markers annotate content moments: they ride the same ripple
             // in the same history snapshot, so one undo reverts both.
             markers = TimelineMarkerOps.shiftForRipple(proj.markers, anchor, newDur - oldDur)
@@ -1268,6 +1336,8 @@ fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
                 audioTracks = audioTracks,
                 transitions = transitions,
                 markers = markers,
+                stickers = stickers,
+                adjustmentLayers = adjustmentLayers,
                 durationMs = newDuration
             ),
             durationMs = newDuration,
@@ -1625,7 +1695,7 @@ fun EditorViewModel.duplicateClip(clipId: String) {
         // T3 (TB-11): the copy lands immediately after the original, so
         // the ripple anchor is the END of the original (not the end of
         // the project, where the copy used to be appended).
-        val duplicateAnchor = v1StartBefore(p.clips, target.id) + target.effectiveDurationMs()
+        val duplicateAnchor = v1TimelineStartMs(p.clips, p.transitions, target.id) + target.effectiveDurationMs()
         val extra = if (isMainTrack(target)) target.effectiveDurationMs() else 0L
         val rippled = if (s.rippleEditing && extra > 0L) {
             rippleOverlays(p.clips, duplicateAnchor, extra)
@@ -1637,6 +1707,12 @@ fun EditorViewModel.duplicateClip(clipId: String) {
         val markers = if (s.rippleEditing && extra > 0L) {
             TimelineMarkerOps.shiftForRipple(p.markers, duplicateAnchor, extra)
         } else p.markers
+        val stickers = if (s.rippleEditing && extra > 0L) {
+            rippleStickers(p.stickers, duplicateAnchor, extra)
+        } else p.stickers
+        val adjustmentLayers = if (s.rippleEditing && extra > 0L) {
+            rippleAdjustmentLayers(p.adjustmentLayers, duplicateAnchor, extra)
+        } else p.adjustmentLayers
         // Insert the copy right after the original in the (rippled) list
         // for every clip kind — overlay copies additionally carry the
         // after-original timeline offset computed above.
@@ -1648,7 +1724,14 @@ fun EditorViewModel.duplicateClip(clipId: String) {
         } else rippled + newClip
         val newDur = computeTimelineDurationMs(updated, audioTracks, p.transitions)
         s.copy(
-            project = p.copy(clips = updated, audioTracks = audioTracks, markers = markers, durationMs = newDur),
+            project = p.copy(
+                clips = updated,
+                audioTracks = audioTracks,
+                markers = markers,
+                stickers = stickers,
+                adjustmentLayers = adjustmentLayers,
+                durationMs = newDur
+            ),
             durationMs = newDur,
             selectedClipId = newClip.id,
             selectedOverlayClipId = if (isOverlay) newClip.id else s.selectedOverlayClipId,
@@ -1675,7 +1758,7 @@ fun EditorViewModel.deleteClip(clipId: String) {
         // after its start left; V1 clips always use cumulative layout.
         val gone = p.clips.firstOrNull { it.id == clipId }
         val mainTrackDeletion = gone?.takeIf(::isMainTrack)
-        val anchor = mainTrackDeletion?.let { v1StartBefore(p.clips, it.id) } ?: 0L
+        val anchor = mainTrackDeletion?.let { v1TimelineStartMs(p.clips, p.transitions, it.id) } ?: 0L
         val delta = mainTrackDeletion?.let { -it.effectiveDurationMs() } ?: 0L
         val rippled = if (s.rippleEditing && mainTrackDeletion != null) {
             rippleOverlays(p.clips, anchor, delta)
@@ -1687,13 +1770,27 @@ fun EditorViewModel.deleteClip(clipId: String) {
         val markers = if (s.rippleEditing && mainTrackDeletion != null) {
             TimelineMarkerOps.shiftForRipple(p.markers, anchor, delta)
         } else p.markers
+        val stickers = if (s.rippleEditing && mainTrackDeletion != null) {
+            rippleStickers(p.stickers, anchor, delta)
+        } else p.stickers
+        val adjustmentLayers = if (s.rippleEditing && mainTrackDeletion != null) {
+            rippleAdjustmentLayers(p.adjustmentLayers, anchor, delta)
+        } else p.adjustmentLayers
         val updated = rippled.filterNot { it.id == clipId }
         val newSelected = if (s.selectedClipId == clipId) updated.firstOrNull()?.id else s.selectedClipId
         val transitions = com.apexstudio.app.data.export.ProjectTransitionTimeline
             .normalizeTransitions(updated, p.transitions)
         val newDur = computeTimelineDurationMs(updated, audioTracks, transitions)
         s.copy(
-            project = p.copy(clips = updated, audioTracks = audioTracks, transitions = transitions, markers = markers, durationMs = newDur),
+            project = p.copy(
+                clips = updated,
+                audioTracks = audioTracks,
+                transitions = transitions,
+                markers = markers,
+                stickers = stickers,
+                adjustmentLayers = adjustmentLayers,
+                durationMs = newDur
+            ),
             durationMs = newDur,
             selectedClipId = newSelected,
             // Phase D: deleting the active overlay clip clears the

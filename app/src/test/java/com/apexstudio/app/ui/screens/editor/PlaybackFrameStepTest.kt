@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.foundation.layout.Box
@@ -20,13 +18,18 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * Prince order (2 Jan 2027): "beech Previous/Play/Next, side Keyframe icon +
+ * Fullscreen, baqi kuch nahi" — the transport row must NOT render the old
+ * timecode readout or the −1/+1 frame-step buttons, even when the legacy
+ * parameters ask for them. The parameters stay accepted so callers compile.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w320dp-h720dp")
 class PlaybackFrameStepTest {
     @get:Rule val composeRule = createComposeRule()
 
-    @Test fun frameStepButtonsReportDirectionAndTimecodeShowsFrames() {
-        val steps = mutableListOf<Boolean>()
+    @Test fun legacyFrameStepAndTimecodeParamsRenderNothingExtra() {
         composeRule.setContent {
             Column(Modifier.width(375.dp)) {
                 PlaybackControlBar(
@@ -35,19 +38,23 @@ class PlaybackFrameStepTest {
                     canNavigate = true,
                     fps = 60,
                     showFrameStepButtons = true,
-                    onStepFrame = { steps += it },
+                    onStepFrame = {},
                 )
             }
         }
-        // 1.5s at 60fps is frame 30 of second 1; duration is exact.
-        composeRule.onNodeWithTag("playback-timecode", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("00:01:30 / 00:05:00", substring = true).assertExists()
-        composeRule.onNodeWithTag("previous-frame").assertIsDisplayed().performClick()
-        composeRule.onNodeWithTag("next-frame").assertIsDisplayed().performClick()
-        composeRule.runOnIdle { assertEquals(listOf(false, true), steps) }
+        // The legacy timecode and frame-step controls are gone from the row.
+        composeRule.onNodeWithTag("playback-timecode", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("previous-frame").assertDoesNotExist()
+        composeRule.onNodeWithTag("next-frame").assertDoesNotExist()
+        // The required controls are all present.
+        composeRule.onNodeWithContentDescription("Play playback").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Previous clip boundary").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Next clip boundary").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Toggle fullscreen").assertIsDisplayed()
     }
 
-    @Test fun frameStepButtonsHiddenWhenSettingIsOff() {
+    @Test fun transportCallbacksStillFireWithoutTheLegacyControls() {
+        val calls = mutableListOf<String>()
         composeRule.setContent {
             Column(Modifier.width(320.dp)) {
                 PlaybackControlBar(
@@ -56,17 +63,23 @@ class PlaybackFrameStepTest {
                     canNavigate = true,
                     fps = 30,
                     showFrameStepButtons = false,
+                    onTogglePlay = { calls += "play" },
+                    onPrevious = { calls += "previous" },
+                    onNext = { calls += "next" },
+                    onFullscreenToggle = { calls += "fullscreen" },
                 )
             }
         }
-        composeRule.onNodeWithTag("previous-frame").assertDoesNotExist()
-        composeRule.onNodeWithTag("next-frame").assertDoesNotExist()
-        // The frame timecode still shows even with the buttons hidden.
-        composeRule.onNodeWithTag("playback-timecode").assertIsDisplayed()
-            .assertTextContains("00:00:00", substring = true)
+        composeRule.onNodeWithContentDescription("Previous clip boundary").performClick()
+        composeRule.onNodeWithContentDescription("Play playback").performClick()
+        composeRule.onNodeWithContentDescription("Next clip boundary").performClick()
+        composeRule.onNodeWithContentDescription("Toggle fullscreen").performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf("previous", "play", "next", "fullscreen"), calls)
+        }
     }
 
-    @Test fun compactFrameStepControlsKeepAGapAt280Dp() {
+    @Test fun transportFitsANarrowPhoneWithoutOverlap() {
         composeRule.setContent {
             Box(Modifier.width(280.dp)) {
                 PlaybackControlBar(
@@ -76,15 +89,14 @@ class PlaybackFrameStepTest {
                 )
             }
         }
-        val previous = composeRule.onNodeWithTag("previous-frame").fetchSemanticsNode().boundsInRoot
+        val previous = composeRule.onNodeWithContentDescription("Previous clip boundary").fetchSemanticsNode().boundsInRoot
         val play = composeRule.onNodeWithContentDescription("Play playback").fetchSemanticsNode().boundsInRoot
-        val next = composeRule.onNodeWithTag("next-frame").fetchSemanticsNode().boundsInRoot
-        val nextClip = composeRule.onNodeWithContentDescription("Next clip boundary").fetchSemanticsNode().boundsInRoot
+        val next = composeRule.onNodeWithContentDescription("Next clip boundary").fetchSemanticsNode().boundsInRoot
         val rightActions = composeRule.onNodeWithContentDescription("Toggle fullscreen").fetchSemanticsNode().boundsInRoot
         val bar = composeRule.onNodeWithTag("editor-playback-controls").fetchSemanticsNode().boundsInRoot
-        assertTrue("frame-step controls stay within the 280dp bar", previous.left >= bar.left && rightActions.right <= bar.right)
-        assertTrue("previous frame does not overlap the play control", previous.right <= play.left)
-        assertTrue("next frame does not overlap the play control", play.right <= next.left)
-        assertTrue("transport and right-side actions retain a visible gap", nextClip.right < rightActions.left)
+        assertTrue("transport stays within the 280dp bar", previous.left >= bar.left && rightActions.right <= bar.right)
+        assertTrue("previous does not overlap the play control", previous.right <= play.left)
+        assertTrue("play does not overlap next", play.right <= next.left)
+        assertTrue("transport and right-side actions retain a visible gap", next.right < rightActions.left)
     }
 }

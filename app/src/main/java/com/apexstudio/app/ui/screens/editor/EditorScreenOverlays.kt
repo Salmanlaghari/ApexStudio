@@ -2396,6 +2396,16 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             state.project?.clips.orEmpty(), state.project?.transitions.orEmpty()
         )
     }
+    // Real junction blend fallback (Prince order, 2 Jan 2027): while the
+    // playhead is inside a saved transition window and the transition player
+    // surface is not presenting (ineligible preview, failed bridge render,
+    // or the bridge is still building), the preview shows the REAL
+    // export-math blend of the two clips' boundary frames instead of a
+    // hard cut / black junction. Same window math and same composite math
+    // as export (ProjectTransitionTimeline + TransitionCompositeMath).
+    val activeJunctionBlend = if (!transitionPlayerVisible) {
+        transitionPlan.transitionAt(state.playerPositionMs)
+    } else null
     val mainPreviewClip = transitionPlan.entryAt(state.playerPositionMs)?.clip
         ?: timelinePreviewClip(state.project?.clips.orEmpty(), state.playerPositionMs)
         // Playhead at the project end / inside a gap resolves to no clip;
@@ -2954,6 +2964,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             previewPlayer = previewPlayer,
             transitionPlayer = transitionPlayer,
             transitionPlayerVisible = transitionPlayerVisible,
+            junctionBlend = activeJunctionBlend,
+            junctionPositionMs = state.playerPositionMs,
             videoWidth = sourceVideoWidth,
             videoHeight = sourceVideoHeight,
             rotationDegrees = sourceRotationDegrees,

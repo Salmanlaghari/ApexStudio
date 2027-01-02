@@ -1,6 +1,7 @@
 package com.apexstudio.app.ui.screens.editor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -9,7 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -27,6 +34,8 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -640,3 +649,93 @@ fun DrawScope.drawTransitionDualFrame(
 
 private val DEFAULT_TRANSITION_COLORS_A = listOf(Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF0F172A))
 private val DEFAULT_TRANSITION_COLORS_B = listOf(Color(0xFF065F46), Color(0xFF047857), Color(0xFF0E7490))
+
+/**
+ * Real export-math junction blend for the LIVE preview (Prince order,
+ * 2 Jan 2027: "transition effects gayab hain" / "transition black screen").
+ *
+ * Shown while the playhead is inside a saved transition window but the
+ * transition player surface is NOT visible (ineligible preview, failed
+ * bridge render, or the bridge is still building). It decodes the junction's
+ * real A/B boundary frames and renders the selected transition with
+ * [com.apexstudio.app.data.export.TransitionStillPreview.frameAtSafe] — the
+ * exact [com.apexstudio.app.data.gl.TransitionCompositeMath] replica of the
+ * export shader — at the progress of the ACTUAL
+ * [com.apexstudio.app.data.export.ProjectTransitionTimeline] window. So what
+ * the user sees at the junction is what export renders: real frames, real
+ * effect, no fake animation, no black gap. When frames cannot be decoded
+ * this renders nothing and the honest preview banner stays.
+ */
+@Composable
+fun TransitionJunctionBlendOverlay(
+    junction: com.apexstudio.app.data.export.ProjectTransitionTimeline.Transition?,
+    positionMs: Long,
+    modifier: Modifier = Modifier
+) {
+    if (junction == null) return
+    val context = LocalContext.current
+    val fromClip = junction.from.clip
+    val toClip = junction.to.clip
+    val type = junction.transition.type
+    val durationMs = junction.durationMs
+    val sample = remember(fromClip.id, toClip.id, type, durationMs) {
+        com.apexstudio.app.data.export.buildBoundedTransitionPreviewSample(
+            fromClip, toClip, type, durationMs
+        )
+    }
+    var stillPreview by remember(fromClip.id, toClip.id, type, durationMs) {
+        mutableStateOf<com.apexstudio.app.data.export.TransitionStillPreview?>(null)
+    }
+    LaunchedEffect(sample) {
+        stillPreview = null
+        val loaded = sample?.let {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.apexstudio.app.data.export.loadTransitionStillPreview(context.applicationContext, it)
+            }
+        }
+        stillPreview = loaded
+    }
+    DisposableEffect(stillPreview) {
+        onDispose { stillPreview?.release() }
+    }
+    if (sample == null) return
+    val progress = if (durationMs > 0L) {
+        ((positionMs - junction.startMs).toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+    val preset = remember(type) {
+        com.apexstudio.app.data.transition.TransitionPresetLibrary.byIdOrNull(type)
+            ?: com.apexstudio.app.data.transition.TransitionEngine.crossDissolve()
+    }
+    val effective = remember(preset, junction.transition.direction) {
+        com.apexstudio.app.data.transition.TransitionEngine
+            .resolveDirection(preset, junction.transition.direction)
+    }
+    val intensity = if (preset.supportsIntensity) {
+        junction.transition.intensity.coerceIn(0f, 1f)
+    } else 1f
+    val quantized = (kotlin.math.round(progress * 24f) / 24f).coerceIn(0f, 1f)
+    var frame by remember(fromClip.id, toClip.id, type) {
+        mutableStateOf<android.graphics.Bitmap?>(null)
+    }
+    LaunchedEffect(stillPreview, effective, intensity, quantized) {
+        val preview = stillPreview ?: return@LaunchedEffect
+        frame = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            preview.frameAtSafe(
+                context.applicationContext,
+                effective.builtinTypeIndex,
+                effective.shaderId,
+                quantized,
+                intensity
+            )
+        }
+    }
+    val bitmap = frame
+    if (bitmap != null && !bitmap.isRecycled) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "${preset.name} transition preview",
+            modifier = modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+    }
+}

@@ -120,6 +120,14 @@ fun VideoPreviewArea(
     // shouldAttachTransitionSurface. Null when no transition preview.
     transitionPlayer: Player? = null,
     transitionPlayerVisible: Boolean = false,
+    // Live junction blend (Prince order, 2 Jan 2027): when the playhead is
+    // inside a saved transition window but the transition player surface is
+    // not visible (ineligible / failed / bridge still rendering), the real
+    // export-math blend of the two clips' boundary frames is drawn on top so
+    // the transition is genuinely visible in preview — never a black
+    // junction, never a fake animation.
+    junctionBlend: com.apexstudio.app.data.export.ProjectTransitionTimeline.Transition? = null,
+    junctionPositionMs: Long = 0L,
     // PiP overlay clips (V2 track). Rendered by the interactive
     // PipOverlayCanvas: tap to select, drag to move, pinch to
     // scale/rotate, with delete + resize handles on the selection.
@@ -895,6 +903,18 @@ fun VideoPreviewArea(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("No preview yet", color = ApexPalette.TextSecondary, fontSize = 12.sp)
                 }
+            }
+
+            // Real junction blend (export math) drawn OVER both player
+            // surfaces while a saved transition window contains the playhead
+            // and the transition player is not presenting. See
+            // [TransitionJunctionBlendOverlay].
+            if (junctionBlend != null) {
+                TransitionJunctionBlendOverlay(
+                    junction = junctionBlend,
+                    positionMs = junctionPositionMs,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
 
             // Media3 can reach STATE_READY while the surface is still black.

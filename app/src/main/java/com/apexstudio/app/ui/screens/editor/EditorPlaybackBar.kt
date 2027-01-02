@@ -71,20 +71,16 @@ fun PlaybackControlBar(
     showInlineKeyframe: Boolean = true,
     keyframeUnavailableDescription: String = "Keyframe editing unavailable",
     /**
-     * Project frame rate. When > 0 the timecode shows frames
-     * (MM:SS:FF); 0 keeps the legacy MM:SS readout. The transport
-     * passes the project fps, so the editor always shows frames.
+     * Legacy parameters kept so every existing caller compiles unchanged.
+     * Prince order (2 Jan 2027): "beech Previous/Play/Next, side Keyframe
+     * icon + Fullscreen, baqi kuch nahi" — the centered timecode readout and
+     * the −1/+1 frame-step buttons are no longer rendered in this row.
+     * Frame stepping itself remains available via EditorViewModel.stepFrame
+     * callers (and the premium transport).
      */
     fps: Int = 0,
-    /**
-     * Show the "−1 frame" / "+1 frame" buttons flanking the play
-     * controls. Driven by the Settings toggle (default on there);
-     * defaults off here so bare callers keep the legacy row.
-     */
     showFrameStepButtons: Boolean = false,
-    /** Step one frame: false = back, true = forward. */
     onStepFrame: (Boolean) -> Unit = {},
-    /** Optional long-press callback to open ready-made Animation / Keyframe Studio. */
     onOpenKeyframePanel: () -> Unit = {}
 ) {
     BoxWithConstraints(
@@ -98,65 +94,14 @@ fun PlaybackControlBar(
             .testTag("editor-playback-controls")
     ) {
         val compact = maxWidth < 360.dp
-        // With the frame-step buttons shown the row carries two extra
-        // controls, so every button narrows a step to keep the transport
-        // and side actions inside a 320dp phone without clipping.
-        val iconWidth = when {
-            showFrameStepButtons && compact -> 28.dp
-            showFrameStepButtons -> 32.dp
-            compact -> 40.dp
-            else -> 42.dp
-        }
-        val playWidth = when {
-            showFrameStepButtons && compact -> 44.dp
-            showFrameStepButtons -> 44.dp
-            compact -> 44.dp
-            else -> 48.dp
-        }
-        val frameStepWidth = if (showFrameStepButtons && compact) 36.dp else if (compact) 42.dp else 50.dp
-        val keyframeWidth = when {
-            showFrameStepButtons && compact -> 32.dp
-            showFrameStepButtons -> 40.dp
-            else -> 48.dp
-        }
-        val transportWidth = iconWidth * 2 + playWidth +
-            if (showFrameStepButtons) frameStepWidth * 2 else 0.dp
-        val rightActionsWidth = keyframeWidth + iconWidth
-        val transportOverlap = (transportWidth + rightActionsWidth * 2 - (maxWidth - 12.dp))
-            .coerceAtLeast(0.dp)
-        val transportShift = if (showFrameStepButtons && transportOverlap > 0.dp) {
-            transportOverlap / 2 + 4.dp
-        } else 0.dp
-        Text(
-            text = buildAnnotatedString {
-                withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) {
-                    append(
-                        if (fps > 0) frameTimecode(currentTimeMs, fps)
-                        else TimeFormat.msToShort(currentTimeMs)
-                    )
-                }
-                withStyle(SpanStyle(color = Color.White.copy(alpha = 0.72f), fontWeight = FontWeight.Medium)) {
-                    append(
-                        " / " + if (fps > 0) frameTimecode(durationMs, fps)
-                        else TimeFormat.msToShort(durationMs)
-                    )
-                }
-            },
-            color = Color.White,
-            // Reference layout: white timecode centered above the
-            // transport controls. Glyphs sit lower in the 52dp bar so
-            // the readout never overlaps them.
-            fontSize = 12.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 1.dp)
-                .padding(horizontal = 6.dp, vertical = 1.dp)
-                .testTag("playback-timecode")
-        )
+        // Prince order (2 Jan 2027): the row is EXACTLY
+        // Previous / Play / Next in the middle and Keyframe + Fullscreen
+        // at the side — "baqi kuch nahi". The timecode readout and the
+        // Settings-gated frame-step buttons are gone from this row; the
+        // parameters above stay accepted so every call site compiles.
+        val iconWidth = if (compact) 40.dp else 42.dp
+        val playWidth = if (compact) 44.dp else 48.dp
+        val keyframeWidth = 48.dp
 
         Box(
             modifier = Modifier
@@ -166,22 +111,11 @@ fun PlaybackControlBar(
                 .padding(horizontal = 6.dp)
         ) {
             Row(
-                modifier = Modifier.align(Alignment.Center).offset(x = -transportShift),
+                modifier = Modifier.align(Alignment.Center),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TransportIconButton(Icons.Default.SkipPrevious, "Previous clip boundary", canNavigate, onPrevious, buttonWidth = iconWidth)
-                if (showFrameStepButtons) {
-                    FrameStepButton(
-                        label = "−1 frame",
-                        description = "Previous frame",
-                        testTag = "previous-frame",
-                        enabled = canNavigate,
-                        buttonWidth = frameStepWidth,
-                        compact = compact,
-                        onStep = { onStepFrame(false) }
-                    )
-                }
                 TransportIconButton(
                     imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     description = if (isPlaying) "Pause playback" else "Play playback",
@@ -190,17 +124,6 @@ fun PlaybackControlBar(
                     buttonWidth = playWidth,
                     prominent = true
                 )
-                if (showFrameStepButtons) {
-                    FrameStepButton(
-                        label = "+1 frame",
-                        description = "Next frame",
-                        testTag = "next-frame",
-                        enabled = canNavigate,
-                        buttonWidth = frameStepWidth,
-                        compact = compact,
-                        onStep = { onStepFrame(true) }
-                    )
-                }
                 TransportIconButton(Icons.Default.SkipNext, "Next clip boundary", canNavigate, onNext, buttonWidth = iconWidth)
             }
             Row(
@@ -295,62 +218,10 @@ private fun frameTimecode(ms: Long, fps: Int): String {
 }
 
 /**
- * Plain-label frame-step button. A tap steps one frame (the click);
- * press-and-hold keeps stepping about every 90ms after a short
- * hold delay, driven by the pressed state of the interaction source.
+ * Plain-label frame-step button. REMOVED from the transport row per Prince's
+ * 2 Jan 2027 order ("baqi kuch nahi"); kept out of the layout entirely.
+ * Frame stepping remains in EditorViewModel.stepFrame.
  */
-@Composable
-private fun FrameStepButton(
-    label: String,
-    description: String,
-    testTag: String,
-    enabled: Boolean,
-    buttonWidth: Dp,
-    compact: Boolean,
-    onStep: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val currentOnStep by rememberUpdatedState(onStep)
-    LaunchedEffect(isPressed, enabled) {
-        if (isPressed && enabled) {
-            // Let a plain tap finish as a single click step first;
-            // only a held press starts repeating.
-            delay(400L)
-            while (true) {
-                currentOnStep()
-                delay(90L)
-            }
-        }
-    }
-    Box(
-        modifier = Modifier
-            .size(width = buttonWidth, height = 44.dp)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-                onClick = onStep,
-                role = Role.Button
-            )
-            .testTag(testTag)
-            .semantics { contentDescription = description }
-            .padding(vertical = 6.dp, horizontal = 1.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(EditorPalette.BgElevated)
-            .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(8.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = if (enabled) EditorPalette.TextSecondary else EditorPalette.TextMuted,
-            fontSize = if (compact) 9.sp else 10.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            softWrap = false
-        )
-    }
-}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

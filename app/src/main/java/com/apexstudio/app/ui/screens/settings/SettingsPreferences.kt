@@ -54,6 +54,43 @@ data class VideoSettingsPrefs(
     val slideshowZoom: Boolean = true
 )
 
+/**
+ * Global ApexStudio watermark defaults (Settings > Watermark). Applied to the
+ * open project so preview and export always agree. First run = ON with the
+ * built-in "ApexStudio" PNG badge already selected (Prince, 2 Jan 2027); the
+ * user can turn it off or pick any other design/position/size/animation.
+ */
+data class WatermarkPrefs(
+    val enabled: Boolean = true,
+    val pngDesignId: String = com.apexstudio.app.domain.model.WATERMARK_DEFAULT_PNG_DESIGN_ID,
+    val position: String = com.apexstudio.app.domain.model.WatermarkPosition.TOP_RIGHT,
+    val size: Float = 1f,
+    val opacity: Float = 0.85f,
+    val padding: Float = 0.05f,
+    val animation: String = "fade",
+    val animationDurationMs: Long = 1200L,
+    val animationSpeed: Float = 1f
+) {
+    fun toSettings(
+        base: com.apexstudio.app.domain.model.WatermarkSettings? = null
+    ): com.apexstudio.app.domain.model.WatermarkSettings =
+        com.apexstudio.app.domain.model.WatermarkSettings(
+            enabled = enabled,
+            presetId = com.apexstudio.app.domain.model.WATERMARK_DEFAULT_PRESET_ID,
+            text = base?.text ?: com.apexstudio.app.domain.model.WATERMARK_DEFAULT_TEXT,
+            customPngUri = base?.customPngUri,
+            pngDesignId = pngDesignId,
+            kind = com.apexstudio.app.domain.model.WatermarkKind.PNG,
+            size = size,
+            opacity = opacity,
+            position = position,
+            padding = padding,
+            animation = animation,
+            animationDurationMs = animationDurationMs,
+            animationSpeed = animationSpeed
+        ).sanitized()
+}
+
 /** Small persistent settings independent of the project store. */
 object SettingsPreferences {
     private val themeKey = stringPreferencesKey("theme")
@@ -82,6 +119,15 @@ object SettingsPreferences {
     private val premiumObjectTrackingKey = booleanPreferencesKey("premium_editor_object_tracking")
     private val premiumEffectsKey = booleanPreferencesKey("premium_editor_effects")
     private val premiumAnimationsKey = booleanPreferencesKey("premium_editor_animations")
+    private val watermarkEnabledKey = booleanPreferencesKey("watermark_enabled")
+    private val watermarkDesignKey = stringPreferencesKey("watermark_png_design")
+    private val watermarkPositionKey = stringPreferencesKey("watermark_position")
+    private val watermarkSizeKey = floatPreferencesKey("watermark_size")
+    private val watermarkOpacityKey = floatPreferencesKey("watermark_opacity")
+    private val watermarkPaddingKey = floatPreferencesKey("watermark_padding")
+    private val watermarkAnimationKey = stringPreferencesKey("watermark_animation")
+    private val watermarkAnimationDurationKey = intPreferencesKey("watermark_animation_duration_ms")
+    private val watermarkAnimationSpeedKey = floatPreferencesKey("watermark_animation_speed")
 
     fun localCreatorProfile(context: Context): Flow<LocalCreatorProfile> =
         context.applicationContext.apexSettingsStore.data.catch { error ->
@@ -364,6 +410,61 @@ object SettingsPreferences {
         context.applicationContext.apexSettingsStore.edit { preferences ->
             preferences[premiumWatermarkKey] = enabled
         }
+    }
+
+    /** Global watermark choices (on/off, PNG design, position, size, animation). */
+    fun watermarkPrefs(context: Context): Flow<WatermarkPrefs> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { p ->
+            val defaults = WatermarkPrefs()
+            WatermarkPrefs(
+                enabled = p[watermarkEnabledKey] ?: defaults.enabled,
+                pngDesignId = p[watermarkDesignKey]
+                    ?.takeIf { it in com.apexstudio.app.domain.model.WatermarkPngDesigns.ids }
+                    ?: defaults.pngDesignId,
+                position = p[watermarkPositionKey]
+                    ?.takeIf { it in com.apexstudio.app.domain.model.WatermarkPosition.all }
+                    ?: defaults.position,
+                size = (p[watermarkSizeKey] ?: defaults.size)
+                    .coerceIn(com.apexstudio.app.domain.model.WatermarkSettings.SIZE_MIN, com.apexstudio.app.domain.model.WatermarkSettings.SIZE_MAX),
+                opacity = (p[watermarkOpacityKey] ?: defaults.opacity).coerceIn(0f, 1f),
+                padding = (p[watermarkPaddingKey] ?: defaults.padding).coerceIn(0f, 0.25f),
+                animation = p[watermarkAnimationKey] ?: defaults.animation,
+                animationDurationMs = (p[watermarkAnimationDurationKey] ?: defaults.animationDurationMs.toInt())
+                    .toLong()
+                    .coerceIn(com.apexstudio.app.domain.model.WatermarkSettings.ANIMATION_DURATION_MIN_MS, com.apexstudio.app.domain.model.WatermarkSettings.ANIMATION_DURATION_MAX_MS),
+                animationSpeed = (p[watermarkAnimationSpeedKey] ?: defaults.animationSpeed)
+                    .coerceIn(com.apexstudio.app.domain.model.WatermarkSettings.ANIMATION_SPEED_MIN, com.apexstudio.app.domain.model.WatermarkSettings.ANIMATION_SPEED_MAX)
+            )
+        }
+
+    suspend fun setWatermarkEnabled(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { it[watermarkEnabledKey] = enabled }
+    }
+
+    suspend fun setWatermarkDesign(context: Context, designId: String) {
+        context.applicationContext.apexSettingsStore.edit { it[watermarkDesignKey] = designId }
+    }
+
+    suspend fun setWatermarkPosition(context: Context, position: String) {
+        context.applicationContext.apexSettingsStore.edit { it[watermarkPositionKey] = position }
+    }
+
+    suspend fun setWatermarkSize(context: Context, size: Float) {
+        context.applicationContext.apexSettingsStore.edit { it[watermarkSizeKey] = size }
+    }
+
+    suspend fun setWatermarkOpacity(context: Context, opacity: Float) {
+        context.applicationContext.apexSettingsStore.edit { it[watermarkOpacityKey] = opacity }
+    }
+
+    suspend fun setWatermarkPadding(context: Context, padding: Float) {
+        context.applicationContext.apexSettingsStore.edit { it[watermarkPaddingKey] = padding }
+    }
+
+    suspend fun setWatermarkAnimation(context: Context, animation: String) {
+        context.applicationContext.apexSettingsStore.edit { it[watermarkAnimationKey] = animation }
     }
 
     /** Premium Editor Options: AI upscale. Default ON. */

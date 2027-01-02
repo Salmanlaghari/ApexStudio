@@ -31,6 +31,10 @@ data class WatermarkPreset(
 }
 
 const val WATERMARK_NONE_ID = "none"
+/** Default watermark design: the built-in "ApexStudio" badge PNG, on from the first run. */
+const val WATERMARK_DEFAULT_PNG_DESIGN_ID = "png_badge"
+/** Default preset paired with the default PNG design (top-right corner). */
+const val WATERMARK_DEFAULT_PRESET_ID = "png_top_right"
 const val WATERMARK_TEXT_PREFIX = "text_"
 const val WATERMARK_LOGO_PREFIX = "logo_"
 const val WATERMARK_PNG_PREFIX = "png_"
@@ -348,33 +352,36 @@ object WatermarkPresets {
  * All geometry is normalised (0..1) against the frame so it is resolution
  * independent.
  *
- * Default = off / None, so no watermark is forced or auto-applied. The user
- * chooses Text "ApexStudio", a built-in PNG variant, or a custom PNG.
+ * Default (Prince order, 2 Jan 2027): the built-in "ApexStudio" PNG badge is
+ * already selected and ON (top-right, animated fade), so every template
+ * export carries it without extra steps. The user can switch it off, pick
+ * any other PNG design, or change position/size/opacity/animation in
+ * Settings. Sharing through Android's share sheet removes it for that export.
  */
 @Serializable
 data class WatermarkSettings(
     /** Master on/off switch. When false nothing is rendered or exported. */
-    val enabled: Boolean = false,
+    val enabled: Boolean = true,
     /** Id of the selected preset from [WatermarkPresets.all], or [WATERMARK_NONE_ID]. */
-    val presetId: String = WATERMARK_NONE_ID,
+    val presetId: String = WATERMARK_DEFAULT_PRESET_ID,
     /** Custom watermark text (used by text presets). Default "ApexStudio". */
     val text: String = WATERMARK_DEFAULT_TEXT,
     /** App-private file URI of an uploaded custom PNG (used by custom kind). */
     val customPngUri: String? = null,
     /** Built-in PNG design id (used by png kind). */
-    val pngDesignId: String? = null,
+    val pngDesignId: String? = WATERMARK_DEFAULT_PNG_DESIGN_ID,
     /** Watermark kind: text | png | custom. */
-    val kind: String = WatermarkKind.TEXT,
+    val kind: String = WatermarkKind.PNG,
     /** Size multiplier 0.25 .. 4.0 over the preset/design base size. */
     val size: Float = 1f,
     /** Opacity 0 .. 1 (shown as 0-100% in the UI). */
-    val opacity: Float = 0.6f,
+    val opacity: Float = 0.85f,
     /** Corner / centre position. */
-    val position: String = WatermarkPosition.CENTRE,
+    val position: String = WatermarkPosition.TOP_RIGHT,
     /** Normalised edge padding 0 .. 0.25. */
     val padding: Float = 0.05f,
-    /** Animation: none | fade | slide | pulse | shimmer | bounce. Default none. */
-    val animation: String = WatermarkAnimation.NONE.name.lowercase(),
+    /** Animation: none | fade | slide | pulse | shimmer | bounce. Default fade. */
+    val animation: String = WatermarkAnimation.FADE.name.lowercase(),
     /** Animation duration in ms. Default 1200 ms. */
     val animationDurationMs: Long = 1200L,
     /** Animation speed multiplier. Default 1f. */
@@ -393,27 +400,32 @@ data class WatermarkSettings(
         const val ANIMATION_SPEED_MAX = 4f
     }
 
-    fun sanitized(): WatermarkSettings = copy(
-        size = size.coerceIn(SIZE_MIN, SIZE_MAX),
-        opacity = opacity.coerceIn(OPACITY_MIN, OPACITY_MAX),
-        padding = padding.coerceIn(PADDING_MIN, PADDING_MAX),
-        animationDurationMs = animationDurationMs.coerceIn(ANIMATION_DURATION_MIN_MS, ANIMATION_DURATION_MAX_MS),
-        animationSpeed = animationSpeed.coerceIn(ANIMATION_SPEED_MIN, ANIMATION_SPEED_MAX),
-        position = when (position) {
-            WatermarkPosition.TOP_LEFT, WatermarkPosition.TOP_RIGHT,
-            WatermarkPosition.BOTTOM_LEFT, WatermarkPosition.BOTTOM_RIGHT,
-            WatermarkPosition.CENTRE -> position
-            else -> WatermarkPosition.CENTRE
-        },
-        kind = when (kind) {
+    fun sanitized(): WatermarkSettings {
+        val nextKind = when (kind) {
             WatermarkKind.TEXT, WatermarkKind.PNG, WatermarkKind.CUSTOM -> kind
-            else -> WatermarkKind.TEXT
-        },
-        animation = runCatching { WatermarkAnimation.valueOf(animation.uppercase()) }
-            .getOrDefault(WatermarkAnimation.NONE).name.lowercase(),
-        presetId = if (WatermarkPresets.find(presetId) == null) WATERMARK_NONE_ID else presetId,
-        pngDesignId = pngDesignId.takeIf { WatermarkPngDesigns.ids.contains(it) }
-    )
+            else -> WatermarkKind.PNG
+        }
+        val nextDesign = pngDesignId?.takeIf { WatermarkPngDesigns.ids.contains(it) }
+            ?: WATERMARK_DEFAULT_PNG_DESIGN_ID.takeIf { nextKind == WatermarkKind.PNG }
+        return copy(
+            size = size.coerceIn(SIZE_MIN, SIZE_MAX),
+            opacity = opacity.coerceIn(OPACITY_MIN, OPACITY_MAX),
+            padding = padding.coerceIn(PADDING_MIN, PADDING_MAX),
+            animationDurationMs = animationDurationMs.coerceIn(ANIMATION_DURATION_MIN_MS, ANIMATION_DURATION_MAX_MS),
+            animationSpeed = animationSpeed.coerceIn(ANIMATION_SPEED_MIN, ANIMATION_SPEED_MAX),
+            position = when (position) {
+                WatermarkPosition.TOP_LEFT, WatermarkPosition.TOP_RIGHT,
+                WatermarkPosition.BOTTOM_LEFT, WatermarkPosition.BOTTOM_RIGHT,
+                WatermarkPosition.CENTRE -> position
+                else -> WatermarkPosition.TOP_RIGHT
+            },
+            kind = nextKind,
+            animation = runCatching { WatermarkAnimation.valueOf(animation.uppercase()) }
+                .getOrDefault(WatermarkAnimation.FADE).name.lowercase(),
+            presetId = if (WatermarkPresets.find(presetId) == null) WATERMARK_DEFAULT_PRESET_ID else presetId,
+            pngDesignId = nextDesign
+        )
+    }
 
     /** Effective position: None presets render nowhere; otherwise the chosen position. */
     fun effectivePosition(): String? =
@@ -463,4 +475,65 @@ object WatermarkLayout {
 
     /** Base box size (normalised) implied by the size multiplier. */
     fun baseBox(size: Float): Float = size.coerceIn(WatermarkSettings.SIZE_MIN, WatermarkSettings.SIZE_MAX) * 0.18f
+
+    /**
+     * Normalised (frame-width/height) box for an image watermark of [aspect]
+     * (width / height). Shared by the Compose preview and the export GL effect
+     * so the PNG design has the same size and position in both.
+     */
+    fun imageBox(size: Float, aspect: Float): Pair<Float, Float> {
+        val a = aspect.takeIf { it.isFinite() && it > 0f }?.coerceIn(0.2f, 8f) ?: 4f
+        var w = baseBox(size)
+        var h = w / a
+        if (h > 0.35f) {
+            h = 0.35f
+            w = h * a
+        }
+        return w to h
+    }
+
+    /** Animation state for one instant; preview and export call this same function. */
+    data class FrameState(val alpha: Float, val scale: Float, val translateX: Float)
+
+    fun animationOf(settings: WatermarkSettings): WatermarkAnimation =
+        runCatching { WatermarkAnimation.valueOf(settings.animation.uppercase()) }
+            .getOrDefault(WatermarkAnimation.NONE)
+
+    fun frameState(settings: WatermarkSettings, timeMs: Long): FrameState {
+        val opacity = settings.opacity.coerceIn(WatermarkSettings.OPACITY_MIN, WatermarkSettings.OPACITY_MAX)
+        val anim = animationOf(settings)
+        if (anim == WatermarkAnimation.NONE) return FrameState(opacity, 1f, 0f)
+        val duration = settings.animationDurationMs.coerceAtLeast(1L)
+        val cycle = (timeMs.coerceAtLeast(0L) % duration).toFloat() / duration.toFloat()
+        val speed = settings.animationSpeed.coerceIn(
+            WatermarkSettings.ANIMATION_SPEED_MIN, WatermarkSettings.ANIMATION_SPEED_MAX
+        )
+        val phase = ((cycle * speed).let { it - kotlin.math.floor(it) }).coerceIn(0f, 1f)
+        val twoPi = (2.0 * Math.PI).toFloat()
+        return when (anim) {
+            WatermarkAnimation.FADE -> {
+                val fade = (0.5f - 0.5f * kotlin.math.cos(phase * twoPi)).coerceIn(0f, 1f)
+                FrameState(opacity * (0.25f + 0.75f * fade), 1f, 0f)
+            }
+            WatermarkAnimation.SLIDE -> {
+                val dir = when (settings.position) {
+                    WatermarkPosition.TOP_LEFT, WatermarkPosition.BOTTOM_LEFT -> -1f
+                    WatermarkPosition.CENTRE -> 0f
+                    else -> 1f
+                }
+                FrameState(opacity * (0.35f + 0.65f * phase), 1f, dir * (1f - phase) * 0.35f)
+            }
+            WatermarkAnimation.PULSE ->
+                FrameState(opacity, 1f + 0.08f * kotlin.math.sin(phase * twoPi), 0f)
+            WatermarkAnimation.SHIMMER -> {
+                val shimmer = 0.5f + 0.5f * kotlin.math.sin(phase * twoPi * 2f)
+                FrameState(opacity * (0.55f + 0.45f * shimmer), 1f, 0f)
+            }
+            WatermarkAnimation.BOUNCE -> {
+                val bounce = kotlin.math.abs(kotlin.math.sin(phase * Math.PI.toFloat()))
+                FrameState(opacity, 1f + 0.12f * bounce, 0f)
+            }
+            WatermarkAnimation.NONE -> FrameState(opacity, 1f, 0f)
+        }
+    }
 }

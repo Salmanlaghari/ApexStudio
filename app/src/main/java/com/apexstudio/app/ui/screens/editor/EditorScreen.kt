@@ -241,6 +241,18 @@ private fun EditorScreenContent(
     val audioState by vm.audio.collectAsStateWithLifecycle()
     val transmissionTemplates by vm.transmissionTemplates.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // Settings > Watermark (on/off, PNG design, position, size, animation) is
+    // the single watermark choice; apply it to the open project so preview and
+    // export use the same design. First run defaults to the ApexStudio PNG badge.
+    val watermarkPrefsFlow = remember(context) {
+        SettingsPreferences.watermarkPrefs(context)
+    }
+    val watermarkPrefs by watermarkPrefsFlow.collectAsStateWithLifecycle(
+        initialValue = com.apexstudio.app.ui.screens.settings.WatermarkPrefs()
+    )
+    LaunchedEffect(watermarkPrefs, savedState.project?.id) {
+        if (savedState.project != null) vm.applyWatermarkPrefs(watermarkPrefs)
+    }
     val currentProjectId by rememberUpdatedState(projectId)
     val scope = rememberCoroutineScope()
     // Video settings (Settings > Video): autosave cadence and preview

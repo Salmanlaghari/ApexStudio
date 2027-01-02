@@ -50,12 +50,14 @@ class CompactPanelAndWatermarkTest {
     }
 
     @Test
-    fun watermarkSettingsDefaultTextIsPlainApexStudio() {
+    fun watermarkSettingsDefaultIsApexStudioPngBadge() {
         val settings = WatermarkSettings()
         assertEquals("ApexStudio", settings.text)
-        // None preset renders nowhere by default (nothing forced on).
-        assertEquals(WATERMARK_NONE_ID, settings.presetId)
-        assertFalse(settings.enabled)
+        // Prince order (2 Jan 2027): first run already has a PNG design selected and ON.
+        assertEquals("png_top_right", settings.presetId)
+        assertEquals("png_badge", settings.pngDesignId)
+        assertEquals("png", settings.kind)
+        assertTrue(settings.enabled)
     }
 
     @Test
@@ -96,12 +98,12 @@ class CompactPanelAndWatermarkTest {
     }
 
     @Test
-    fun watermarkNonePresetIsOffByDefault() {
+    fun watermarkNonePresetRendersNowhere() {
         val s = WatermarkSettings(presetId = WATERMARK_NONE_ID)
-        assertFalse(s.enabled)
+        assertEquals(null, s.effectivePosition())
         // A text preset uses the plain default copy.
         val t = WatermarkSettings().copy(presetId = "text_default")
         assertEquals("ApexStudio", t.text)
-        assertEquals(WatermarkPosition.CENTRE, t.position)
+        assertEquals(WatermarkPosition.TOP_RIGHT, t.position)
     }
 }

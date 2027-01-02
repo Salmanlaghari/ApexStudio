@@ -703,10 +703,19 @@ class ExportEngine(private val context: Context) {
                     val compositionProjectStickerEffects = if (inlineProjectStickers) {
                         emptyList()
                     } else allProjectStickerEffects
-                    // Watermark is added once at composition level so it overlays the
-                    // whole project timeline without repeating in each clip's effect chain.
-                    val projectWatermarkEffects = if (config.apexWatermarkEnabled) {
-                        buildApexWatermarkExportEffects(outputWidth.toFloat() / outputHeight)
+                    // ApexStudio PNG watermark (Settings > Watermark) is baked once at
+                    // composition level so it overlays the whole project timeline without
+                    // repeating in each clip's effect chain. Link-share sets
+                    // apexWatermarkEnabled=false for that export only; a manual off in
+                    // Settings disables watermark.enabled for good.
+                    val activeWatermark = config.watermark.sanitized()
+                    val projectWatermarkEffects = if (
+                        config.apexWatermarkEnabled && activeWatermark.enabled &&
+                        activeWatermark.presetId != com.apexstudio.app.domain.model.WATERMARK_NONE_ID
+                    ) {
+                        buildUserWatermarkExportEffects(
+                            activeWatermark, outputWidth.toFloat() / outputHeight
+                        )
                     } else emptyList()
                     // Keep a simple one-clip project with no transitions on Media3's direct-item
                     // path so its source presentation timestamps stay intact. The watermark is
@@ -2138,7 +2147,10 @@ class ExportEngine(private val context: Context) {
                 // 7. Caption / Text Overlays & Stickers
                 val captionOverlays = config.textOverlays.filter { it.text.isNotBlank() } +
                     listOfNotNull(buildArGreetingOverlay(config))
-                if (captionOverlays.isNotEmpty() || config.stickers.isNotEmpty() || config.signature != null || config.apexWatermarkEnabled) {
+                if (captionOverlays.isNotEmpty() || config.stickers.isNotEmpty() || config.signature != null ||
+                    (config.apexWatermarkEnabled && config.watermark.enabled &&
+                        config.watermark.presetId != com.apexstudio.app.domain.model.WATERMARK_NONE_ID)
+                ) {
                     val (width, height) = AspectCropTransformation.targetSizeFor(config.resolution, config.aspectRatio)
                     val aspect = config.faceCropConfig?.track?.outputAspectRatio
                         ?: if (config.preserveInputAspectRatio) queryAspectRatio(inputUri) else width.toFloat() / height
@@ -2166,13 +2178,11 @@ class ExportEngine(private val context: Context) {
                     config.signature?.let { signature ->
                         foregroundEffects.addAll(buildSignatureExportEffects(signature, aspect))
                     }
-                    if (config.apexWatermarkEnabled) {
-                        foregroundEffects.addAll(buildApexWatermarkExportEffects(aspect))
-                    }
                     config.watermark.takeIf {
-                        it.enabled && it.presetId != com.apexstudio.app.domain.model.WATERMARK_NONE_ID
-                    }?.let {
-                        foregroundEffects.addAll(buildUserWatermarkExportEffects(it, aspect))
+                        config.apexWatermarkEnabled && it.enabled &&
+                            it.presetId != com.apexstudio.app.domain.model.WATERMARK_NONE_ID
+                    }?.let { wm ->
+                        foregroundEffects.addAll(buildUserWatermarkExportEffects(wm, aspect))
                     }
                 }
 
@@ -2575,47 +2585,39 @@ class ExportEngine(private val context: Context) {
         if (!aspectRatio.isFinite() || aspectRatio <= 0f) return emptyList()
         val settings = watermark.sanitized()
         val text = settings.text.takeIf { it.isNotEmpty() } ?: "ApexStudio"
+        // PNG designs (built-in badge/gradient/... or a custom PNG) render through
+        // WatermarkGlEffect: same bitmap, geometry and animation clock the preview
+        // uses, so the exported watermark animates and sits exactly like the preview.
+        // The old static BitmapOverlay had wrong Y-anchor (bottom instead of top) and
+        // no animation (Prince, 2 Jan 2027).
+        if (settings.isImageKind()) {
+            val bitmap: android.graphics.Bitmap? = when (settings.kind) {
+                com.apexstudio.app.domain.model.WatermarkKind.CUSTOM ->
+                    decodeCustomWatermarkBitmap(settings.customPngUri)
+                else -> {
+                    val design = settings.selectedPngDesign()
+                        ?: com.apexstudio.app.domain.model.WatermarkPngDesigns.find(
+                            com.apexstudio.app.domain.model.WATERMARK_DEFAULT_PNG_DESIGN_ID
+                        )
+                    design?.let { com.apexstudio.app.data.export.WatermarkPngBitmapStore.bitmap(context, it) }
+                }
+            }
+            if (bitmap != null && bitmap.width > 0 && bitmap.height > 0) {
+                return listOf(
+                    com.apexstudio.app.data.effect.WatermarkGlEffect(
+                        context = context,
+                        sourceBitmap = bitmap,
+                        settings = settings,
+                        aspectRatio = aspectRatio
+                    )
+                )
+            }
+            // Fall through to text only when the image cannot be decoded at all.
+        }
         val sizeScale = (settings.size * 0.34f).coerceIn(0.1f, 2f)
         val (originX, originY) = com.apexstudio.app.domain.model.WatermarkLayout.origin(
             settings.position, settings.padding, sizeScale * 0.55f, sizeScale * 0.55f
         )
-        // Image kinds: built-in PNG design (rendered as a styled static bitmap) or custom PNG URI.
-        if (settings.isImageKind()) {
-            val imageUri = when {
-                settings.kind == com.apexstudio.app.domain.model.WatermarkKind.CUSTOM ->
-                    settings.customPngUri
-                else -> {
-                    // Built-in PNG design: there is no external asset; render a static
-                    // placeholder bitmap using the design's style colour. The designer
-                    // may swap this for a real baked PNG asset later.
-                    val design = settings.selectedPngDesign()
-                    val uri = com.apexstudio.app.domain.model.WatermarkPngDesigns.find(design?.id ?: "")?.let { d ->
-                        com.apexstudio.app.data.export.WatermarkPngBitmapStore.renderedUri(context, d)
-                    }
-                    uri
-                }
-            }
-            if (imageUri != null && imageUri.isNotEmpty()) {
-                // Map the normalised origin (0..1) to Media3's -1..1 frame anchor space.
-                val ax = originX * 2f - 1f
-                val ay = originY * 2f - 1f
-                val logoSettings = androidx.media3.effect.StaticOverlaySettings.Builder()
-                    .setAlphaScale(settings.opacity)
-                    .setBackgroundFrameAnchor(ax, ay)
-                    .setOverlayFrameAnchor(ax, ay)
-                    .setScale(sizeScale * 0.9f, sizeScale * 0.9f)
-                    .build()
-                val parsedUri = if (imageUri.startsWith("/")) {
-                    Uri.fromFile(java.io.File(imageUri))
-                } else {
-                    Uri.parse(imageUri)
-                }
-                val bitmapOverlay = androidx.media3.effect.BitmapOverlay
-                    .createStaticBitmapOverlay(context, parsedUri, logoSettings)
-                return listOf(androidx.media3.effect.OverlayEffect(listOf(bitmapOverlay)))
-            }
-            // Fall through: if no image URI resolved, render text instead so nothing is lost.
-        }
         val textAlign = when (settings.position) {
             com.apexstudio.app.domain.model.WatermarkPosition.TOP_LEFT,
             com.apexstudio.app.domain.model.WatermarkPosition.BOTTOM_LEFT -> "LEFT"
@@ -2651,6 +2653,21 @@ class ExportEngine(private val context: Context) {
                 aspectRatio
             )
         )
+    }
+
+    private fun decodeCustomWatermarkBitmap(uri: String?): android.graphics.Bitmap? {
+        if (uri.isNullOrBlank()) return null
+        return try {
+            val parsed = Uri.parse(uri)
+            when {
+                uri.startsWith("/") -> android.graphics.BitmapFactory.decodeFile(uri)
+                parsed.scheme == "file" -> android.graphics.BitmapFactory.decodeFile(parsed.path)
+                else -> context.contentResolver.openInputStream(parsed)
+                    ?.use { android.graphics.BitmapFactory.decodeStream(it) }
+            }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     /** Build fresh, independently processed Media3 items for either standalone or overlay audio. */

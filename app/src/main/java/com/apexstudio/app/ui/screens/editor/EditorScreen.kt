@@ -3043,43 +3043,65 @@ private fun EditorScreenContent(
         )
         }
 
-        // Compact per-clip Effects grid, anchored to the bottom of the
-        // preview pane. It never covers the timeline or dock below it.
+        // Per-clip Effects sheet (Prince, 2 Jan 2027): capped to at most 48%
+        // of the screen AND half of the preview pane, so the video above stays
+        // visible for live preview and the timeline below is never covered.
+        // Draft changes apply to the selected clip immediately for live
+        // preview; Cancel restores the original effects.
         if (showEffectsBottomSheet && currentSelectedClip != null) {
-            EffectsBottomSheet(
-                originalClip = currentSelectedClip,
-                onConfirm = { updatedClip ->
-                    vm.applyWorkspaceEffects(
-                        projectId,
-                        currentSelectedClip,
-                        updatedClip.workspaceEffects
-                    )
-                    showEffectsBottomSheet = false
-                },
-                onCancel = { showEffectsBottomSheet = false },
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
+            androidx.compose.foundation.layout.BoxWithConstraints(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                val screenCapDp =
+                    (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.48f).dp
+                val paneCapDp = (maxHeight.value * 0.5f).dp
+                val sheetCapDp = minOf(screenCapDp, paneCapDp).coerceAtLeast(180.dp)
+                EffectsBottomSheet(
+                    originalClip = currentSelectedClip,
+                    maxHeight = sheetCapDp,
+                    onDraftChange = { updatedClip ->
+                        vm.applyWorkspaceEffects(
+                            projectId,
+                            currentSelectedClip,
+                            updatedClip.workspaceEffects
+                        )
+                    },
+                    onConfirm = { updatedClip ->
+                        vm.applyWorkspaceEffects(
+                            projectId,
+                            currentSelectedClip,
+                            updatedClip.workspaceEffects
+                        )
+                        showEffectsBottomSheet = false
+                    },
+                    onCancel = { showEffectsBottomSheet = false }
+                )
+            }
         }
 
         // Trigger for the compact effects grid (preview bottom-right).
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-                .testTag("open-effects-bottom-sheet")
-        ) {
-            IconButton(
-                onClick = { showEffectsBottomSheet = true },
+        // Hidden while the sheet is open so it never overlaps the sheet buttons.
+        if (!showEffectsBottomSheet) {
+            Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(ApexPalette.BgElevated.copy(alpha = 0.9f))
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+                    .testTag("open-effects-bottom-sheet")
             ) {
-                Icon(
-                    imageVector = Icons.Default.FilterList,
-                    contentDescription = "Open effects grid",
-                    tint = ApexPalette.NeonPurple
-                )
+                IconButton(
+                    onClick = { showEffectsBottomSheet = true },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(ApexPalette.BgElevated.copy(alpha = 0.9f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FilterList,
+                        contentDescription = "Open effects grid",
+                        tint = ApexPalette.NeonPurple
+                    )
+                }
             }
         }
         }

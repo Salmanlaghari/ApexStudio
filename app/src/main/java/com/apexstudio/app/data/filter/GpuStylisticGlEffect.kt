@@ -40,7 +40,9 @@ class GpuStylisticGlEffect(
 ) : GlEffect {
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-        ShaderProgram(config, useHdr)
+        // ShaderProgram is a nested (non-inner) class, so the live
+        // providers are passed through explicitly.
+        ShaderProgram(config, useHdr, intensityProvider, paramProvider, gammaProvider)
 
     companion object {
         /** True when [config] needs this stage (stylistic kind or gamma). */
@@ -86,7 +88,10 @@ class GpuStylisticGlEffect(
     @UnstableApi
     private class ShaderProgram(
         private val config: GpuFilterConfig,
-        useHdr: Boolean
+        useHdr: Boolean,
+        private val intensityProvider: (() -> Float)? = null,
+        private val paramProvider: (() -> Float)? = null,
+        private val gammaProvider: (() -> Float)? = null
     ) : BaseGlShaderProgram(useHdr, 4) {
 
         private val glProgram: GlProgram

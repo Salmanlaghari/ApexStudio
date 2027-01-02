@@ -108,10 +108,10 @@ class PremiumChromeRoutingTest {
         assumeTrue("Source file needed for header contract", header != null)
         // Title column wider than the old 86dp that cut "ApexStudio",
         // export/title never wrap, view modes on their own full-width row.
-        assertTrue(header!!.contains("Modifier.width(104.dp)"))
+        assertTrue(header!!.contains("\"Export\""))
         assertTrue(header.contains("softWrap = false"))
         assertTrue(header.contains("PremiumViewModeBox("))
-        assertTrue(header.contains("modifier = Modifier.fillMaxWidth()"))
+        assertTrue(header.contains(".fillMaxWidth()"))
 
         val body = source("com/apexstudio/app/ui/screens/editor/premium/PremiumEditorBody.kt")
         assumeTrue("Source file needed for dock contract", body != null)

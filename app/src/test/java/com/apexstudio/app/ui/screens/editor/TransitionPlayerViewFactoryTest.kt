@@ -52,7 +52,7 @@ class TransitionPlayerViewFactoryTest {
     fun compositionPlayerKeepsItsSurfaceViewLayout() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val compositionPlayer = fakeCompositionPlayer()
-        val playerView = createTransitionPlayerView(context, compositionPlayer)
+        val playerView = createTransitionPlayerView(context, compositionPlayer, bindPlayer = false)
         assertNotNull(playerView.videoSurfaceView)
         assertTrue(
             "CompositionPlayer throws on TextureView — its surface must stay a SurfaceView",

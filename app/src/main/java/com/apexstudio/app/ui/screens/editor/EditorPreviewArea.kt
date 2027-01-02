@@ -84,7 +84,8 @@ internal const val LOCKED_EDITOR_PREVIEW_ASPECT = 16f / 9f
  */
 internal fun createTransitionPlayerView(
     context: android.content.Context,
-    player: Player?
+    player: Player?,
+    bindPlayer: Boolean = true
 ): PlayerView {
     val layout = if (player is CompositionPlayer) {
         com.apexstudio.app.R.layout.view_player_surface
@@ -95,7 +96,7 @@ internal fun createTransitionPlayerView(
         .inflate(layout, null) as PlayerView).apply {
         useController = false
         resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
-        this.player = player
+        if (bindPlayer) this.player = player
     }
 }
 

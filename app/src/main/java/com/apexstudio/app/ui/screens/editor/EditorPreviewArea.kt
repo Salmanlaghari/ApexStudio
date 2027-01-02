@@ -112,7 +112,7 @@ internal fun sourcePreviewPlayerForTextureView(
 ): Player? = previewPlayer?.takeUnless { it is CompositionPlayer } ?: exoPlayer
 
 @Composable
-fun VideoPreviewArea(
+internal fun VideoPreviewArea(
     exoPlayer: ExoPlayer? = null,
     previewPlayer: Player? = exoPlayer,
     // Transition CompositionPlayer surface, attached (invisible) before

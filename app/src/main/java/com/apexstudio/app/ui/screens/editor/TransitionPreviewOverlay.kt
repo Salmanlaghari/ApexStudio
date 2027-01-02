@@ -667,7 +667,7 @@ private val DEFAULT_TRANSITION_COLORS_B = listOf(Color(0xFF065F46), Color(0xFF04
  * this renders nothing and the honest preview banner stays.
  */
 @Composable
-fun TransitionJunctionBlendOverlay(
+internal fun TransitionJunctionBlendOverlay(
     junction: com.apexstudio.app.data.export.ProjectTransitionTimeline.Transition?,
     positionMs: Long,
     modifier: Modifier = Modifier

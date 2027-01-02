@@ -477,10 +477,26 @@ fun TransitionPickerOverlay(
         ?.let { id -> mainClips.firstOrNull { it.id == id } }
     val toClip = state.transitionPickerToClipId
         ?.let { id -> mainClips.firstOrNull { it.id == id } }
-    // The selected clip owns both tabs: Start = incoming boundary,
-    // Finish = outgoing boundary. Fall back to the junction the picker
-    // was opened from when no clip is selected.
-    val anchor = state.selectedClipId?.let { id -> mainClips.firstOrNull { it.id == id } } ?: fromClip
+    // Start = the incoming boundary, Finish = the outgoing boundary.
+    //
+    // Prince, 2 Jan 2027: "sirf Ending/Finish dikhta hai Starting nahi". The
+    // picker is normally opened by tapping a JUNCTION marker between clip A
+    // and clip B, and openTransitionPicker() clears the clip selection, so the
+    // anchor fell back to fromClip (= A). With A the first clip, previousClip
+    // was null and the Start tab was permanently dead — even though the tapped
+    // junction IS the Start of B. A junction A→B is simultaneously A's Finish
+    // and B's Start, so when the picker is opened from a junction BOTH tabs
+    // get that real, existing junction and both are usable. Without a junction
+    // (opened from a clip) the selected clip owns both tabs as before, and a
+    // genuinely missing neighbour shows the reason text instead of a dead tab.
+    val junctionFrom = fromClip
+    val junctionTo = toClip?.takeIf { to ->
+        junctionFrom != null && mainClips.indexOfFirst { it.id == to.id } ==
+            mainClips.indexOfFirst { it.id == junctionFrom.id } + 1
+    }
+    val openedFromJunction = junctionFrom != null && junctionTo != null
+    val selectedClip = state.selectedClipId?.let { id -> mainClips.firstOrNull { it.id == id } }
+    val anchor = if (openedFromJunction && selectedClip == null) junctionTo else (selectedClip ?: fromClip)
     val anchorIndex = anchor?.let { clip -> mainClips.indexOfFirst { it.id == clip.id } } ?: -1
     val previousClip = if (anchorIndex > 0) mainClips.getOrNull(anchorIndex - 1) else null
     val nextClip = if (anchorIndex >= 0) mainClips.getOrNull(anchorIndex + 1) else null
@@ -489,12 +505,6 @@ fun TransitionPickerOverlay(
             state.transitionPickerFromClipId != anchor.id
         ) com.apexstudio.app.data.transition.TransitionSide.START
         else com.apexstudio.app.data.transition.TransitionSide.FINISH
-    val boundaryFrom: com.apexstudio.app.domain.model.MediaClip? =
-        if (side == com.apexstudio.app.data.transition.TransitionSide.START) previousClip ?: anchor
-        else anchor ?: fromClip
-    val boundaryTo: com.apexstudio.app.domain.model.MediaClip? =
-        if (side == com.apexstudio.app.data.transition.TransitionSide.START) anchor ?: toClip
-        else nextClip ?: toClip
 
     BoxWithConstraints(
         modifier = Modifier
@@ -522,6 +532,9 @@ fun TransitionPickerOverlay(
                 side = side,
                 previousClip = previousClip,
                 nextClip = nextClip,
+                junction = if (openedFromJunction && selectedClip == null &&
+                    junctionFrom != null && junctionTo != null
+                ) junctionFrom to junctionTo else null,
                 allTransitions = project?.transitions.orEmpty(),
                 customPresets = project?.customTransitions.orEmpty(),
                 onApply = { fromId, toId, options ->
@@ -2385,6 +2398,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     }
     val mainPreviewClip = transitionPlan.entryAt(state.playerPositionMs)?.clip
         ?: timelinePreviewClip(state.project?.clips.orEmpty(), state.playerPositionMs)
+        // Playhead at the project end / inside a gap resolves to no clip;
+        // without a fallback the source player stays unbound and the black
+        // "Loading preview…" scrim latches even though the timeline has a clip.
+        ?: state.project?.clips.orEmpty().firstOrNull {
+            it.trackIndex == 0 && (it.type == ClipType.VIDEO || it.type == ClipType.IMAGE) &&
+                it.uri.isNotBlank() && it.trimEndMs > it.trimStartMs
+        }
     val sourceVideoWidth = state.videoWidth.takeIf { it > 0 }
         ?: previewPlayer?.videoSize?.width?.takeIf { it > 0 }
         ?: exoPlayer?.videoSize?.width?.takeIf { it > 0 }

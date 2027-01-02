@@ -814,6 +814,13 @@ fun TextPanelOverlay(
                         vm.applyMegaTextPreset(textClip.id, targetOverlayId, preset)
                     }
                 },
+                onApplyCapCutMotion = { preset ->
+                    val targetOverlayId = ensureStyleTargetOverlayId()
+                    if (textClip != null && targetOverlayId != null) {
+                        vm.applyCapCutTextMotion(textClip.id, targetOverlayId, preset)
+                    }
+                },
+                onApplyTextTemplate = { item -> vm.applyTextTemplateItem(item) },
                 onClose = {
                     vm.closeTextPanel()
                     onCloseWorkspace()

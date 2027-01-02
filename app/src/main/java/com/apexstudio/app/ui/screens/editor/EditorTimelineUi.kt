@@ -414,29 +414,18 @@ fun TimelineTrackArea(
             .fillMaxWidth()
             .background(EditorPalette.BgDeep)
     ) {
-        // Dedicated header row above the ruler so Snap / Keyframes / Zoom
-        // never overlap the 00:00 / 00:02 time labels.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(EditorPalette.Timeline.header)
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            TimelineChromeBar(
-                zoomPercent = (state.timelineZoom * 100).roundToInt(),
-                magneticSnapOn = state.magneticSnapping,
-                onToggleSnap = onToggleMagneticSnapping,
-                keyframeSubLanesOpen = keyframeSubLanesOpen,
-                onToggleKeyframeSubLanes = { keyframeSubLanesOpen = !keyframeSubLanesOpen },
-                onZoomIn = { onSetZoom((state.timelineZoom * 1.25f).coerceAtMost(TIMELINE_MAX_ZOOM)) },
-                onZoomOut = { onSetZoom((state.timelineZoom / 1.25f).coerceAtLeast(TIMELINE_MIN_ZOOM)) },
-                onZoomReset = { onSetZoom(1.0f) },
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(Modifier.width(4.dp))
-            if (showLayerControls) {
+        // No Snap / Keyframes / zoom-percent / link strip above the ruler
+        // (Prince order, 2 Jan 2027). Only the floating options menu stays,
+        // right-aligned so it never overlaps the 00:00 / 00:02 time labels.
+        if (showLayerControls) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(EditorPalette.Timeline.header)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End
+            ) {
                 TimelineOptionsMenuButton(
                     state = state,
                     focused = focused,

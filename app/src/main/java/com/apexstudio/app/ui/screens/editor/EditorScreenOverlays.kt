@@ -2385,6 +2385,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     }
     val mainPreviewClip = transitionPlan.entryAt(state.playerPositionMs)?.clip
         ?: timelinePreviewClip(state.project?.clips.orEmpty(), state.playerPositionMs)
+        // Playhead at the project end / inside a gap resolves to no clip;
+        // without a fallback the source player stays unbound and the black
+        // "Loading preview…" scrim latches even though the timeline has a clip.
+        ?: state.project?.clips.orEmpty().firstOrNull {
+            it.trackIndex == 0 && (it.type == ClipType.VIDEO || it.type == ClipType.IMAGE) &&
+                it.uri.isNotBlank() && it.trimEndMs > it.trimStartMs
+        }
     val sourceVideoWidth = state.videoWidth.takeIf { it > 0 }
         ?: previewPlayer?.videoSize?.width?.takeIf { it > 0 }
         ?: exoPlayer?.videoSize?.width?.takeIf { it > 0 }

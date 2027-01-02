@@ -28,7 +28,15 @@ import com.apexstudio.app.domain.model.StylisticEffectType
  */
 @UnstableApi
 class GpuStylisticGlEffect(
-    private val config: GpuFilterConfig
+    private val config: GpuFilterConfig,
+    // Live uniform providers for the PREVIEW chain: when supplied, the
+    // shader reads intensity/param/gamma per frame from these instead of
+    // the construction-time config, so slider drags update uniforms
+    // without reinstalling the whole GL chain. Export passes none and
+    // keeps the immutable config snapshot behaviour.
+    private val intensityProvider: (() -> Float)? = null,
+    private val paramProvider: (() -> Float)? = null,
+    private val gammaProvider: (() -> Float)? = null
 ) : GlEffect {
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
@@ -39,6 +47,36 @@ class GpuStylisticGlEffect(
         fun isNeeded(config: GpuFilterConfig): Boolean =
             (config.stylisticEffect != StylisticEffectType.NONE &&
                 config.stylisticIntensity > 0f) || config.gamma != 1f
+
+        /**
+         * Kinds whose look is ALREADY baked into the shared adjustments
+         * mapping ([com.apexstudio.app.domain.model.toVideoAdjustments] /
+         * toProjectExportAdjustments fold their intensity into vignette /
+         * temperature / tint / saturation / sharpness). Rendering the full
+         * stylistic shader for them as well double-applied the effect at
+         * export while preview applied it once.
+         */
+        val BAKED_INTO_ADJUSTMENT_KINDS: Set<StylisticEffectType> = setOf(
+            StylisticEffectType.VIGNETTE,
+            StylisticEffectType.SEPIA,
+            StylisticEffectType.SHARPEN
+        )
+
+        /**
+         * The config this stage should actually render, or null when the
+         * stage is not needed. Baked kinds are reduced to gamma-only (their
+         * look already rides the adjustments stage); every other kind and
+         * gamma pass through unchanged. Preview and export share this, so
+         * both apply each effect exactly once.
+         */
+        fun effectiveConfig(config: GpuFilterConfig): GpuFilterConfig? {
+            val effective = if (config.stylisticEffect in BAKED_INTO_ADJUSTMENT_KINDS) {
+                config.copy(stylisticEffect = StylisticEffectType.NONE)
+            } else {
+                config
+            }
+            return effective.takeIf { isNeeded(it) }
+        }
 
         /** Every stylistic kind the preview offers is export-rendered. */
         val SUPPORTED_KINDS: Set<StylisticEffectType> =
@@ -96,14 +134,19 @@ class GpuStylisticGlEffect(
                 } else {
                     glProgram.setIntUniform("uKind", config.stylisticEffect.ordinal)
                     glProgram.setFloatUniform(
-                        "uIntensity", config.stylisticIntensity.coerceIn(0f, 1f)
+                        "uIntensity",
+                        (intensityProvider?.invoke() ?: config.stylisticIntensity)
+                            .coerceIn(0f, 1f)
                     )
                     glProgram.setFloatUniform(
-                        "uParam", config.effectParam.coerceIn(0f, 1f)
+                        "uParam",
+                        (paramProvider?.invoke() ?: config.effectParam)
+                            .coerceIn(0f, 1f)
                     )
                 }
                 glProgram.setFloatUniform(
-                    "uGamma", config.gamma.coerceIn(0.2f, 3f)
+                    "uGamma",
+                    (gammaProvider?.invoke() ?: config.gamma).coerceIn(0.2f, 3f)
                 )
                 glProgram.setFloatsUniform(
                     "uTexelSize",

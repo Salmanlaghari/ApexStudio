@@ -37,25 +37,38 @@ class EditorPreviewEffectsTest {
         assertTrue(shouldRenderComposeGrade(isPhotoClip = true, lutCompareMode = false))
         assertTrue(shouldRenderComposeGrade(isPhotoClip = false, lutCompareMode = true))
         assertFalse(shouldRenderComposeGrade(isPhotoClip = false, lutCompareMode = false))
-        // Active filter shows LUT in preview for video clips so preview=export.
-        assertTrue(shouldRenderComposeGrade(isPhotoClip = false, lutCompareMode = false, hasActiveFilter = true))
+        // Video + active global filter renders the REAL LUT once through
+        // the Media3 chain; the old extra Compose wash double-applied it
+        // and made the preview stronger than the export.
+        assertFalse(shouldRenderComposeGrade(isPhotoClip = false, lutCompareMode = false, hasActiveFilter = true))
         assertTrue(shouldRenderComposeFx(isPhotoClip = true))
         assertFalse(shouldRenderComposeFx(isPhotoClip = false))
     }
 
     @Test
-    fun `gpu configs use media3 only when their active operations match export`() {
+    fun `every resolvable GPU config renders in media3 on video`() {
         val supported = GpuFilterConfig(brightness = 0.2f, saturation = 1.3f)
         assertTrue(gpuFilterConfigUsesMedia3(supported))
-        assertFalse(gpuFilterConfigUsesMedia3(GpuFilterConfig(gamma = 1.2f)))
-        assertFalse(gpuFilterConfigUsesMedia3(GpuFilterConfig(
-            stylisticEffect = StylisticEffectType.HALFTONE
-        )))
-        assertFalse(gpuFilterConfigUsesMedia3(GpuFilterConfig(activeProfileId = "film")))
+        // Gamma, all stylistic kinds and profile configs now render through
+        // GpuStylisticGlEffect / the adjustments stage in the preview GL
+        // chain — the same shaders export uses — so none of them forces
+        // the fake Compose canvas overlay on video anymore.
+        assertTrue(gpuFilterConfigUsesMedia3(GpuFilterConfig(gamma = 1.2f)))
+        StylisticEffectType.entries.forEach { kind ->
+            assertTrue(
+                "stylistic $kind must be Media3-representable now",
+                gpuFilterConfigUsesMedia3(GpuFilterConfig(stylisticEffect = kind))
+            )
+        }
+        assertTrue(gpuFilterConfigUsesMedia3(GpuFilterConfig(activeProfileId = "film")))
+        // Only an unresolvable preset id still falls back to Compose.
+        assertFalse(gpuFilterConfigUsesMedia3(GpuFilterConfig(filterPresetId = "missing-preset")))
 
         assertFalse(shouldRenderComposeGpuFilter(false, false, supported))
+        assertFalse(shouldRenderComposeGpuFilter(false, false, GpuFilterConfig(gamma = 1.2f)))
         assertTrue(shouldRenderComposeGpuFilter(false, true, supported))
         assertTrue(shouldRenderComposeGpuFilter(true, false, supported))
+        assertTrue(shouldRenderComposeGpuFilter(false, false, GpuFilterConfig(filterPresetId = "missing-preset")))
     }
 
     @Test

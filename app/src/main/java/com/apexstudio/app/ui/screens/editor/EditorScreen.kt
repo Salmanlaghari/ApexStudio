@@ -1142,6 +1142,24 @@ private fun EditorScreenContent(
         java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig.beauty)
     }
     SideEffect { liveBeautySettings.set(previewGpuFilterConfig.beauty) }
+    // Live stylistic/gamma slider values, read per frame by the preview
+    // GpuStylisticGlEffect providers so intensity/param/gamma drags are
+    // uniform-only — the GL chain reinstalls only when the stylistic
+    // kind or the on/off state changes (gpuFilterConfigPreviewKey).
+    val liveStylisticIntensity = remember {
+        java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig.stylisticIntensity)
+    }
+    val liveStylisticParam = remember {
+        java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig.effectParam)
+    }
+    val liveStylisticGamma = remember {
+        java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig.gamma)
+    }
+    SideEffect {
+        liveStylisticIntensity.set(previewGpuFilterConfig.stylisticIntensity)
+        liveStylisticParam.set(previewGpuFilterConfig.effectParam)
+        liveStylisticGamma.set(previewGpuFilterConfig.gamma)
+    }
     // Live grade slider values (Temperature/Tint/Exposure/Contrast/
     // Saturation/...), read per frame by AdjustmentsGlEffect providers
     // so dragging a Colour slider changes the preview immediately
@@ -1475,6 +1493,25 @@ private fun EditorScreenContent(
                     },
                     settingsProvider = { liveBeautySettings.get() }
                 )?.let { add(it) }
+                // Stylistic kinds + gamma: the SAME GlEffect as export, so
+                // the live video preview shows real shader pixels for every
+                // one of the 19 kinds and the gamma slider. Previously
+                // these drew a fake Compose canvas overlay on video while
+                // the real shader only ran at export (preview != export).
+                // VIGNETTE/SEPIA/SHARPEN are already baked into the
+                // adjustments stage above; effectiveConfig reduces them to
+                // gamma-only so nothing renders twice. Live providers keep
+                // intensity/param/gamma drags uniform-only per frame.
+                com.apexstudio.app.data.filter.GpuStylisticGlEffect
+                    .effectiveConfig(previewGpuFilterConfig)
+                    ?.let { stylisticConfig ->
+                        add(com.apexstudio.app.data.filter.GpuStylisticGlEffect(
+                            stylisticConfig,
+                            intensityProvider = { liveStylisticIntensity.get() },
+                            paramProvider = { liveStylisticParam.get() },
+                            gammaProvider = { liveStylisticGamma.get() }
+                        ))
+                    }
             }
             if (!state.lutCompareMode && activePreset != null) {
                 add(
@@ -1817,6 +1854,13 @@ private fun EditorScreenContent(
                         clipGpuConfig.beauty,
                         com.apexstudio.app.data.ar.BeautyFaceCache.get(clip.id, clip.uri)
                     )?.let(::add)
+                    // Stylistic kinds + gamma render through the same
+                    // GpuStylisticGlEffect as the main preview and export,
+                    // so transition playback keeps the clip's real look
+                    // instead of hard-cutting to an unstyled frame.
+                    com.apexstudio.app.data.filter.GpuStylisticGlEffect
+                        .effectiveConfig(clipGpuConfig)
+                        ?.let { add(com.apexstudio.app.data.filter.GpuStylisticGlEffect(it)) }
                 }
                 if (!state.lutCompareMode && activePreset != null) {
                     add(com.apexstudio.app.data.filter.LutFilterGlEffect(

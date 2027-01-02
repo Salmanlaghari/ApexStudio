@@ -57,37 +57,43 @@ internal fun mergeEditorPreviewEffects(
     editorGradeEffects: List<Effect>,
 ): List<Effect> = geometryAndWorkspaceEffects + editorGradeEffects
 
-/** Compose grading remains the photo path, the explicit video A/B compare fallback, and the active-filter path so preview matches export. */
+/**
+ * Compose grading remains the photo path and the explicit video A/B
+ * compare fallback. Video with an active global filter renders the real
+ * LUT once through the Media3 chain (EditorScreen installs
+ * LutFilterGlEffect for exactly that condition) — the extra Compose wash
+ * that `hasActiveFilter` used to force here double-applied the LUT and
+ * made the preview visibly stronger than the export.
+ */
 internal fun shouldRenderComposeGrade(isPhotoClip: Boolean, lutCompareMode: Boolean, hasActiveFilter: Boolean = false): Boolean =
-    isPhotoClip || lutCompareMode || hasActiveFilter
+    isPhotoClip || lutCompareMode
 
 /** Video FX are processed by Media3; photos retain their Compose FX path. */
 internal fun shouldRenderComposeFx(isPhotoClip: Boolean): Boolean = isPhotoClip
 
 /**
  * True when the transition-composition preview can represent this
- * config in Media3. Profile configs are representable (their grade
- * fields render through AdjustmentsGlEffect); only gamma and
- * unsupported stylistic kinds still block it.
+ * config in Media3. Since the transition chain gained the same
+ * GpuStylisticGlEffect stage as the main preview, every config renders
+ * for real there — gamma and all stylistic kinds included — so nothing
+ * blocks the composition preview anymore. The parameter is kept for
+ * call-site compatibility.
  */
-internal fun gpuFilterConfigTransitionRepresentable(config: GpuFilterConfig): Boolean =
-    config.isDefault || (config.gamma == 1f && config.stylisticEffect in setOf(
-        StylisticEffectType.NONE,
-        StylisticEffectType.VIGNETTE,
-        StylisticEffectType.SEPIA,
-        StylisticEffectType.SHARPEN,
-    ))
+@Suppress("UNUSED_PARAMETER")
+internal fun gpuFilterConfigTransitionRepresentable(config: GpuFilterConfig): Boolean = true
 
-/** GPU filter configs use Media3 only when every active operation is export-parity supported. */
+/**
+ * GPU filter configs use Media3 when their preset (if any) is resolvable.
+ * Stylistic kinds and gamma no longer force the Compose approximation on
+ * video: they now render through GpuStylisticGlEffect inside the preview
+ * GL chain — the SAME shader export uses — and profile grades have rendered
+ * through the AdjustmentsGlEffect stage since 19 Dec. The old gate sent
+ * 15 of 19 stylistic kinds plus every gamma edit to a fake Compose canvas
+ * overlay that never touched the actual video pixels, while export applied
+ * the real shader (preview != export).
+ */
 internal fun gpuFilterConfigUsesMedia3(config: GpuFilterConfig): Boolean {
-    val presetSupported = config.filterPresetId == null || FilterManifest.presetById(config.filterPresetId) != null
-    val stylisticSupported = config.stylisticEffect in setOf(
-        StylisticEffectType.NONE,
-        StylisticEffectType.VIGNETTE,
-        StylisticEffectType.SEPIA,
-        StylisticEffectType.SHARPEN,
-    )
-    return presetSupported && config.activeProfileId == null && config.gamma == 1f && stylisticSupported
+    return config.filterPresetId == null || FilterManifest.presetById(config.filterPresetId) != null
 }
 
 /**
@@ -145,10 +151,21 @@ internal fun gpuFilterConfigPreviewKey(config: GpuFilterConfig): GpuFilterConfig
         colorMatch = if (config.colorMatch != null) {
             com.apexstudio.app.domain.model.ColorMatchProfile(id = "colour-match")
         } else null,
-        colorMatchIntensity = 1f
+        colorMatchIntensity = 1f,
+        // Stylistic intensity / effect param / gamma values are live
+        // uniforms now (GpuStylisticGlEffect providers). Only the kind and
+        // the on/off transitions stay structural, so dragging those
+        // sliders updates the shader per frame instead of reinstalling
+        // the whole GL chain on every tick.
+        stylisticIntensity = if (config.stylisticEffect != StylisticEffectType.NONE &&
+            config.stylisticIntensity > 0f
+        ) 1f else 0f,
+        effectParam = 0.5f,
+        gamma = if (config.gamma != 1f) GAMMA_STAGE_MARKER else 1f
     )
 
 private const val GRADE_STAGE_MARKER = 0.001f
+private const val GAMMA_STAGE_MARKER = 1.0001f
 
 /** Keep the legacy visual fallback for photos, A/B compare, and GPU-only profile/shader modes. */
 internal fun shouldRenderComposeGpuFilter(

@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +25,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -48,6 +51,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,7 +68,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -76,9 +82,14 @@ import com.apexstudio.app.data.cache.CacheBudgetManager
 import com.apexstudio.app.data.cache.PerformanceCacheManager
 import com.apexstudio.app.data.magic.MagicStudioDesign
 import com.apexstudio.app.data.packs.download.PackManifestRepo
+import com.apexstudio.app.data.export.WatermarkPngBitmapStore
 import com.apexstudio.app.data.preview.PreviewQualityOptions
 import com.apexstudio.app.data.social.SocialLink
 import com.apexstudio.app.data.social.SocialLinks
+import com.apexstudio.app.domain.model.WatermarkAnimation
+import com.apexstudio.app.domain.model.WatermarkPosition
+import com.apexstudio.app.domain.model.WatermarkPngDesigns
+import com.apexstudio.app.domain.model.WatermarkSettings
 import com.apexstudio.app.ui.components.AppTopBar
 import com.apexstudio.app.ui.components.BuildIdentity
 import com.apexstudio.app.ui.components.BuildIdentityDialog
@@ -128,6 +139,8 @@ fun SettingsScreen(
     val magicDesign by magicDesignFlow.collectAsState(initial = MagicStudioDesign.TABLE)
     val lowEndModeFlow = remember(context) { SettingsPreferences.lowEndPerformanceMode(context) }
     val lowEndMode by lowEndModeFlow.collectAsState(initial = false)
+    val watermarkPrefsFlow = remember(context) { SettingsPreferences.watermarkPrefs(context) }
+    val watermarkPrefs by watermarkPrefsFlow.collectAsState(initial = WatermarkPrefs())
     var cacheUsageBytes by remember { mutableStateOf<Long?>(null) }
     var cacheMessage by remember { mutableStateOf<String?>(null) }
 
@@ -496,8 +509,227 @@ fun SettingsScreen(
                         "uses a smaller cache, and runs RAM/storage checks before export. " +
                         "Export keeps your chosen resolution/quality and saved effect settings. " +
                         "It is manual and remembered across restarts.",
-)
-              SettingsSectionTitle("Premium editor options")
+                )
+                Spacer(Modifier.height(14.dp))
+                SettingsSectionTitle("Watermark")
+                Text(
+                    "ApexStudio PNG watermark shown in the preview and baked into every export. " +
+                        "A default PNG design is already selected; pick any design, position and size below. " +
+                        "Sharing through Android's share sheet removes it for that export only.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(Modifier.height(8.dp))
+                VideoToggleRow(
+                    title = "Watermark on",
+                    subtitle = if (watermarkPrefs.enabled) {
+                        "PNG design selected: ${watermarkPrefs.pngDesignId.removePrefix("png_")}"
+                    } else {
+                        "Watermark is off: nothing is drawn or exported."
+                    },
+                    checked = watermarkPrefs.enabled,
+                    testTag = "settings-watermark-enabled",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setWatermarkEnabled(context, enabled) }
+                    }
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "PNG design",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(WatermarkPngDesigns.all, key = { it.id }) { design ->
+                        val selected = watermarkPrefs.pngDesignId == design.id
+                        Column(
+                            modifier = Modifier
+                                .width(104.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .border(
+                                    if (selected) 2.dp else 1.dp,
+                                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .clickable {
+                                    scope.launch { SettingsPreferences.setWatermarkDesign(context, design.id) }
+                                }
+                                .padding(6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            val previewBmp = remember(design.id) {
+                                WatermarkPngBitmapStore.bitmap(context, design)
+                            }
+                            if (previewBmp != null) {
+                                Image(
+                                    bitmap = previewBmp.asImageBitmap(),
+                                    contentDescription = design.label,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxWidth().height(34.dp)
+                                )
+                            }
+                            Text(
+                                text = design.label + if (selected) " ✓" else "",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Position",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    WatermarkPosition.all.forEach { pos ->
+                        val selected = watermarkPrefs.position == pos
+                        val shortLabel = when (pos) {
+                            WatermarkPosition.TOP_LEFT -> "Top L"
+                            WatermarkPosition.TOP_RIGHT -> "Top R"
+                            WatermarkPosition.BOTTOM_LEFT -> "Bottom L"
+                            WatermarkPosition.BOTTOM_RIGHT -> "Bottom R"
+                            else -> "Centre"
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .clickable {
+                                    scope.launch { SettingsPreferences.setWatermarkPosition(context, pos) }
+                                }
+                                .padding(vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = shortLabel,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Size",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.width(64.dp)
+                    )
+                    Slider(
+                        value = watermarkPrefs.size,
+                        onValueChange = { v ->
+                            scope.launch { SettingsPreferences.setWatermarkSize(context, v) }
+                        },
+                        valueRange = WatermarkSettings.SIZE_MIN..WatermarkSettings.SIZE_MAX,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "%.2fx".format(watermarkPrefs.size),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.width(44.dp)
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Opacity",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.width(64.dp)
+                    )
+                    Slider(
+                        value = watermarkPrefs.opacity,
+                        onValueChange = { v ->
+                            scope.launch { SettingsPreferences.setWatermarkOpacity(context, v) }
+                        },
+                        valueRange = WatermarkSettings.OPACITY_MIN..WatermarkSettings.OPACITY_MAX,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "${(watermarkPrefs.opacity * 100).toInt()}%",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.width(44.dp)
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Padding",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.width(64.dp)
+                    )
+                    Slider(
+                        value = watermarkPrefs.padding,
+                        onValueChange = { v ->
+                            scope.launch { SettingsPreferences.setWatermarkPadding(context, v) }
+                        },
+                        valueRange = WatermarkSettings.PADDING_MIN..WatermarkSettings.PADDING_MAX,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "${(watermarkPrefs.padding * 100).toInt()}%",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.width(44.dp)
+                    )
+                }
+                Text(
+                    "Animation",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(WatermarkAnimation.entries.toList()) { anim ->
+                        val id = anim.name.lowercase()
+                        val selected = watermarkPrefs.animation.equals(id, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .clickable {
+                                    scope.launch { SettingsPreferences.setWatermarkAnimation(context, id) }
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = anim.label(),
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                SettingsSectionTitle("Premium editor options")
                 Text(
                     "Turn editor features on or off. Off hides/disables that tool in the editor; " +
                         "nothing is deleted and you can turn it back on anytime.",

@@ -3361,13 +3361,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 modifier = Modifier.fillMaxSize(),
                 onTap = { vm.openSignaturePanel() }
             )
-            // Export parity: the ApexStudio corner watermark that the export
-            // engine bakes in is visible in the live editor preview too.
-            // Default copy is "ApexStudio" (see APEX_WATERMARK_DEFAULT_TEXT).
-            if (exportState.settings.apexWatermarkEnabled) {
-                com.apexstudio.app.ui.screens.export.ApexWatermarkPreviewOverlay(Modifier.fillMaxSize())
-            }
-            // User watermark layer (Watermark tool): live preview matches export.
+            // ApexStudio PNG watermark (Settings > Watermark): the single
+            // watermark layer, previewed with the same design/geometry/opacity
+            // the export bakes. The old tiny corner text watermark is gone.
+            // User watermark layer: live preview matches export.
             UserWatermarkPreviewOverlay(state = state, modifier = Modifier.fillMaxSize())
         }
 

@@ -31,6 +31,13 @@ internal fun EditorViewModel.setWatermarkEnabled(enabled: Boolean) {
     updateWatermarkSettings { it.copy(enabled = enabled) }
 }
 
+/** Applies the global Settings > Watermark choices to the open project. */
+internal fun EditorViewModel.applyWatermarkPrefs(
+    prefs: com.apexstudio.app.ui.screens.settings.WatermarkPrefs
+) {
+    updateWatermarkSettings { current -> prefs.toSettings(current) }
+}
+
 internal fun EditorViewModel.setWatermarkPreset(presetId: String) {
     val preset = WatermarkPresets.find(presetId)
     if (preset == null) return

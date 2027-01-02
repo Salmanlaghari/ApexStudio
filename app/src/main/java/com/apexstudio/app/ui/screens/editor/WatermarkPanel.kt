@@ -1,11 +1,13 @@
 package com.apexstudio.app.ui.screens.editor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -30,11 +32,19 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -60,6 +70,10 @@ import com.apexstudio.app.domain.model.WatermarkPngDesigns
 import com.apexstudio.app.domain.model.WatermarkPresets
 import com.apexstudio.app.domain.model.WatermarkSettings
 import com.apexstudio.app.domain.model.WATERMARK_NONE_ID
+import com.apexstudio.app.data.export.WatermarkPngBitmapStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.WatermarkAnimations
@@ -687,10 +701,11 @@ fun WatermarkPreview(
 }
 
 /**
- * Live preview overlay: draws the user watermark over the video preview using the
- * same normalised geometry as export ([WatermarkLayout.origin]), so the preview
- * matches the baked export. Supports preview animation (fade/slide/pulse/shimmer/bounce).
- * Export bakes the design statically — see README for the animation-export limitation.
+ * Live preview overlay for the ApexStudio watermark. Draws the SAME rendered
+ * PNG design bitmap, at the SAME normalised box geometry, position, opacity and
+ * animation state the export bakes ([WatermarkLayout.imageBox/origin/frameState]).
+ * The old overlay drew a tiny purple placeholder box with an emoji, which is
+ * why the PNG design never matched the exported output (Prince, 2 Jan 2027).
  */
 @Composable
 fun UserWatermarkPreviewOverlay(
@@ -698,83 +713,107 @@ fun UserWatermarkPreviewOverlay(
     modifier: Modifier = Modifier
 ) {
     val project = state.project ?: return
-    val settings = project.watermark.sanitized()
+    WatermarkLayerPreview(project.watermark, modifier)
+}
+
+/** Draws one watermark layer over the current bounds; shared by editor and export previews. */
+@Composable
+fun WatermarkLayerPreview(
+    rawSettings: WatermarkSettings,
+    modifier: Modifier = Modifier
+) {
+    val settings = rawSettings.sanitized()
     if (!settings.enabled || settings.presetId == WATERMARK_NONE_ID) return
-
-    // Preview animation clock driven by elapsed real time.
-    val startTime = remember { System.currentTimeMillis() }
-    val elapsedMs = (System.currentTimeMillis() - startTime).coerceAtLeast(0L)
-    val durationMs = settings.animationDurationMs.coerceAtLeast(1L)
-    val cycle = (elapsedMs % durationMs).toFloat() / durationMs.toFloat()
-    val speed = settings.animationSpeed.coerceAtLeast(0.01f)
-    val phase = (cycle * speed).coerceIn(0f, 1f)
-
-    val currentAnim = WatermarkAnimation.entries.firstOrNull { it.name.equals(settings.animation, ignoreCase = true) } ?: WatermarkAnimation.NONE
-    val alpha = when (currentAnim) {
-        WatermarkAnimation.NONE -> settings.opacity
-        WatermarkAnimation.FADE -> {
-            // fade in/out over the cycle
-            val a = if (phase < 0.5f) phase * 2f else (1f - phase) * 2f
-            settings.opacity * a
-        }
-        WatermarkAnimation.SLIDE -> settings.opacity
-        WatermarkAnimation.PULSE -> {
-            val s = 1f + 0.25f * kotlin.math.sin(phase * 2 * kotlin.math.PI).toFloat()
-            settings.opacity * s.coerceIn(0f, 1f)
-        }
-        WatermarkAnimation.SHIMMER -> settings.opacity
-        WatermarkAnimation.BOUNCE -> {
-            val s = 1f + 0.2f * kotlin.math.sin(phase * 2 * kotlin.math.PI).toFloat()
-            settings.opacity * s.coerceIn(0f, 1f)
-        }
-    }.coerceIn(0f, 1f)
-
-    val boxDp = (settings.size.coerceIn(WatermarkSettings.SIZE_MIN, WatermarkSettings.SIZE_MAX) * 26f).coerceAtLeast(10f)
-    val padDp = settings.padding * 32f
-    val align = when (settings.position) {
-        WatermarkPosition.TOP_LEFT -> Alignment.TopStart
-        WatermarkPosition.TOP_RIGHT -> Alignment.TopEnd
-        WatermarkPosition.BOTTOM_LEFT -> Alignment.BottomStart
-        WatermarkPosition.BOTTOM_RIGHT -> Alignment.BottomEnd
-        WatermarkPosition.CENTRE -> Alignment.Center
-        else -> Alignment.Center
-    }
-    // Slide offset for SLIDE animation.
-    val slideOffset = when (currentAnim) {
-        WatermarkAnimation.SLIDE -> {
-            val from = when (settings.position) {
-                WatermarkPosition.TOP_LEFT, WatermarkPosition.BOTTOM_LEFT -> -boxDp
-                WatermarkPosition.TOP_RIGHT, WatermarkPosition.BOTTOM_RIGHT -> boxDp
-                else -> 0f
-            }
-            (1f - phase) * from
-        }
-        else -> 0f
-    }
-
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .align(align)
-                .padding(padDp.dp)
-                .size(boxDp.dp, boxDp.dp)
-                .offset(x = if (slideOffset != 0f) slideOffset.dp else 0.dp, y = 0.dp)
-                .background(ApexPalette.NeonPurple.copy(alpha = alpha))
-                .clip(RoundedCornerShape(4.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (settings.kind == WatermarkKind.CUSTOM && settings.customPngUri != null) {
-                Text(text = "🖼", style = MaterialTheme.typography.bodyLarge, color = Color.White)
-            } else if (settings.kind == WatermarkKind.PNG) {
-                Text(text = "🖼", style = MaterialTheme.typography.bodyLarge, color = Color.White)
-            } else {
-                Text(
-                    text = settings.text.take(14),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White
-                )
+    val context = LocalContext.current
+    val design = settings.selectedPngDesign()
+    val bitmap by produceState<android.graphics.Bitmap?>(
+        initialValue = null,
+        settings.kind, settings.pngDesignId, settings.customPngUri
+    ) {
+        value = withContext(Dispatchers.IO) {
+            when (settings.kind) {
+                WatermarkKind.CUSTOM -> decodeWatermarkPreviewBitmap(context, settings.customPngUri)
+                else -> design?.let { WatermarkPngBitmapStore.bitmap(context, it) }
             }
         }
+    }
+
+    val currentAnim = remember(settings.animation) { WatermarkLayout.animationOf(settings) }
+    var nowMs by remember { mutableLongStateOf(android.os.SystemClock.uptimeMillis()) }
+    LaunchedEffect(currentAnim, settings.enabled) {
+        if (currentAnim == WatermarkAnimation.NONE) return@LaunchedEffect
+        while (true) {
+            nowMs = android.os.SystemClock.uptimeMillis()
+            delay(16L)
+        }
+    }
+    val frame = WatermarkLayout.frameState(
+        settings, if (currentAnim == WatermarkAnimation.NONE) 0L else nowMs
+    )
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val frameW = maxWidth.value
+        val frameH = maxHeight.value
+        if (frameW <= 0f || frameH <= 0f) return@BoxWithConstraints
+        val bmp = bitmap
+        if (settings.isImageKind() && bmp != null && !bmp.isRecycled && bmp.width > 0) {
+            val aspect = bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat()
+            val (bw, bh) = WatermarkLayout.imageBox(settings.size, aspect)
+            val (ox, oy) = WatermarkLayout.origin(settings.position, settings.padding, bw, bh)
+            val wDp = (bw * frameW).coerceAtLeast(1f)
+            val hDp = (bh * frameH).coerceAtLeast(1f)
+            val cx = (ox + bw / 2f + frame.translateX) * frameW
+            val cy = (oy + bh / 2f) * frameH
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = "ApexStudio watermark",
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier
+                    .offset(x = (cx - wDp / 2f).dp, y = (cy - hDp / 2f).dp)
+                    .size(wDp.dp, hDp.dp)
+                    .graphicsLayer {
+                        alpha = frame.alpha.coerceIn(0f, 1f)
+                        scaleX = frame.scale
+                        scaleY = frame.scale
+                    }
+            )
+        } else {
+            // Text watermark (legacy Text kind), same normalised placement.
+            val bw = WatermarkLayout.baseBox(settings.size)
+            val bh = bw * 0.35f
+            val (ox, oy) = WatermarkLayout.origin(settings.position, settings.padding, bw, bh)
+            Text(
+                text = settings.text.ifEmpty { "ApexStudio" },
+                color = Color.White.copy(alpha = frame.alpha.coerceIn(0f, 1f)),
+                fontSize = (bh * frameH * 0.85f).coerceIn(8f, 48f).sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier
+                    .offset(x = ((ox + frame.translateX) * frameW).dp, y = (oy * frameH).dp)
+                    .graphicsLayer {
+                        scaleX = frame.scale
+                        scaleY = frame.scale
+                    }
+            )
+        }
+    }
+}
+
+private fun decodeWatermarkPreviewBitmap(
+    context: android.content.Context,
+    uri: String?
+): android.graphics.Bitmap? {
+    if (uri.isNullOrBlank()) return null
+    return try {
+        val parsed = android.net.Uri.parse(uri)
+        when {
+            uri.startsWith("/") -> android.graphics.BitmapFactory.decodeFile(uri)
+            parsed.scheme == "file" -> android.graphics.BitmapFactory.decodeFile(parsed.path)
+            else -> context.contentResolver.openInputStream(parsed)
+                ?.use { android.graphics.BitmapFactory.decodeStream(it) }
+        }
+    } catch (e: Exception) {
+        null
     }
 }
 

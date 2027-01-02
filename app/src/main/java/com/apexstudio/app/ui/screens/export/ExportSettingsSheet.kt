@@ -1181,26 +1181,25 @@ private fun ExportPreviewBox(
     }
 }
 
-/** Preview copy of the exported ApexStudio corner watermark (top-right, small). */
+/**
+ * Preview copy of the ApexStudio watermark baked into the export. Uses the
+ * Settings > Watermark PNG design/position/size/animation, i.e. the same
+ * [com.apexstudio.app.ui.screens.editor.WatermarkLayerPreview] the editor uses,
+ * instead of the old tiny corner text (Prince, 2 Jan 2027).
+ */
 @Composable
 internal fun ApexWatermarkPreviewOverlay(modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier = modifier) {
-        val padHorizontal = (maxWidth.value * 0.015f).coerceAtLeast(2f)
-        val padVertical = (maxHeight.value * 0.01f).coerceAtLeast(1f)
-        val fontSize = (maxHeight.value * 0.015f).coerceIn(4f, 8f).sp
-        Text(
-            text = APEX_WATERMARK_DEFAULT_TEXT,
-            color = Color.White.copy(alpha = 0.86f),
-            fontSize = fontSize,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(end = padHorizontal.dp, bottom = padVertical.dp)
-                .background(Color.Black.copy(alpha = 0.28f), RoundedCornerShape(3.dp))
-                .padding(horizontal = 2.dp, vertical = 1.dp)
-        )
+    val context = LocalContext.current
+    val prefsFlow = remember(context) {
+        com.apexstudio.app.ui.screens.settings.SettingsPreferences.watermarkPrefs(context)
     }
+    val prefs by prefsFlow.collectAsStateWithLifecycle(
+        initialValue = com.apexstudio.app.ui.screens.settings.WatermarkPrefs()
+    )
+    com.apexstudio.app.ui.screens.editor.WatermarkLayerPreview(
+        rawSettings = prefs.toSettings(),
+        modifier = modifier
+    )
 }
 
 private fun fallbackResolutionMessage(

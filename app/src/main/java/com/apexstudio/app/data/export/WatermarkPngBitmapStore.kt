@@ -24,6 +24,24 @@ import java.io.FileOutputStream
 object WatermarkPngBitmapStore {
     private const val CACHE_NAME = "apex_watermark_design_%s.png"
 
+    private val memoryCache = android.util.LruCache<String, Bitmap>(8)
+
+    /**
+     * Returns the rendered PNG bitmap of [design] for the live preview.
+     * Cached per design id; the preview and export both draw this same bitmap.
+     */
+    fun bitmap(context: Context, design: WatermarkPngDesign): Bitmap? {
+        memoryCache.get(design.id)?.let { cached ->
+            if (!cached.isRecycled) return cached
+            memoryCache.remove(design.id)
+        }
+        return try {
+            renderBitmap(design).also { memoryCache.put(design.id, it) }
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
     /** Returns a file:// URI for the rendered PNG of [design], generating it if needed. */
     fun renderedUri(context: Context, design: WatermarkPngDesign): String {
         val file = File(context.cacheDir, CACHE_NAME.format(design.id))
@@ -98,6 +116,15 @@ object WatermarkPngBitmapStore {
             paint.color = base
             paint.alpha = 64
             canvas.drawRoundRect(rect, 14f, 14f, paint)
+        } else if (design.style == "gradient") {
+            paint.style = Paint.Style.FILL
+            paint.shader = android.graphics.LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                Color.parseColor("#7F52FF"), Color.parseColor("#00C2FF"),
+                android.graphics.Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(rect, 20f, 20f, paint)
+            paint.shader = null
         } else if (design.style == "neon") {
             paint.style = Paint.Style.FILL
             paint.color = Color.TRANSPARENT

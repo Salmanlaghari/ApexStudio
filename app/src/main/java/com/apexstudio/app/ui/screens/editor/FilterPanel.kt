@@ -259,6 +259,7 @@ fun FilterPanel(
                 Box(
                     modifier = Modifier
                         .testTag("filter-card-original")
+                        .semantics { onClick { onFilterSelected(null); true } }
                         .clickable { onFilterSelected(null) }
                 ) {
                     FilterCard(
@@ -275,6 +276,17 @@ fun FilterPanel(
                 Box(
                     modifier = Modifier
                         .testTag("filter-card-${preset.id}")
+                        .semantics {
+                            onClick {
+                                onFilterSelected(preset.id)
+                                runCatching {
+                                    val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
+                                    recentIds = updatedRecents
+                                    FilterUsageStore.saveRecents(context, updatedRecents)
+                                }
+                                true
+                            }
+                        }
                         .clickable {
                             onFilterSelected(preset.id)
                             runCatching {
@@ -625,6 +637,7 @@ private fun FilterCard(
                 IconButton(
                     onClick = onToggleFavourite,
                     modifier = Modifier
+                        .size(36.dp)
                         .align(Alignment.TopStart)
                         .testTag("filter-fav-$filterId")
                         .semantics {

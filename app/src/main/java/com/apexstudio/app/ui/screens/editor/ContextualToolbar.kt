@@ -380,7 +380,8 @@ fun ContextualBottomToolbar(
         CtxToolItem("Add Image", Icons.Default.Image, tint = ApexPalette.NeonCyan, onClick = onAddOverlayImage),
         CtxToolItem("Add Video", Icons.Default.VideoLibrary, tint = ApexPalette.NeonCyan, onClick = onAddOverlayVideo),
         CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onAi),
-        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.MUSIC }),
+        // More > Music is the direct music route; the primary bar keeps the grouped Music sheet.
+        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onMusic),
         CtxToolItem("Face Track", Icons.Default.CenterFocusStrong, tint = ApexPalette.NeonCyan, onClick = onFaceTrack),
         CtxToolItem("Chroma Key", Icons.Default.Colorize, tint = ApexPalette.NeonCyan, onClick = onChromaKey),
         CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask),

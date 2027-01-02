@@ -149,7 +149,7 @@ object ApexTemplateCatalog {
     }
 
     /** All invariants for ONE template; empty list = safe to preview/export. */
-    @OptIn(UnstableApi::class)
+    @UnstableApi
     fun reasonsFor(t: ApexTemplate): MutableList<String> {
         val r = mutableListOf<String>()
         if (t.id.isBlank()) r += "blank id"

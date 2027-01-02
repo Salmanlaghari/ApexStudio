@@ -2,17 +2,20 @@ package com.apexstudio.app.ui.screens.editor
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.runtime.withFrameMillis
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -20,25 +23,29 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.apexstudio.app.data.export.buildBoundedTransitionPreviewSample
-import com.apexstudio.app.data.export.loadTransitionStillPreview
 import com.apexstudio.app.data.export.ProjectTransitionTimeline
 import com.apexstudio.app.data.export.TransitionStillPreview
+import com.apexstudio.app.data.export.buildBoundedTransitionPreviewSample
+import com.apexstudio.app.data.export.loadTransitionStillPreview
 import com.apexstudio.app.data.transition.TransitionApplyOptions
 import com.apexstudio.app.data.transition.TransitionEngine
 import com.apexstudio.app.data.transition.TransitionPreset
@@ -50,21 +57,27 @@ import com.apexstudio.app.domain.model.CustomTransitionPreset
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /**
  * Unified transition picker.
  *
- * One catalogue ([TransitionEngine] / [TransitionPresetLibrary]) drives the
- * grid, the live preview and the export plan. Every card renders the real
- * transition on the user's adjacent clip frames (or a bright demo pair when
- * those cannot be decoded), and the preview above renders the same engine
- * request that export uses.
+ * Layout (Prince, 2 Jan 2027): the sheet is at most ~46% of the screen,
+ * header + Start/Finish tabs + compact preview + two compact sliders +
+ * one search row are fixed, and the whole transition catalogue lives in
+ * the weighted grid BELOW them. The old fixed 58% sheet had ~600dp of
+ * non-scrollable chrome, so the weighted grid collapsed to zero height
+ * and only the selected preview card (Cross Dissolve) ever showed.
  *
  * Start/Finish tabs edit the selected clip's incoming and outgoing
- * boundaries independently; only the chosen junction is written.
+ * boundaries independently; only the chosen junction is written. Both
+ * tabs stay visible and tappable so the full effect list can be browsed
+ * on either side. When the sheet is opened by tapping a junction marker,
+ * [junction] carries that tapped pair A→B: the same junction IS A's Finish
+ * and B's Start, so BOTH tabs are live and edit it — "sirf Finish dikhta
+ * hai, Start nahi" (Prince, 2 Jan 2027) can no longer happen.
  */
 @Composable
 fun TransitionPickerSheet(
@@ -86,7 +99,9 @@ fun TransitionPickerSheet(
     ) -> String?,
     onDeleteCustomPreset: (id: String) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The tapped junction A→B when the picker was opened from a junction marker. */
+    junction: Pair<MediaClip, MediaClip>? = null,
 ) {
     val context = LocalContext.current
     var selectedSide by remember(clip?.id, side) { mutableStateOf(side) }
@@ -102,18 +117,34 @@ fun TransitionPickerSheet(
     var presets by remember { mutableStateOf(TransitionPresetLibrary.allPresets()) }
 
     // Register GL Pro shaders on first open (idempotent, IO thread).
+    // Publish the list on Main after registration so every GL Pro preset
+    // reaches the grid even when the picker opens before registration.
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
+        val registered = withContext(Dispatchers.IO) {
             TransitionPresetLibrary.ensureRegistered(context.applicationContext)
-            presets = TransitionPresetLibrary.allPresets()
+            TransitionPresetLibrary.allPresets()
         }
+        presets = registered
     }
 
     val selectedClip = clip
+    // A tapped junction A→B is a real boundary in BOTH directions: it is the
+    // outgoing (Finish) boundary of A and the incoming (Start) boundary of B.
     val startBoundary: Pair<MediaClip, MediaClip>? =
-        if (selectedClip != null && previousClip != null) previousClip to selectedClip else null
+        junction ?: if (selectedClip != null && previousClip != null) previousClip to selectedClip else null
     val finishBoundary: Pair<MediaClip, MediaClip>? =
-        if (selectedClip != null && nextClip != null) selectedClip to nextClip else null
+        junction ?: if (selectedClip != null && nextClip != null) selectedClip to nextClip else null
+    // Open on the side that actually has a neighbour when the caller's side
+    // has none (first clip opened on Finish, last clip opened on Start).
+    LaunchedEffect(clip?.id, previousClip?.id, nextClip?.id, side, junction) {
+        selectedSide = when {
+            side == TransitionSide.START && startBoundary == null && finishBoundary != null ->
+                TransitionSide.FINISH
+            side == TransitionSide.FINISH && finishBoundary == null && startBoundary != null ->
+                TransitionSide.START
+            else -> side
+        }
+    }
     val activeBoundary: Pair<MediaClip, MediaClip>? =
         if (selectedSide == TransitionSide.START) startBoundary else finishBoundary
     val boundaryFrom = activeBoundary?.first
@@ -157,9 +188,8 @@ fun TransitionPickerSheet(
         TransitionPresetLibrary.byIdOrNull(selectedBaseId) ?: TransitionEngine.crossDissolve()
     }
     val effectivePreset = remember(basePreset, direction) {
-        com.apexstudio.app.data.transition.TransitionEngine.resolveDirection(basePreset, direction)
+        TransitionEngine.resolveDirection(basePreset, direction)
     }
-    val activePreset = effectivePreset
     val canUseDirection = basePreset.supportsDirection
     val availableDirections = remember(basePreset) {
         basePreset.directionVariants.keys.sorted()
@@ -212,12 +242,19 @@ fun TransitionPickerSheet(
     }
     var stillPreview by remember { mutableStateOf<TransitionStillPreview?>(null) }
     var previewFailed by remember { mutableStateOf(false) }
-    LaunchedEffect(sample) {
+    // The preview is NEVER an empty black box (Prince, 2 Jan 2027: "preview
+    // poora black"): real A/B boundary frames when they decode, otherwise the
+    // bright built-in demo pair, on which the SELECTED transition still
+    // renders for real through the same engine/renderer export uses.
+    // [usingDemoFrames] drives the honest caption under the grid.
+    LaunchedEffect(sample, boundaryKey) {
         stillPreview = null
         previewFailed = false
-        val loaded = sample?.let { loadTransitionStillPreview(context.applicationContext, it) }
-        stillPreview = loaded ?: TransitionStillPreview.demo()
-        previewFailed = loaded == null && sample != null
+        val loaded = sample?.let {
+            withContext(Dispatchers.IO) { loadTransitionStillPreview(context.applicationContext, it) }
+        }
+        stillPreview = loaded ?: withContext(Dispatchers.Default) { TransitionStillPreview.demo() }
+        previewFailed = loaded == null
     }
     DisposableEffect(stillPreview) {
         onDispose { stillPreview?.release() }
@@ -249,78 +286,93 @@ fun TransitionPickerSheet(
     }
 
     val configuration = LocalConfiguration.current
-    val sheetHeight = (configuration.screenHeightDp * 0.58f).dp
+    // Compact: never more than half the screen, preview always visible.
+    val sheetHeight = (configuration.screenHeightDp * 0.48f).dp
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .height(sheetHeight)
-            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(ApexPalette.BgSurface)
-            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-            .padding(top = 12.dp, start = 14.dp, end = 14.dp, bottom = 12.dp)
+            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            .padding(top = 8.dp, start = 12.dp, end = 12.dp, bottom = 8.dp)
     ) {
+        // Compact header: title + Clip/Start/Finish caption on one line.
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = null,
-                        tint = ApexPalette.NeonCyan,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "Transitions",
-                        color = ApexPalette.TextPrimary,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Text(
-                    text = if (selectedClip != null) {
-                        "${selectedClip.name.ifEmpty { "Clip" }} · " +
-                            if (selectedSide == TransitionSide.START) "Start" else "Finish"
-                    } else {
-                        "Select a clip to edit its Start/Finish transition"
-                    },
-                    color = ApexPalette.TextSecondary,
-                    fontSize = 11.sp
-                )
-            }
-            TextButton(onClick = onClose) {
-                Text("Close", color = ApexPalette.TextSecondary, fontSize = 12.sp)
+            Icon(
+                imageVector = Icons.Default.Star,
+                contentDescription = null,
+                tint = ApexPalette.NeonCyan,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                "Transitions",
+                color = ApexPalette.TextPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = if (selectedClip != null) {
+                    "${selectedClip.name.ifEmpty { "Clip" }} · " +
+                        if (selectedSide == TransitionSide.START) "Start" else "Finish"
+                } else {
+                    "Select a clip on the timeline"
+                },
+                color = ApexPalette.TextSecondary,
+                fontSize = 10.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                onClick = onClose,
+                modifier = Modifier.height(28.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+            ) {
+                Text("Close", color = ApexPalette.TextSecondary, fontSize = 11.sp)
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
 
-        // Start / Finish tabs: independently settable per clip.
-        val tabs = listOf(
-            TransitionSide.START to "Start",
-            TransitionSide.FINISH to "Finish"
-        )
-        TabRow(
-            selectedTabIndex = if (selectedSide == TransitionSide.START) 0 else 1,
-            containerColor = ApexPalette.BgElevated,
-            contentColor = ApexPalette.TextPrimary,
-            modifier = Modifier.fillMaxWidth()
+        // Start / Finish tabs: both always visible and selectable. The
+        // previous build disabled Start when previousClip was null, which
+        // read as "Start is missing" (Prince, 2 Jan 2027).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(ApexPalette.BgElevated),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            tabs.forEach { (tab, label) ->
-                val enabled = when (tab) {
-                    TransitionSide.START -> previousClip != null && selectedClip != null
-                    TransitionSide.FINISH -> nextClip != null && selectedClip != null
+            listOf(
+                TransitionSide.START to "Start",
+                TransitionSide.FINISH to "Finish"
+            ).forEach { (tab, label) ->
+                val selected = selectedSide == tab
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (selected) ApexPalette.NeonCyan.copy(alpha = 0.18f) else Color.Transparent)
+                        .clickable { selectedSide = tab },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        label,
+                        color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
-                Tab(
-                    selected = selectedSide == tab,
-                    onClick = { selectedSide = tab },
-                    enabled = enabled,
-                    text = { Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-                )
             }
         }
         Text(
@@ -337,36 +389,48 @@ fun TransitionPickerSheet(
                 }
             },
             color = ApexPalette.TextSecondary,
-            fontSize = 11.sp,
-            modifier = Modifier.padding(bottom = 6.dp)
+            fontSize = 9.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
         )
 
-        // Live preview on the actual adjacent frames. Same engine request
-        // as export; no Compose fake transforms. Image pairs have no
-        // video transition to preview.
+        // Live preview of the SELECTED transition. Real A/B boundary frames
+        // when they decode; otherwise the built-in demo pair — in BOTH cases
+        // the frame is produced by the same engine/renderer the export uses,
+        // so the preview is never an empty black panel.
         val previewModifier = Modifier
             .fillMaxWidth()
-            .height(132.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
-        if (sample == null) {
-            Box(previewModifier) {
-                Text(
-                    "Preview needs two video clips with overlap",
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
-        } else {
+            .height(68.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+        Box(previewModifier) {
             PickerTransitionPreview(
                 preset = effectivePreset,
                 intensity = if (basePreset.supportsIntensity) intensity else 1f,
                 durationMs = durationMs,
                 stillPreview = stillPreview,
                 isNone = selectedBaseId == "none",
-                modifier = previewModifier
+                modifier = Modifier.fillMaxSize()
             )
+            if (sample == null || previewFailed) {
+                Text(
+                    text = if (sample == null) {
+                        "Demo frames · needs two adjacent video clips with overlap"
+                    } else {
+                        "Demo frames · this clip's frames could not be decoded"
+                    },
+                    color = Color.White,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                )
+            }
         }
 
         if (boundaryFrom != null && boundaryTo != null && !canApplyBoundary && !isRemoval) {
@@ -374,150 +438,167 @@ fun TransitionPickerSheet(
                 if (!isVideoJunction) "Transitions need two video clips."
                 else "Not enough clip overlap for this duration.",
                 color = ApexPalette.TextSecondary,
-                fontSize = 10.sp,
-                modifier = Modifier.padding(top = 4.dp)
+                fontSize = 9.sp,
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
 
-        // Controls: duration (always), strength (builtins that support it),
-        // direction (directional builtins), custom preset actions.
-        Column(modifier = Modifier.padding(top = 8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Duration", color = ApexPalette.TextPrimary, fontSize = 11.sp)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = "%.2fs".format(durationMs / 1000f),
-                    color = ApexPalette.NeonCyan,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Slider(
-                value = durationMs.toFloat(),
-                onValueChange = { durationMs = it.toLong().coerceIn(80L, 3_000L) },
-                valueRange = 80f..3_000f,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (basePreset.supportsIntensity) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Strength", color = ApexPalette.TextPrimary, fontSize = 11.sp)
+        // Compact controls on one row: Duration + Strength side by side.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Duration", color = ApexPalette.TextPrimary, fontSize = 10.sp)
                     Spacer(Modifier.weight(1f))
                     Text(
-                        text = "${(intensity * 100f).toInt()}%",
+                        "%.2fs".format(durationMs / 1000f),
                         color = ApexPalette.NeonCyan,
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Slider(
-                    value = intensity,
-                    onValueChange = { intensity = it.coerceIn(0f, 1f) },
-                    valueRange = 0f..1f,
+                CompactSlider(
+                    value = durationMs.toFloat(),
+                    onValueChange = { durationMs = it.toLong().coerceIn(80L, 3_000L) },
+                    valueRange = 80f..3_000f,
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+            if (basePreset.supportsIntensity) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Strength", color = ApexPalette.TextPrimary, fontSize = 10.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            "${(intensity * 100f).toInt()}%",
+                            color = ApexPalette.NeonCyan,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    CompactSlider(
+                        value = intensity,
+                        onValueChange = { intensity = it.coerceIn(0f, 1f) },
+                        valueRange = 0f..1f,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             } else {
                 Text(
-                    "This GL Pro shader uses its built-in parameters; strength is controlled by the shader.",
+                    "Shader defaults",
                     color = ApexPalette.TextSecondary,
-                    fontSize = 10.sp
+                    fontSize = 9.sp,
+                    modifier = Modifier.weight(1f)
                 )
             }
+        }
 
-            if (canUseDirection) {
-                Text(
-                    "Direction",
-                    color = ApexPalette.TextPrimary,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(availableDirections) { dir ->
-                        val label = when (dir) {
-                            "left" -> "Left"
-                            "right" -> "Right"
-                            "up" -> "Up"
-                            "down" -> "Down"
-                            else -> dir.replaceFirstChar { it.uppercase() }
-                        }
-                        FilterChip(
-                            selected = direction?.equals(dir, ignoreCase = true) == true,
-                            onClick = {
+        if (canUseDirection) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+            ) {
+                items(availableDirections) { dir ->
+                    val label = when (dir) {
+                        "left" -> "Left"
+                        "right" -> "Right"
+                        "up" -> "Up"
+                        "down" -> "Down"
+                        else -> dir.replaceFirstChar { it.uppercase() }
+                    }
+                    val active = direction?.equals(dir, ignoreCase = true) == true
+                    Box(
+                        modifier = Modifier
+                            .height(24.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (active) ApexPalette.NeonCyan.copy(alpha = 0.2f) else ApexPalette.BgElevated)
+                            .clickable {
                                 val (baseId, dirValue) = TransitionEngine.canonicalBaseAndDirection(
                                     basePreset.id, dir
                                 )
                                 selectedBaseId = baseId
                                 direction = dirValue
-                            },
-                            label = { Text(label, fontSize = 11.sp) }
+                            }
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            label,
+                            color = if (active) ApexPalette.NeonCyan else ApexPalette.TextSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
-                }
-            } else if (effectivePreset.renderer == com.apexstudio.app.data.transition.TransitionRenderer.GL_PRO) {
-                Text(
-                    "Direction: shader default",
-                    color = ApexPalette.TextSecondary,
-                    fontSize = 10.sp,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (activeCustom != null) "Custom: ${activeCustom.normalizedName()}" else "Built-in preset",
-                    color = ApexPalette.TextSecondary,
-                    fontSize = 10.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(
-                    onClick = {
-                        customName = ""
-                        saveDialogOpen = true
-                    },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Save as custom", fontSize = 11.sp)
                 }
             }
         }
 
-        Text(
-            text = "Search ${filteredPresets.size} presets" +
-                if (customPresets.isNotEmpty()) " · ${customPresets.size} custom" else "",
-            color = ApexPalette.TextSecondary,
-            fontSize = 10.sp,
-            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
-        )
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            singleLine = true,
-            placeholder = { Text("Search transitions", fontSize = 11.sp) },
+        // The full catalogue: weighted grid that ALWAYS gets the remaining
+        // height so every built-in + GL Pro card is reachable. Search,
+        // Save-as-custom and custom presets scroll INSIDE the grid, so the
+        // fixed header + preview + sliders stay well under half the screen.
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
+                .weight(1f)
                 .fillMaxWidth()
-                .height(38.dp)
-        )
-
-        if (customPresets.isNotEmpty()) {
-            Text(
-                "Custom presets",
-                color = ApexPalette.TextPrimary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(customPresets) { custom ->
+                .padding(top = 4.dp)
+        ) {
+            item(key = "picker_search", span = { GridItemSpan(maxLineSpan) }) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp),
+                        placeholder = {
+                            Text(
+                                "Search ${filteredPresets.size} transitions" +
+                                    if (customPresets.isNotEmpty()) " · ${customPresets.size} custom" else "",
+                                fontSize = 10.sp
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(38.dp)
+                    )
+                    TextButton(
+                        onClick = {
+                            customName = ""
+                            saveDialogOpen = true
+                        },
+                        modifier = Modifier.height(32.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = "Save as custom preset", modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("Save", fontSize = 10.sp)
+                    }
+                }
+            }
+            if (previewFailed && sample != null) {
+                item(key = "picker_preview_failed", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        "Preview frames unavailable — showing the built-in demo pair.",
+                        color = ApexPalette.TextSecondary,
+                        fontSize = 9.sp
+                    )
+                }
+            }
+            if (customPresets.isNotEmpty()) {
+                items(customPresets, key = { "custom_${it.id}" }) { custom ->
                     TransitionPresetCard(
                         preset = TransitionPresetLibrary.byIdOrNull(custom.basePresetId)
                             ?: TransitionEngine.crossDissolve(),
@@ -554,16 +635,6 @@ fun TransitionPickerSheet(
                     )
                 }
             }
-        }
-
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        ) {
             items(gridEntries, key = { it.key }) { entry ->
                 val preset = entry.preset
                 if (preset == null) {
@@ -601,25 +672,17 @@ fun TransitionPickerSheet(
             }
         }
 
-        if (previewFailed) {
-            Text(
-                "Preview frames unavailable — showing the built-in demo pair.",
-                color = ApexPalette.TextSecondary,
-                fontSize = 10.sp,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(
                 onClick = onClose,
-                modifier = Modifier.height(42.dp)
+                modifier = Modifier.height(36.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
             ) {
-                Text("Cancel", color = ApexPalette.TextSecondary, fontSize = 12.sp)
+                Text("Cancel", color = ApexPalette.TextSecondary, fontSize = 11.sp)
             }
             OutlinedButton(
                 onClick = {
@@ -632,17 +695,18 @@ fun TransitionPickerSheet(
                     }
                     onClose()
                 },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(10.dp),
                 border = BorderStroke(1.dp, ApexPalette.NeonCyan.copy(alpha = 0.7f)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = ApexPalette.NeonCyan),
                 enabled = canApplyBoundary,
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp)
+                    .height(36.dp)
             ) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Apply to All", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(3.dp))
+                Text("Apply to All", fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             }
             Button(
                 onClick = {
@@ -655,21 +719,22 @@ fun TransitionPickerSheet(
                     }
                     onClose()
                 },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = ApexPalette.NeonCyan,
                     contentColor = Color.Black
                 ),
                 enabled = canApplyBoundary,
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp)
+                    .height(36.dp)
             ) {
-                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(3.dp))
                 Text(
                     if (selectedBaseId == "none" && activeCustom == null) "Remove" else "Apply",
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -729,6 +794,64 @@ private data class PickerGridEntry(
     val key: String
 )
 
+/**
+ * Thin, compact slider (22dp tall) for the picker controls. Material3's
+ * Slider enforces a 48dp touch target and made Duration/Strength look
+ * oversized and pushed the effect grid off the sheet (Prince, 2 Jan 2027).
+ */
+@Composable
+private fun CompactSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier
+) {
+    val span = valueRange.endInclusive - valueRange.start
+    val fraction = if (span > 0f) ((value - valueRange.start) / span).coerceIn(0f, 1f) else 0f
+    val activeColor = ApexPalette.NeonCyan
+    Canvas(
+        modifier = modifier
+            .height(22.dp)
+            .pointerInput(valueRange) {
+                detectTapGestures { position ->
+                    if (size.width > 0) {
+                        val f = (position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                        onValueChange(valueRange.start + f * span)
+                    }
+                }
+            }
+            .pointerInput(valueRange) {
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    if (size.width > 0) {
+                        val f = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                        onValueChange(valueRange.start + f * span)
+                    }
+                }
+            }
+    ) {
+        val cy = this.size.height / 2f
+        val trackH = 4.dp.toPx()
+        val thumbR = 6.dp.toPx()
+        val usable = (this.size.width - thumbR * 2f).coerceAtLeast(1f)
+        val startX = thumbR
+        val cx = startX + usable * fraction
+        drawRoundRect(
+            color = Color(0xFF2A3542),
+            topLeft = Offset(startX, cy - trackH / 2f),
+            size = Size(usable, trackH),
+            cornerRadius = CornerRadius(trackH / 2f)
+        )
+        drawRoundRect(
+            color = activeColor,
+            topLeft = Offset(startX, cy - trackH / 2f),
+            size = Size(usable * fraction, trackH),
+            cornerRadius = CornerRadius(trackH / 2f)
+        )
+        drawCircle(color = Color.White, radius = thumbR, center = Offset(cx, cy))
+    }
+}
+
 /** None / straight-cut card: the first grid entry. */
 @Composable
 private fun TransitionNoneCard(
@@ -740,8 +863,8 @@ private fun TransitionNoneCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(104.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .height(64.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .background(Color(0xFF111827))
                 .clickable(onClick = onClick)
         ) {
@@ -774,22 +897,22 @@ private fun TransitionNoneCard(
             Text(
                 "Straight cut",
                 color = Color.White,
-                fontSize = 10.sp,
+                fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .align(Alignment.Center)
                     .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .padding(horizontal = 5.dp, vertical = 1.dp)
             )
         }
         Text(
             text = if (selected) "None ✓" else "None · straight cut",
             color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextSecondary,
-            fontSize = 10.sp,
+            fontSize = 9.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 3.dp)
+            modifier = Modifier.padding(top = 2.dp)
         )
     }
 }
@@ -827,7 +950,7 @@ private fun TransitionPresetCard(
                 )
             }
             thumbnail = rendered
-            delay(190L)
+            delay(240L)
             step = (step + 1) % 8
         }
     }
@@ -836,8 +959,8 @@ private fun TransitionPresetCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(104.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .height(64.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .background(Color(0xFF0B1220))
                 .clickable(onClick = onClick)
         ) {
@@ -857,20 +980,20 @@ private fun TransitionPresetCard(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .background(ApexPalette.NeonCyan, CircleShape)
-                        .padding(3.dp)
+                        .padding(2.dp)
                 ) {
-                    Icon(Icons.Default.Check, contentDescription = "Selected", tint = Color.Black, modifier = Modifier.size(12.dp))
+                    Icon(Icons.Default.Check, contentDescription = "Selected", tint = Color.Black, modifier = Modifier.size(11.dp))
                 }
             }
             if (onDelete != null) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .size(24.dp)
-                        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                        .size(22.dp)
+                        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(5.dp))
                         .clickable(onClick = onDelete)
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete custom preset", tint = Color.White, modifier = Modifier.size(14.dp).align(Alignment.Center))
+                    Icon(Icons.Default.Delete, contentDescription = "Delete custom preset", tint = Color.White, modifier = Modifier.size(13.dp).align(Alignment.Center))
                 }
             }
         }
@@ -878,7 +1001,7 @@ private fun TransitionPresetCard(
             Text(
                 text = displayName,
                 color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextPrimary,
-                fontSize = 10.sp,
+                fontSize = 9.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -896,8 +1019,8 @@ private fun TransitionPresetCard(
     }
 }
 
-private fun BrushGradientPlaceholder(): androidx.compose.ui.graphics.Brush =
-    androidx.compose.ui.graphics.Brush.linearGradient(
+private fun BrushGradientPlaceholder(): Brush =
+    Brush.linearGradient(
         listOf(Color(0xFF164E63), Color(0xFF155E75))
     )
 
@@ -905,6 +1028,8 @@ private fun BrushGradientPlaceholder(): androidx.compose.ui.graphics.Brush =
  * Live preview on the real boundary frames. The frame is produced on
  * Dispatchers.Default by the same engine/renderer used by export; the
  * composition only draws the cached bitmap, so the sheet stays responsive.
+ * Loops continuously (never parks on the last frame) and never paints a
+ * black panel while the first frame is being rendered.
  */
 @Composable
 private fun PickerTransitionPreview(
@@ -923,47 +1048,35 @@ private fun PickerTransitionPreview(
         frame = null
         progress = 0f
         if (isNone || stillPreview == null) return@LaunchedEffect
-        val start = withFrameMillis { it }
         while (isActive) {
-            val now = withFrameMillis { it }
-            val elapsed = now - start
             val animMs = (durationMs * 2L).coerceIn(900L, 2_200L)
             val cycle = animMs + 500L
-            if (elapsed >= cycle * 3L) {
-                progress = 1f
-                val last = withContext(Dispatchers.Default) {
+            val elapsed = withFrameMillis { it }
+            val startedAt = elapsed
+            while (isActive) {
+                val now = withFrameMillis { it }
+                val raw = (((now - startedAt) % cycle).toFloat() / animMs.toFloat()).coerceIn(0f, 1f)
+                progress = raw
+                // GL Pro shaders are expensive: quantize to 8 cached steps.
+                val renderProgress = if (preset.shaderId != null) {
+                    (kotlin.math.round(raw * 7f) / 7f)
+                } else raw
+                val rendered = withContext(Dispatchers.Default) {
                     stillPreview.frameAtSafe(
                         context.applicationContext,
                         preset.builtinTypeIndex,
                         preset.shaderId,
-                        1f,
+                        renderProgress,
                         intensity
                     )
                 }
-                frame = last
-                break
+                if (rendered != null) frame = rendered
+                delay(16L)
             }
-            val raw = ((elapsed % cycle).toFloat() / animMs.toFloat()).coerceIn(0f, 1f)
-            progress = raw
-            // GL Pro shaders are expensive: quantize to 8 cached steps.
-            val renderProgress = if (preset.shaderId != null) {
-                (kotlin.math.round(raw * 7f) / 7f)
-            } else raw
-            val rendered = withContext(Dispatchers.Default) {
-                stillPreview.frameAtSafe(
-                    context.applicationContext,
-                    preset.builtinTypeIndex,
-                    preset.shaderId,
-                    renderProgress,
-                    intensity
-                )
-            }
-            frame = rendered
-            delay(16L)
         }
     }
 
-    Box(modifier = modifier.background(Color.Black)) {
+    Box(modifier = modifier.background(BrushGradientPlaceholder())) {
         when {
             isNone -> {
                 val from = stillPreview?.fromBitmap
@@ -990,7 +1103,7 @@ private fun PickerTransitionPreview(
                         )
                     }
                 } else {
-                    Text("No transition · straight cut", color = Color.White, fontSize = 11.sp, modifier = Modifier.align(Alignment.Center))
+                    Text("No transition · straight cut", color = Color.White, fontSize = 10.sp, modifier = Modifier.align(Alignment.Center))
                 }
             }
             frame != null -> {
@@ -1001,14 +1114,14 @@ private fun PickerTransitionPreview(
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop
                 )
                 Text(
-                    text = "${preset.name} · ${(progress * 100f).toInt()}% · export parity",
+                    text = "${preset.name} · ${(progress * 100f).toInt()}%",
                     color = Color.White,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .padding(horizontal = 5.dp, vertical = 1.dp)
                 )
             }
             else -> {
@@ -1016,8 +1129,8 @@ private fun PickerTransitionPreview(
                     modifier = Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    CircularProgressIndicator(Modifier.size(20.dp), color = ApexPalette.NeonCyan, strokeWidth = 2.dp)
-                    Text("Loading preview…", color = Color.White, fontSize = 10.sp)
+                    CircularProgressIndicator(Modifier.size(18.dp), color = ApexPalette.NeonCyan, strokeWidth = 2.dp)
+                    Text("Loading preview…", color = Color.White, fontSize = 9.sp)
                 }
             }
         }

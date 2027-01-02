@@ -1,6 +1,7 @@
 package com.apexstudio.app.data.export
 
 import com.apexstudio.app.data.gl.PackedTransitionGlEffect
+import com.apexstudio.app.data.gl.TransitionWindowMath
 import com.apexstudio.app.domain.model.ClipTransition
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
@@ -14,6 +15,25 @@ internal data class TransitionPreviewSample(
     val transitionDurationMs: Long get() = transitionWindowEndMs - transitionWindowStartMs
 }
 
+/**
+ * The clip's real, usable source range. Older project JSON and a few import
+ * paths leave trimEndMs at 0 (or beyond the real media duration); treating
+ * that literally made every bounded transition sample null, which showed a
+ * black, empty preview panel (Prince, 2 Jan 2027). Same effective-range rule
+ * the transition resolver and the live preview already use.
+ */
+internal fun effectiveSourceRangeMs(clip: MediaClip): Pair<Long, Long> {
+    val start = clip.trimStartMs.coerceAtLeast(0L)
+    val declaredEnd = when {
+        clip.trimEndMs == Long.MAX_VALUE && clip.durationMs > 0L -> clip.durationMs
+        clip.trimEndMs > 0L -> clip.trimEndMs
+        clip.durationMs > 0L -> clip.durationMs
+        else -> clip.trimEndMs
+    }
+    val end = if (clip.durationMs > 0L) minOf(declaredEnd, clip.durationMs) else declaredEnd
+    return start to end.coerceAtLeast(start)
+}
+
 internal fun buildBoundedTransitionPreviewSample(
     fromClip: MediaClip,
     toClip: MediaClip,
@@ -23,14 +43,27 @@ internal fun buildBoundedTransitionPreviewSample(
     if (fromClip.type != ClipType.VIDEO || toClip.type != ClipType.VIDEO) return null
     if (!PackedTransitionGlEffect.supportsTransitionType(transitionType)) return null
     val requested = requestedDurationMs.coerceAtLeast(1L)
-    val fromAvailable = (fromClip.trimEndMs - fromClip.trimStartMs).coerceAtLeast(0L)
-    val toAvailable = (toClip.trimEndMs - toClip.trimStartMs).coerceAtLeast(0L)
-    val valid = minOf(requested, fromAvailable / 2L, toAvailable / 2L)
+    val (fromTrimStart, fromTrimEnd) = effectiveSourceRangeMs(fromClip)
+    val (toTrimStart, toTrimEnd) = effectiveSourceRangeMs(toClip)
+    val fromAvailable = (fromTrimEnd - fromTrimStart).coerceAtLeast(0L)
+    val toAvailable = (toTrimEnd - toTrimStart).coerceAtLeast(0L)
+    // Never plan past half of either clip's real footage, and never below the
+    // resolver's own floor: the window must contain decodable frames from
+    // BOTH clips, otherwise the honest answer is "no real sample" and the
+    // picker shows its visible demo pair instead of a black panel.
+    val valid = minOf(
+        requested,
+        fromAvailable / 2L,
+        toAvailable / 2L,
+        TransitionWindowMath.MAX_DURATION_MS
+    )
     if (valid <= 0L) return null
-    val fromStart = fromClip.trimEndMs - valid * 2L
-    val toEnd = toClip.trimStartMs + valid * 2L
-    val from = fromClip.copy(trimStartMs = fromStart.coerceAtLeast(fromClip.trimStartMs))
-    val to = toClip.copy(trimEndMs = toEnd.coerceAtMost(toClip.trimEndMs))
+    val boundedFrom = fromClip.copy(trimStartMs = fromTrimStart, trimEndMs = fromTrimEnd)
+    val boundedTo = toClip.copy(trimStartMs = toTrimStart, trimEndMs = toTrimEnd)
+    val fromStart = (fromTrimEnd - valid * 2L).coerceAtLeast(fromTrimStart)
+    val toEnd = (toTrimStart + valid * 2L).coerceAtMost(toTrimEnd)
+    val from = boundedFrom.copy(trimStartMs = fromStart)
+    val to = boundedTo.copy(trimEndMs = toEnd)
     val transition = ClipTransition(
         fromClipId = from.id,
         toClipId = to.id,

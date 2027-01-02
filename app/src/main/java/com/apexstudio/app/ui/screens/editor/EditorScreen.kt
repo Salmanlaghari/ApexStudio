@@ -311,6 +311,11 @@ private fun EditorScreenContent(
         com.apexstudio.app.data.export.TransitionSegmentCache(context.applicationContext)
     }
     var transitionPreviewReady by remember(projectId) { mutableStateOf(false) }
+    // True only after the transition player rendered a real frame for the
+    // CURRENT playlist item. Revealing the SurfaceView before that shows a
+    // black surface between bridge/source items (source TextureView is
+    // hidden while the transition preview is on screen).
+    var transitionPreviewItemReady by remember(projectId) { mutableStateOf(false) }
     var transitionPreviewFailed by remember(projectId) { mutableStateOf(false) }
     var transitionPreviewRetryCount by remember(projectId) { mutableStateOf(0) }
     val editorExportState by vm.export.collectAsStateWithLifecycle()
@@ -1973,6 +1978,20 @@ private fun EditorScreenContent(
         projectTransitionPlan.transitions.all {
             com.apexstudio.app.data.gl.PackedTransitionGlEffect.supportsTransitionType(it.transition.type)
         }
+    // The real junction blend overlay (EditorPreviewSection) plays every
+    // saved transition in the LIVE preview whenever the main track is
+    // video-only and the transition types are renderable — with the exact
+    // export math. In that case "the transition won't play in preview"
+    // would be a lie, so the banner and the failure message stay silent;
+    // compare mode keeps its own honest banner (the blend would cover it).
+    val junctionBlendSupported = projectTransitionPlan.transitions.isNotEmpty() &&
+        transitionPreviewEffectsRepresentable &&
+        projectTransitionPlan.entries.all { it.clip.type == ClipType.VIDEO && it.clip.trimEndMs > it.clip.trimStartMs } &&
+        projectTransitionPlan.transitions.all {
+            com.apexstudio.app.data.gl.PackedTransitionGlEffect.supportsTransitionType(it.transition.type)
+        }
+    fun transitionPreviewFailureMessage(): String? = if (junctionBlendSupported) null
+        else "The transition couldn't play in preview. It will still be in your exported video."
     // While the Auto Templates panel is open the panel itself says
     // transitions bake into the export; the speed-blocker banner on
     // top of the playing preview only scares (Prince, 20 Dec 2026).
@@ -1989,6 +2008,7 @@ private fun EditorScreenContent(
             hasGlobalDrawings = state.project?.videoDrawings.orEmpty().isNotEmpty(),
         ).let { com.apexstudio.app.data.export.transitionPreviewNoticeText(it) }
             ?: if (state.gpuFilterCompareMode || state.lutCompareMode) null
+            else if (junctionBlendSupported) null
             else "The transition won't play in preview. It will still be in your exported video."
     } else null
     // Prince, 17 Dec 2026: transition Apply ke baad junction par wahi
@@ -2070,6 +2090,7 @@ private fun EditorScreenContent(
             vm.setPreviewOnlyError(null)
             transitionPreviewPlayer = null
             transitionPreviewReady = false
+            transitionPreviewItemReady = false
             transitionPreviewFailed = false
         } else if (transitionPreviewPlayer == null && !transitionPreviewFailed &&
             !com.apexstudio.app.data.export.transitionRetryBudgetExhausted(transitionPreviewRetryCount)
@@ -2088,6 +2109,7 @@ private fun EditorScreenContent(
                     override fun onRenderedFirstFrame() {
                         if (transitionPreviewPlayer === player) {
                             transitionPreviewReady = true
+                            transitionPreviewItemReady = true
                             vm.setPreviewOnlyError(null)
                         }
                     }
@@ -2097,6 +2119,10 @@ private fun EditorScreenContent(
 
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                         if (transitionPreviewPlayer === player) {
+                            // A bridge/source item swap has no frame on the
+                            // SurfaceView yet: keep the source preview visible
+                            // until onRenderedFirstFrame confirms the new item.
+                            transitionPreviewItemReady = false
                             applyTransitionSegmentPresentation(player, player.currentMediaItemIndex)
                         }
                     }
@@ -2105,20 +2131,22 @@ private fun EditorScreenContent(
                         if (transitionPreviewPlayer !== player) return
                         Log.e("EditorScreen", "Transition preview failed; using source player", error)
                         transitionPreviewReady = false
+                        transitionPreviewItemReady = false
                         transitionPreviewFailed = true
                         transitionPreviewPlayer = null
-                        vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                        vm.setPreviewOnlyError(transitionPreviewFailureMessage())
                     }
                 })
                 transitionPreviewPlayer = player
                 transitionPreviewReady = false
+                transitionPreviewItemReady = false
                 transitionPreviewFailed = false
             } catch (error: Exception) {
                 Log.e("EditorScreen", "Transition preview player init failed", error)
                 transitionPreviewPlayer = null
                 transitionPreviewReady = false
                 transitionPreviewFailed = true
-                vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                vm.setPreviewOnlyError(transitionPreviewFailureMessage())
             }
         }
     }
@@ -2145,10 +2173,11 @@ private fun EditorScreenContent(
         // drags): bridge renders are debounced, and the OLD playlist
         // keeps playing while a new bridge renders — no black gap.
         kotlinx.coroutines.delay(350L)
-        fun failOverToSource(message: String) {
+        fun failOverToSource(message: String?) {
             if (transitionPreviewPlayer !== player) return
             runCatching { player.release() }
             transitionPreviewReady = false
+            transitionPreviewItemReady = false
             transitionPreviewFailed = true
             transitionPreviewPlayer = null
             vm.setPreviewOnlyError(message)
@@ -2219,7 +2248,7 @@ private fun EditorScreenContent(
                                 if (wasReady) "keeping current segment playlist" else "using source player")
                             if (!wasReady) {
                                 failOverToSource(
-                                    "The transition couldn't play in preview. It will still be in your exported video."
+                                    transitionPreviewFailureMessage()
                                 )
                             }
                             return@LaunchedEffect
@@ -2234,7 +2263,7 @@ private fun EditorScreenContent(
             if (items.isEmpty()) {
                 if (!wasReady) {
                     failOverToSource(
-                        "The transition couldn't play in preview. It will still be in your exported video."
+                        transitionPreviewFailureMessage()
                     )
                 }
                 return@LaunchedEffect
@@ -2267,7 +2296,7 @@ private fun EditorScreenContent(
                 if (rendered == null) {
                     Log.e("EditorScreen", "Transition segment preview timed out waiting for first frame; using source player")
                     failOverToSource(
-                        "The transition couldn't play in preview. It will still be in your exported video."
+                        transitionPreviewFailureMessage()
                     )
                 }
             }
@@ -2279,7 +2308,7 @@ private fun EditorScreenContent(
         } catch (error: Exception) {
             Log.e("EditorScreen", "Transition segment preview failed; using source player", error)
             failOverToSource(
-                "The transition couldn't play in preview. It will still be in your exported video."
+                transitionPreviewFailureMessage()
             )
         }
     }
@@ -2402,7 +2431,7 @@ private fun EditorScreenContent(
                     transitionPreviewReady = false
                     transitionPreviewFailed = true
                     transitionPreviewPlayer = null
-                    vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                    vm.setPreviewOnlyError(transitionPreviewFailureMessage())
                     revealSourceAtLiveClock()
                     return@LaunchedEffect
                 }
@@ -2425,7 +2454,7 @@ private fun EditorScreenContent(
                     transitionPreviewReady = false
                     transitionPreviewFailed = true
                     transitionPreviewPlayer = null
-                    vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                    vm.setPreviewOnlyError(transitionPreviewFailureMessage())
                     revealSourceAtLiveClock()
                     return@LaunchedEffect
                 }
@@ -2988,7 +3017,7 @@ private fun EditorScreenContent(
                     hasPlayer = it != null
                 )
             },
-            transitionPlayerVisible = transitionPreviewReady,
+            transitionPlayerVisible = transitionPreviewReady && transitionPreviewItemReady,
             transitionPreviewNotice = transitionPreviewNotice,
             isCoverMode = isCoverMode,
             isTimelineFocusMode = isTimelineFocusMode,

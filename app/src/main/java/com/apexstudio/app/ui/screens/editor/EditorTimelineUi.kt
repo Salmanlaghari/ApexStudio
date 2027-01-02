@@ -414,29 +414,18 @@ fun TimelineTrackArea(
             .fillMaxWidth()
             .background(EditorPalette.BgDeep)
     ) {
-        // Dedicated header row above the ruler so Snap / Keyframes / Zoom
-        // never overlap the 00:00 / 00:02 time labels.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(EditorPalette.Timeline.header)
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            TimelineChromeBar(
-                zoomPercent = (state.timelineZoom * 100).roundToInt(),
-                magneticSnapOn = state.magneticSnapping,
-                onToggleSnap = onToggleMagneticSnapping,
-                keyframeSubLanesOpen = keyframeSubLanesOpen,
-                onToggleKeyframeSubLanes = { keyframeSubLanesOpen = !keyframeSubLanesOpen },
-                onZoomIn = { onSetZoom((state.timelineZoom * 1.25f).coerceAtMost(TIMELINE_MAX_ZOOM)) },
-                onZoomOut = { onSetZoom((state.timelineZoom / 1.25f).coerceAtLeast(TIMELINE_MIN_ZOOM)) },
-                onZoomReset = { onSetZoom(1.0f) },
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(Modifier.width(4.dp))
-            if (showLayerControls) {
+        // Prince order (2 Jan 2027): "Snap/Keyframes/100%/link hatao" — the old
+        // TimelineChromeBar row is gone. Snap, keyframe lanes and zoom reset
+        // stay fully working inside the timeline options menu (manual
+        // options, nothing silently removed).
+        if (showLayerControls) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End
+            ) {
                 TimelineOptionsMenuButton(
                     state = state,
                     focused = focused,
@@ -444,7 +433,10 @@ fun TimelineTrackArea(
                     onToggleSnapping = onToggleMagneticSnapping,
                     onToggleRippleEditing = onToggleRippleEditing,
                     onOpenMarkerList = onOpenMarkerList,
-                    onAddAdjustmentLayer = onAddAdjustmentLayer
+                    onAddAdjustmentLayer = onAddAdjustmentLayer,
+                    keyframeSubLanesOpen = keyframeSubLanesOpen,
+                    onToggleKeyframeSubLanes = { keyframeSubLanesOpen = !keyframeSubLanesOpen },
+                    onResetZoom = { onSetZoom(1.0f) }
                 )
             }
         }

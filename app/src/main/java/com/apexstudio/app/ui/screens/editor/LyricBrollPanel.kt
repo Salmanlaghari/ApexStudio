@@ -214,8 +214,7 @@ fun LyricBrollPanel(
         }
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .fillMaxWidth(), // sheet khud scroll karti hai, nested scroll crash tha
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (lines.isEmpty()) {

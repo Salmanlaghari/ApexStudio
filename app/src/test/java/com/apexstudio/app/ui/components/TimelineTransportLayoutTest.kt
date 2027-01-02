@@ -74,15 +74,16 @@ class TimelineTransportLayoutTest {
         composeRule.runOnIdle { assertEquals(0, toggles) }
     }
 
-    @Test fun playheadTimecodeSitsAboveAVisuallyCenteredPlayButtonAt320dp() {
+    @Test fun noTimecodeChromeAndPlayStaysVisuallyCenteredAt320dp() {
         composeRule.setContent {
             Column(Modifier.width(320.dp)) {
                 PlaybackControlBar(currentTimeMs = 1_000L, durationMs = 5_000L)
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("playback-timecode").assertIsDisplayed()
-            .assertTextContains("00:01 / 00:05")
+        // Prince order (2 Jan 2027): the transport row is Previous/Play/Next
+        // plus side Keyframe + Fullscreen — the timecode readout is gone.
+        composeRule.onNodeWithTag("playback-timecode").assertDoesNotExist()
 
         val bar = composeRule.onNodeWithTag("editor-playback-controls").fetchSemanticsNode().boundsInRoot
         val play = composeRule.onNodeWithContentDescription("Play playback").fetchSemanticsNode().boundsInRoot

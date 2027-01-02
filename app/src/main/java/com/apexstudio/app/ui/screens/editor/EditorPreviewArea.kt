@@ -58,23 +58,46 @@ internal const val DEFAULT_PREVIEW_COVER_MODE = false
 internal const val LOCKED_EDITOR_PREVIEW_ASPECT = 16f / 9f
 
 /**
- * Transition preview surface factory. The transition player is a
- * Media3 CompositionPlayer, which REJECTS TextureView
- * (UnsupportedOperationException: "class android.view.TextureView.
- * Use CompositionPlayer.setVideoSurface() for Surface output" —
- * Prince crash, 17 Dec 2026, editor khulte hi). It only accepts a
- * Surface/SurfaceView, so this inflates view_player_surface.xml
- * (surface_type=surface_view), NEVER the TextureView-backed
- * view_player.xml the source preview uses.
+ * Transition preview surface factory.
+ *
+ * 17 Dec 2026: the transition preview used to be a Media3 CompositionPlayer,
+ * which REJECTS TextureView (UnsupportedOperationException "class
+ * android.view.TextureView. Use CompositionPlayer.setVideoSurface() for
+ * Surface output"), so this inflated the SurfaceView-backed layout.
+ *
+ * 2 Jan 2027 (Prince: "transition black screen par aa gaya hai, transition
+ * effects gayab hain"): the transition preview player is no longer a
+ * CompositionPlayer at all — [EditorScreen] builds a plain ExoPlayer that
+ * plays source heads + baked bridge MP4s. A SurfaceView is composited BEHIND
+ * the app window and only shows through a transparent "hole" punched into the
+ * window surface; inside a Compose hierarchy (whose preview Box paints an
+ * opaque black background) that hole is not reliably punched, so the moment
+ * the source TextureView was hidden to "reveal" the transition surface the
+ * user saw pure BLACK — the transition was playing, invisible.
+ *
+ * An ExoPlayer renders perfectly into a TextureView (the main source preview
+ * has done exactly that, with setVideoEffects, since day one), and a
+ * TextureView honours Compose alpha, so the transition frame is now composited
+ * IN the window, above the source, and faded in by alpha. The SurfaceView
+ * layout is kept ONLY for a real CompositionPlayer, which still cannot take a
+ * TextureView.
  */
 internal fun createTransitionPlayerView(
     context: android.content.Context,
-    player: Player?
-): PlayerView = (android.view.LayoutInflater.from(context)
-    .inflate(com.apexstudio.app.R.layout.view_player_surface, null) as PlayerView).apply {
-    useController = false
-    resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
-    this.player = player
+    player: Player?,
+    bindPlayer: Boolean = true
+): PlayerView {
+    val layout = if (player is CompositionPlayer) {
+        com.apexstudio.app.R.layout.view_player_surface
+    } else {
+        com.apexstudio.app.R.layout.view_player
+    }
+    return (android.view.LayoutInflater.from(context)
+        .inflate(layout, null) as PlayerView).apply {
+        useController = false
+        resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+        if (bindPlayer) this.player = player
+    }
 }
 
 /**
@@ -90,7 +113,7 @@ internal fun sourcePreviewPlayerForTextureView(
 ): Player? = previewPlayer?.takeUnless { it is CompositionPlayer } ?: exoPlayer
 
 @Composable
-fun VideoPreviewArea(
+internal fun VideoPreviewArea(
     exoPlayer: ExoPlayer? = null,
     previewPlayer: Player? = exoPlayer,
     // Transition CompositionPlayer surface, attached (invisible) before
@@ -98,6 +121,14 @@ fun VideoPreviewArea(
     // shouldAttachTransitionSurface. Null when no transition preview.
     transitionPlayer: Player? = null,
     transitionPlayerVisible: Boolean = false,
+    // Live junction blend (Prince order, 2 Jan 2027): when the playhead is
+    // inside a saved transition window but the transition player surface is
+    // not visible (ineligible / failed / bridge still rendering), the real
+    // export-math blend of the two clips' boundary frames is drawn on top so
+    // the transition is genuinely visible in preview — never a black
+    // junction, never a fake animation.
+    junctionBlend: com.apexstudio.app.data.export.ProjectTransitionTimeline.Transition? = null,
+    junctionPositionMs: Long = 0L,
     // PiP overlay clips (V2 track). Rendered by the interactive
     // PipOverlayCanvas: tap to select, drag to move, pinch to
     // scale/rotate, with delete + resize handles on the selection.
@@ -788,32 +819,18 @@ fun VideoPreviewArea(
                 val sourcePlayer =
                     sourcePreviewPlayerForTextureView(previewPlayer, exoPlayer)
                 val showTransition = transitionPlayer != null && transitionPlayerVisible
-                // Transition CompositionPlayer surface FIRST (below the
-                // source preview): attached as soon as the player
-                // exists, before its first frame, so Media3 can render
-                // one (surface-after-first-frame deadlocked and showed
-                // black after Apply, 17 Dec 2026). It must be a
-                // SurfaceView — CompositionPlayer throws on TextureView
-                // (editor-open crash, same day). A SurfaceView does not
-                // honour Compose alpha, so it sits UNDER the opaque
-                // source preview pre-reveal instead of fading in.
-                if (transitionPlayer != null) {
-                    AndroidView(
-                        factory = { ctx ->
-                            createTransitionPlayerView(ctx, transitionPlayer).apply {
-                                resizeMode = currentResizeMode
-                            }
-                        },
-                        update = { view ->
-                            view.player = transitionPlayer
-                            view.resizeMode = currentResizeMode
-                        },
-                        onRelease = { view ->
-                            runCatching { view.player = null }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                // SOURCE preview first (bottom layer): it keeps playing
+                // and stays fully opaque, so there is never a moment where
+                // neither surface paints. The transition surface is
+                // attached ON TOP of it as soon as the player exists (before
+                // its first frame — gating the attach on the first frame
+                // deadlocked Media3 and showed black after Apply, 17 Dec
+                // 2026) and is revealed by Compose alpha once its frame for
+                // the CURRENT item is presented. Both surfaces are
+                // TextureView-backed (see createTransitionPlayerView), so the
+                // reveal is a real in-window composite, not a z-order gamble
+                // on a SurfaceView hole punch — the 2 Jan 2027 "transition
+                // black screen" root cause.
                 if (sourcePlayer != null) {
                     AndroidView(
                         factory = { ctx ->
@@ -852,15 +869,34 @@ fun VideoPreviewArea(
                             matteFrameSource.register(null)
                             runCatching { view.player = null }
                         },
-                        // Reveal = hide the SOURCE TextureView (alpha
-                        // works on TextureView) once the transition
-                        // player's first frame has rendered; the
-                        // SurfaceView underneath is already presenting
-                        // it, so no black frame at the junction.
+                        // The source surface is never hidden: it stays opaque
+                        // underneath so a missing/late transition frame can
+                        // never leave the preview black.
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                if (transitionPlayer != null) {
+                    // Transition surface ON TOP, revealed by alpha only once
+                    // its frame for the current playlist item has been
+                    // presented (transitionPlayerVisible). Alpha 0 = fully
+                    // transparent, so the source frame below shows through.
+                    AndroidView(
+                        factory = { ctx ->
+                            createTransitionPlayerView(ctx, transitionPlayer).apply {
+                                resizeMode = currentResizeMode
+                            }
+                        },
+                        update = { view ->
+                            view.player = transitionPlayer
+                            view.resizeMode = currentResizeMode
+                        },
+                        onRelease = { view ->
+                            runCatching { view.player = null }
+                        },
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {
-                                alpha = if (showTransition) 0f else 1f
+                                alpha = if (showTransition) 1f else 0f
                             }
                     )
                 }
@@ -868,6 +904,18 @@ fun VideoPreviewArea(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("No preview yet", color = ApexPalette.TextSecondary, fontSize = 12.sp)
                 }
+            }
+
+            // Real junction blend (export math) drawn OVER both player
+            // surfaces while a saved transition window contains the playhead
+            // and the transition player is not presenting. See
+            // [TransitionJunctionBlendOverlay].
+            if (junctionBlend != null) {
+                TransitionJunctionBlendOverlay(
+                    junction = junctionBlend,
+                    positionMs = junctionPositionMs,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
 
             // Media3 can reach STATE_READY while the surface is still black.

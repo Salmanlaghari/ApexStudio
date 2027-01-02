@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -100,7 +101,8 @@ class ApprovedEditorTransportTest {
                     onToggleKeyframe = { calls += "keyframe" }, showInlineKeyframe = true)
             }
         }
-        compose.onNodeWithText("00:12 / 00:45").assertIsDisplayed()
+        // Prince 2 Jan: transport row sirf Previous/Play/Next + Keyframe/Fullscreen, timecode nahi.
+        compose.onAllNodesWithText("00:12 / 00:45").assertCountEquals(0)
         compose.onAllNodesWithContentDescription("Undo").assertCountEquals(0)
         compose.onAllNodesWithContentDescription("Redo").assertCountEquals(0)
         listOf("Previous clip boundary", "Play playback", "Next clip boundary", "Toggle fullscreen",

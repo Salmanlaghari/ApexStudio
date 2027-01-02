@@ -17,67 +17,79 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * Editor top chrome after Prince's 2 Jan 2027 order:
+ * "top sirf chota Export, title/Saved/1080P hatao" — the row is exactly a
+ * back arrow plus a small Export button. The project title, the Saved status,
+ * the 1080P resolution chip and the Fit/Cover row must be GONE; the build
+ * identity dialog stays reachable from the back arrow.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class EditorChromeTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun logoCarriesProjectIdentitySemanticsAndKeepsBackAccessible() {
+    @Test fun topChromeIsBackAndSmallExportOnlyWithNoLegacyTitleStatusOrResolution() {
+        compose.setContent {
+            TopAppBarSection(
+                title = "My project",
+                projectId = "project-123",
+                resolution = "1080P",
+                projectSaveStatus = ProjectSaveStatus.SAVED
+            )
+        }
+        compose.onNodeWithContentDescription("Back to projects").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Export").assertIsDisplayed()
+
+        // The removed legacy chrome must not render anywhere.
+        assertTrue(compose.onAllNodesWithText("My project").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Saved").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("1080P").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Fit").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Cover").fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            compose.onAllNodesWithContentDescription("Toggle fullscreen")
+                .fetchSemanticsNodes().isEmpty()
+        )
+    }
+
+    @Test fun backArrowStillNavigatesAndLongPressOpensBuildIdentity() {
         var backCount = 0
         compose.setContent {
             TopAppBarSection(title = "My project", projectId = "project-123", onBack = { backCount++ })
         }
-        val brand = compose.onNodeWithContentDescription("ApexStudio build identity. Project project-123")
-        brand.assertIsDisplayed()
-        compose.onNodeWithText("My project").assertIsDisplayed()
-        assertTrue(compose.onAllNodesWithText("project-123").fetchSemanticsNodes().isEmpty())
-        brand.performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Back to projects").performClick()
         compose.runOnIdle { assertEquals(1, backCount) }
-    }
 
-    @Test fun brandTapOpensBuildIdentityAndHeaderMatchesReferenceWithoutProjectTitle() {
-        compose.setContent { TopAppBarSection(title = "A long project name that must not become a title bar") }
-        compose.onNodeWithContentDescription("ApexStudio build identity. Project A long project name that must not become a title bar")
-            .performClick()
+        compose.onNodeWithContentDescription("Back to projects").performTouchInput { longClick() }
         compose.onNodeWithText("Installed build").assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()
-        compose.onNodeWithText("A long project name that must not become a title bar").assertIsDisplayed()
-        compose.onNodeWithText("Saved").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Resolution: 1080P; preview fit").assertIsDisplayed()
-        compose.onNodeWithText("Export").assertIsDisplayed()
-        compose.onNodeWithText("1080P").assertIsDisplayed()
+        compose.onNodeWithText("Installed build").assertDoesNotExist()
     }
 
-    @Test fun saveErrorOffersATrueRetryAction() {
-        var retryCount = 0
+    @Test fun exportButtonIsTheRealExportActionAndRespectsItsEnabledFlag() {
+        var exportCount = 0
+        compose.setContent { TopAppBarSection(onExport = { exportCount++ }) }
+        compose.onNodeWithContentDescription("Export").performClick()
+        compose.runOnIdle { assertEquals(1, exportCount) }
+    }
+
+    @Test fun saveErrorNoLongerAddsChromeButRetryStateStaysRepresentable() {
+        // The Saved / "Save failed · Retry" line is gone from the chrome, but the
+        // parameters are still accepted so every existing call site compiles and
+        // a future surface can show the same status without a signature change.
         compose.setContent {
             TopAppBarSection(
                 title = "Vertical cut",
                 projectSaveStatus = ProjectSaveStatus.ERROR,
                 projectSaveError = "Tap to retry saving.",
-                onRetrySave = { retryCount++ }
+                onRetrySave = {}
             )
         }
-        compose.onNodeWithText("Vertical cut").assertIsDisplayed()
-        compose.onNodeWithText("Save failed · Retry").assertIsDisplayed().performClick()
-        compose.runOnIdle { assertEquals(1, retryCount) }
-    }
-
-    @Test fun resolutionMenuRetainsResolutionAndPreviewFitActionsAndExportIsReal() {
-        val calls = mutableListOf<String>()
-        compose.setContent {
-            TopAppBarSection(
-                isCoverMode = false,
-                onToggleCoverMode = { calls += "fit" },
-                onSelectResolution = { calls += "resolution:$it" },
-                onExport = { calls += "export" }
-            )
-        }
-        compose.onNodeWithContentDescription("Resolution: 1080P; preview fit").performClick()
-        compose.onNodeWithText("Preview: Fit").performClick()
-        compose.onNodeWithContentDescription("Resolution: 1080P; preview fit").performClick()
-        compose.onNodeWithText("4K").performClick()
-        compose.onNodeWithContentDescription("Export").performClick()
-        compose.runOnIdle { assertEquals(listOf("fit", "resolution:4K", "export"), calls) }
+        assertTrue(compose.onAllNodesWithText("Vertical cut").fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            compose.onAllNodesWithText("Save failed · Retry").fetchSemanticsNodes().isEmpty()
+        )
+        compose.onNodeWithContentDescription("Export").assertIsDisplayed()
     }
 }

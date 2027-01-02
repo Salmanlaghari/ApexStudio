@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.apexstudio.app.BuildConfig
 import com.apexstudio.app.ui.screens.editor.TopAppBarSection
@@ -25,7 +26,14 @@ class BuildIdentityTest {
 
     @Test fun editorBadgeOpensInstalledBuildDialog() {
         compose.setContent { TopAppBarSection() }
-        compose.onNodeWithContentDescription("ApexStudio build identity. Project ApexStudio").assertIsDisplayed().performClick()
+        // The title/status block that used to be the build-identity tap target
+        // is gone from the chrome (Prince, 2 Jan 2027: "title/Saved/1080P
+        // hatao"); the dialog stays reachable from the back arrow.
+        compose.onNodeWithContentDescription("Back to projects").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back to projects")
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.CustomActions) {
+                it.first().action()
+            }
         compose.onNodeWithText("Installed build").assertIsDisplayed()
         compose.onNodeWithText(BuildIdentity.description).assertIsDisplayed()
         compose.onNodeWithText("Copy build info").performClick()

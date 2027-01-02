@@ -48,6 +48,9 @@ internal fun TimelineOptionsMenuButton(
     onOpenMarkerList: () -> Unit = {},
     modifier: Modifier = Modifier,
     onAddAdjustmentLayer: () -> Unit = {},
+    keyframeSubLanesOpen: Boolean = false,
+    onToggleKeyframeSubLanes: () -> Unit = {},
+    onResetZoom: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val markerCount = state.project?.markers?.size ?: 0
@@ -140,6 +143,37 @@ internal fun TimelineOptionsMenuButton(
                         contentDescription = "Add an adjustment layer at the playhead"
                     }
             )
+            DropdownMenuItem(
+                text = { Text(if (keyframeSubLanesOpen) "Keyframe lanes: On" else "Keyframe lanes: Off") },
+                leadingIcon = if (keyframeSubLanesOpen) {
+                    { Icon(Icons.Default.Check, contentDescription = null) }
+                } else null,
+                onClick = {
+                    expanded = false
+                    onToggleKeyframeSubLanes()
+                },
+                modifier = Modifier
+                    .testTag("timeline-keyframe-lanes-toggle")
+                    .semantics {
+                        contentDescription = if (keyframeSubLanesOpen) {
+                            "Keyframe lanes shown"
+                        } else {
+                            "Keyframe lanes hidden"
+                        }
+                    }
+            )
+            if (onResetZoom != null) {
+                DropdownMenuItem(
+                    text = { Text("Reset timeline zoom (100%)") },
+                    onClick = {
+                        expanded = false
+                        onResetZoom()
+                    },
+                    modifier = Modifier
+                        .testTag("timeline-zoom-reset-menu")
+                        .semantics { contentDescription = "Reset timeline zoom to 100 percent" }
+                )
+            }
             DropdownMenuItem(
                 text = { Text(if (focused) "Show preview" else "Expand timeline") },
                 onClick = {

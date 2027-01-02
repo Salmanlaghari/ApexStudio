@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -60,9 +61,22 @@ import com.apexstudio.app.ui.components.PremiumGroupedButton
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /**
- * One horizontally scrollable toolbar bar with reachable, full-size tool targets.
- * [leadingContent] (collapse chevron + selection chip) stays fixed while
- * the tool items scroll.
+ * Bottom feature menu / clip-tool bar, Flow Premium V2 'Obsidian Indigo Glass'
+ * (Prince, 2 Jan 2027).
+ *
+ * Shape and design (not just colours):
+ *  - Floating glass dock: 24dp rounded capsule panel with vertical indigo glass
+ *    fill, 1px cyan-violet-magenta aurora border, soft ambient glow shadow and
+ *    side margins so it reads as a floating dock, not a black strip.
+ *  - Each tool is its own rounded item; the selected tool gets an aurora
+ *    gradient pill fill + cyan-violet border + cyan icon + bold white label
+ *    (clear selected state). Unselected tools use slate outline icons and
+ *    slate labels.
+ *  - Labels wrap to 2 lines (softWrap) and items keep a 64-68dp width in a
+ *    horizontally scrollable row, so "Mega Pack", "Colour & CC" and
+ *    "Auto Template" show their full name instead of getting cut.
+ *  - [leadingContent] (collapse chevron) stays fixed while items scroll, and
+ *    edge fades blend to the glass fill.
  */
 @Composable
 internal fun ToolbarBarRow(
@@ -70,55 +84,88 @@ internal fun ToolbarBarRow(
     surfaceColor: Color,
     modifier: Modifier = Modifier,
     leadingContent: @Composable (RowScope.() -> Unit)? = null,
-    itemWidth: androidx.compose.ui.unit.Dp = 66.dp,
+    itemWidth: androidx.compose.ui.unit.Dp = 68.dp,
     compact: Boolean = false,
     fitVisibleCount: Int? = null,
     selectedLabel: String? = null,
-    barHeight: androidx.compose.ui.unit.Dp = 46.dp,
+    barHeight: androidx.compose.ui.unit.Dp = 66.dp,
     roundedSurface: Boolean = false
 ) {
-    val rowShape = RoundedCornerShape(12.dp)
+    val dockShape = RoundedCornerShape(24.dp)
+    val itemShape = RoundedCornerShape(16.dp)
+    val glassFill = Brush.verticalGradient(
+        listOf(Color(0xD9141A33), Color(0xF7070A16))
+    )
+    val auroraBorder = Brush.linearGradient(
+        listOf(Color(0x9900F0FF), Color(0x778B5CF6), Color(0x55FF4DCE))
+    )
+    val selectedFill = Brush.verticalGradient(
+        listOf(Color(0x3800F0FF), Color(0x308B5CF6))
+    )
+    val selectedBorder = Brush.linearGradient(
+        listOf(Color(0xFF00F0FF), Color(0xFF8B5CF6))
+    )
+    val fadeEdge = Color(0xF7070A16)
+    val slate = Color(0xFFCBD5E1)
+    val slateDisabled = Color(0x66CBD5E1)
+    val cyan = Color(0xFF00F0FF)
+    val white = Color(0xFFF8FAFC)
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(barHeight)
-            .then(if (roundedSurface) Modifier.background(surfaceColor, rowShape)
-                .border(1.dp, ApexPalette.BorderGlass, rowShape) else Modifier.background(Color.Black))
-            .padding(horizontal = 4.dp)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
-        val leadingWidth = if (leadingContent != null) 45.dp else 0.dp
+        val leadingWidth = if (leadingContent != null) 44.dp else 0.dp
         val targetWidth = when {
             fitVisibleCount != null -> ((maxWidth - leadingWidth - 8.dp).coerceAtLeast(0.dp) /
-                fitVisibleCount.coerceAtLeast(1).toFloat()).coerceAtMost(itemWidth)
-            // 9 items must fit 320dp ("Move & size" added 12 Dec 2026) - allow shrinking below default item width
-            compact -> ((maxWidth - 8.dp) / items.size.coerceAtLeast(1)).coerceAtLeast(28.dp)
+                fitVisibleCount.coerceAtLeast(1).toFloat()).coerceIn(52.dp, itemWidth)
+            // Scrollable items keep a full readable width; compact mode no
+            // longer squeezes 9+ tools into tiny cut labels.
             else -> itemWidth
         }
         Row(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .shadow(
+                    elevation = 16.dp,
+                    shape = dockShape,
+                    ambientColor = Color(0x6600F0FF),
+                    spotColor = Color(0x668B5CF6)
+                )
+                .clip(dockShape)
+                .background(glassFill)
+                .border(1.dp, auroraBorder, dockShape)
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (leadingContent != null) {
                 leadingContent()
             }
-            // Scrollable items: scrolling content padding + edge
-            // fades so the first/last tool is never half-cut at rest.
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
                         .horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     items.forEach { item ->
                         val isSelected = item.label == selectedLabel
                         Box(
                             modifier = Modifier
-                                .then(
-                                    if (fitVisibleCount != null || compact) Modifier.width(targetWidth)
-                                    else Modifier.widthIn(min = 44.dp).padding(horizontal = 6.dp)
-                                )
+                                .padding(vertical = 5.dp)
+                                .width(targetWidth)
                                 .fillMaxHeight()
+                                .clip(itemShape)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier
+                                            .background(selectedFill)
+                                            .border(1.dp, selectedBorder, itemShape)
+                                    } else Modifier
+                                )
                                 .clickable(
                                     enabled = item.enabled,
                                     role = Role.Button,
@@ -133,24 +180,43 @@ internal fun ToolbarBarRow(
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
+                                verticalArrangement = Arrangement.Center,
+                                modifier = Modifier.padding(horizontal = 2.dp)
                             ) {
                                 if (item.icon != null) {
                                     Icon(
                                         imageVector = item.icon,
                                         contentDescription = null,
-                                        tint = if (isSelected) Color.White else ApexPalette.NeonPurple,
-                                        modifier = Modifier.size(22.dp)
+                                        tint = when {
+                                            !item.enabled -> slateDisabled
+                                            isSelected -> cyan
+                                            else -> slate
+                                        },
+                                        modifier = Modifier.size(if (compact) 19.dp else 21.dp)
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                } else if (item.glyph != null) {
+                                    Text(
+                                        text = item.glyph!!,
+                                        color = if (isSelected) cyan else slate,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
                                     )
                                     Spacer(Modifier.height(2.dp))
                                 }
                                 Text(
                                     text = item.label,
-                                    color = if (isSelected) Color.White else ApexPalette.NeonPurple,
+                                    color = when {
+                                        !item.enabled -> slateDisabled
+                                        isSelected -> white
+                                        else -> slate
+                                    },
                                     fontSize = if (compact) 9.sp else 10.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    softWrap = false,
+                                    lineHeight = if (compact) 10.sp else 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 2,
+                                    softWrap = true,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center
                                 )
@@ -158,25 +224,16 @@ internal fun ToolbarBarRow(
                         }
                     }
                 }
-                // Edge fades (no touch handling — gestures pass
-                // through to the scrollable Row below).
-                if (!compact) Box(
+                // Edge fades matched to the glass fill (no touch handling).
+                Box(
                     Modifier.align(Alignment.CenterStart)
-                        .width(20.dp).fillMaxHeight()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(surfaceColor, Color.Transparent)
-                            )
-                        )
+                        .width(14.dp).fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(fadeEdge, Color.Transparent)))
                 )
-                if (!compact) Box(
+                Box(
                     Modifier.align(Alignment.CenterEnd)
-                        .width(20.dp).fillMaxHeight()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color.Transparent, surfaceColor)
-                            )
-                        )
+                        .width(14.dp).fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(Color.Transparent, fadeEdge)))
                 )
             }
         }

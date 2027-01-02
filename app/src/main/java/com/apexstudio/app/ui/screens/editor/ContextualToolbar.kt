@@ -854,8 +854,8 @@ fun ContextualBottomToolbar(
     if (horizontalProjectLayout && !referenceToolMode) {
         Column(
             modifier = modifier.fillMaxWidth()
-                .background(ApexPalette.BgDeep)
-                .padding(horizontal = 7.dp, vertical = 4.dp),
+                .background(Color.Transparent)
+                .padding(horizontal = 4.dp, vertical = 3.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             AnimatedVisibility(
@@ -867,9 +867,9 @@ fun ContextualBottomToolbar(
                     items = easyClipItems,
                     surfaceColor = ApexPalette.ToolbarSurface,
                     modifier = Modifier.testTag("mobile-editor-clip-options"),
-                    itemWidth = 58.dp,
+                    itemWidth = 62.dp,
                     fitVisibleCount = if (selectionKind == ToolbarSelectionKind.VIDEO) 6 else null,
-                    barHeight = 56.dp,
+                    barHeight = 66.dp,
                     roundedSurface = true,
                     leadingContent = {
                         Box(
@@ -889,8 +889,8 @@ fun ContextualBottomToolbar(
                     items = easyMoreItems,
                     surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("mobile-editor-more-tools"),
-                    itemWidth = 56.dp,
-                    barHeight = 64.dp,
+                    itemWidth = 64.dp,
+                    barHeight = 68.dp,
                     roundedSurface = true,
                     leadingContent = {
                         Box(
@@ -908,9 +908,9 @@ fun ContextualBottomToolbar(
                     items = easyPrimaryItems,
                     surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("mobile-editor-edit-tools"),
-                    itemWidth = 64.dp,
+                    itemWidth = 68.dp,
                     fitVisibleCount = 8,
-                    barHeight = 60.dp,
+                    barHeight = 68.dp,
                     roundedSurface = true
                 )
             }
@@ -918,8 +918,8 @@ fun ContextualBottomToolbar(
     } else Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.Black)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .background(Color.Transparent)
+            .padding(horizontal = 4.dp, vertical = 3.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         val barKey = when {
@@ -943,9 +943,15 @@ fun ContextualBottomToolbar(
                     items = clipPageItems,
                     surfaceColor = ApexPalette.ToolbarSurface,
                     modifier = Modifier.testTag("editor_clip_toolbar"),
-                    itemWidth = 58.dp,
+                    itemWidth = 62.dp,
                     compact = selectionKind == ToolbarSelectionKind.VIDEO,
                     fitVisibleCount = if (selectionKind == ToolbarSelectionKind.VIDEO) 6 else null,
+                    selectedLabel = referenceActiveTool ?: when (selectionKind) {
+                        ToolbarSelectionKind.TEXT -> "Text"
+                        ToolbarSelectionKind.STICKER -> "Stickers"
+                        ToolbarSelectionKind.AUDIO -> "Audio"
+                        else -> null
+                    },
                     leadingContent = {
                         Box(
                             modifier = Modifier.width(44.dp).fillMaxHeight().clickable {
@@ -964,7 +970,13 @@ fun ContextualBottomToolbar(
                     items = moreItems,
                     surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("editor_more_toolbar"),
-                    itemWidth = 58.dp,
+                    itemWidth = 62.dp,
+                    selectedLabel = referenceActiveTool ?: when (selectionKind) {
+                        ToolbarSelectionKind.TEXT -> "Text"
+                        ToolbarSelectionKind.STICKER -> "Stickers"
+                        ToolbarSelectionKind.AUDIO -> "Audio"
+                        else -> null
+                    },
                     leadingContent = {
                         Box(
                             modifier = Modifier.width(44.dp).fillMaxHeight().clickable {
@@ -981,7 +993,7 @@ fun ContextualBottomToolbar(
                     items = toolsItems,
                     surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("editor_global_toolbar"),
-                    itemWidth = 38.dp,
+                    itemWidth = 64.dp,
                     compact = true,
                     selectedLabel = referenceActiveTool ?: when (selectionKind) {
                         ToolbarSelectionKind.TEXT -> "Text"

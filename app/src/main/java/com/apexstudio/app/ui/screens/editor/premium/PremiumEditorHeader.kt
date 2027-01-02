@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -125,7 +126,7 @@ fun PremiumViewModeBox(
             ) {
                 if (mode == PremiumViewMode.FULLSCREEN) {
                     Icon(
-                        androidx.compose.material.icons.Icons.Rounded.Fullscreen, "Toggle fullscreen",
+                        Icons.Rounded.Fullscreen, "Toggle fullscreen",
                         Modifier.size(13.dp),
                         if (active) PremiumTokens.OnGradient else PremiumTokens.TextSecondary
                     )

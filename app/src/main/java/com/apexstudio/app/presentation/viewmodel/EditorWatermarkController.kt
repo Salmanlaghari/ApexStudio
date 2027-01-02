@@ -28,7 +28,26 @@ internal fun EditorViewModel.updateWatermarkSettings(
 }
 
 internal fun EditorViewModel.setWatermarkEnabled(enabled: Boolean) {
-    updateWatermarkSettings { it.copy(enabled = enabled) }
+    updateWatermarkSettings { current ->
+        if (!enabled) current.copy(enabled = false)
+        else {
+            // Legacy project with presetId "none" (Enable ON, PNG selected, no
+            // design): repair the preset and pick the default ApexStudio PNG so
+            // the layer actually renders (Prince, 2 Jan 2027).
+            val fixPreset = current.presetId == WATERMARK_NONE_ID
+            val fixDesign = current.kind == WatermarkKind.PNG &&
+                current.pngDesignId?.let {
+                    com.apexstudio.app.domain.model.WatermarkPngDesigns.ids.contains(it)
+                } != true
+            current.copy(
+                enabled = true,
+                presetId = if (fixPreset) "png_top_right" else current.presetId,
+                pngDesignId = if (fixDesign) {
+                    com.apexstudio.app.domain.model.WATERMARK_DEFAULT_PNG_DESIGN_ID
+                } else current.pngDesignId
+            )
+        }
+    }
 }
 
 /** Applies the global Settings > Watermark choices to the open project. */
@@ -50,7 +69,12 @@ internal fun EditorViewModel.setWatermarkPreset(presetId: String) {
             opacity = preset.defaultOpacity,
             padding = preset.defaultPadding,
             // Enabling a real preset turns the layer on; picking None turns it off.
-            enabled = preset.id != WATERMARK_NONE_ID
+            enabled = preset.id != WATERMARK_NONE_ID,
+            pngDesignId = if (preset.kind == WatermarkKind.PNG) {
+                current.pngDesignId?.takeIf {
+                    com.apexstudio.app.domain.model.WatermarkPngDesigns.ids.contains(it)
+                } ?: com.apexstudio.app.domain.model.WATERMARK_DEFAULT_PNG_DESIGN_ID
+            } else current.pngDesignId
         )
     }
 }
@@ -60,15 +84,59 @@ internal fun EditorViewModel.setWatermarkText(text: String) {
 }
 
 internal fun EditorViewModel.setWatermarkKind(kind: String) {
-    updateWatermarkSettings { it.copy(kind = kind) }
+    updateWatermarkSettings { current ->
+        val fixPreset = current.presetId == WATERMARK_NONE_ID
+        when (kind) {
+            WatermarkKind.PNG -> current.copy(
+                kind = WatermarkKind.PNG,
+                enabled = true,
+                presetId = if (fixPreset) "png_top_right" else current.presetId,
+                pngDesignId = current.pngDesignId?.takeIf {
+                    com.apexstudio.app.domain.model.WatermarkPngDesigns.ids.contains(it)
+                } ?: com.apexstudio.app.domain.model.WATERMARK_DEFAULT_PNG_DESIGN_ID
+            )
+            WatermarkKind.CUSTOM -> current.copy(
+                kind = WatermarkKind.CUSTOM,
+                enabled = true,
+                presetId = if (fixPreset) "png_top_right" else current.presetId
+            )
+            else -> current.copy(
+                kind = WatermarkKind.TEXT,
+                presetId = if (fixPreset) "text_top_right" else current.presetId
+            )
+        }
+    }
 }
 
 internal fun EditorViewModel.setWatermarkPngDesign(designId: String?) {
-    updateWatermarkSettings { it.copy(pngDesignId = designId) }
+    val design = designId?.takeIf {
+        com.apexstudio.app.domain.model.WatermarkPngDesigns.ids.contains(it)
+    } ?: com.apexstudio.app.domain.model.WATERMARK_DEFAULT_PNG_DESIGN_ID
+    updateWatermarkSettings { current ->
+        val logoPreset = current.presetId.takeIf {
+            WatermarkPresets.find(it)?.isLogo() == true
+        } ?: "png_top_right"
+        current.copy(
+            kind = WatermarkKind.PNG,
+            enabled = true,
+            presetId = logoPreset,
+            pngDesignId = design
+        )
+    }
 }
 
 internal fun EditorViewModel.setWatermarkCustomPng(uri: String?) {
-    updateWatermarkSettings { it.copy(customPngUri = uri) }
+    updateWatermarkSettings { current ->
+        if (uri == null) current.copy(customPngUri = null)
+        else current.copy(
+            customPngUri = uri,
+            kind = WatermarkKind.CUSTOM,
+            enabled = true,
+            presetId = current.presetId.takeIf {
+                WatermarkPresets.find(it)?.isLogo() == true
+            } ?: "png_top_right"
+        )
+    }
 }
 
 internal fun EditorViewModel.setWatermarkLogo(logoUri: String?) {

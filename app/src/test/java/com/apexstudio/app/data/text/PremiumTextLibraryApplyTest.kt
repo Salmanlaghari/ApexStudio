@@ -9,8 +9,10 @@ import org.junit.Test
 /**
  * Locks the apply semantics the Text panel relies on for the two newly
  * wired premium libraries: a template/motion tap restyles the overlay but
- * never touches the user's words, timing, position, transform or keyframes
- * (same contract as every other preset path in the editor).
+ * never touches the user's words, timing, position or rotation (same
+ * contract as every other preset path in the editor). Size IS part of the
+ * applied look for CapCut motion presets — they deliberately carry their
+ * own sizeScale — while the template restyle path keeps the user's size.
  */
 class PremiumTextLibraryApplyTest {
 
@@ -53,7 +55,7 @@ class PremiumTextLibraryApplyTest {
     }
 
     @Test
-    fun `capcut motion combo keeps words, timing and transform`() {
+    fun `capcut motion combo keeps words, timing and placement`() {
         val preset = CapCutTextMotionStudio.presets.first()
         val source = overlay()
         val styled = preset.applyTo(source)
@@ -62,8 +64,10 @@ class PremiumTextLibraryApplyTest {
         assertEquals(source.endMs, styled.endMs)
         assertEquals(source.x, styled.x, 0.0001f)
         assertEquals(source.y, styled.y, 0.0001f)
-        assertEquals(source.sizeScale, styled.sizeScale, 0.0001f)
         assertEquals(source.rotationDeg, styled.rotationDeg, 0.0001f)
+        // Size is part of the chosen look: the preset carries its own
+        // sizeScale and applyTo applies it deliberately.
+        assertEquals(preset.sizeScale, styled.sizeScale, 0.0001f)
         assertEquals(preset.id, styled.presetId)
         assertEquals(preset.animationType, styled.animationType)
     }

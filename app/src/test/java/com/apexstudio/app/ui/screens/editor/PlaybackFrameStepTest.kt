@@ -92,7 +92,7 @@ class PlaybackFrameStepTest {
         val previous = composeRule.onNodeWithContentDescription("Previous clip boundary").fetchSemanticsNode().boundsInRoot
         val play = composeRule.onNodeWithContentDescription("Play playback").fetchSemanticsNode().boundsInRoot
         val next = composeRule.onNodeWithContentDescription("Next clip boundary").fetchSemanticsNode().boundsInRoot
-        val rightActions = composeRule.onNodeWithContentDescription("Toggle fullscreen").fetchSemanticsNode().boundsInRoot
+        val rightActions = composeRule.onNodeWithContentDescription("Add keyframe").fetchSemanticsNode().boundsInRoot
         val bar = composeRule.onNodeWithTag("editor-playback-controls").fetchSemanticsNode().boundsInRoot
         assertTrue("transport stays within the 280dp bar", previous.left >= bar.left && rightActions.right <= bar.right)
         assertTrue("previous does not overlap the play control", previous.right <= play.left)

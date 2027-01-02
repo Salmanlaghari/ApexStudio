@@ -115,6 +115,9 @@ fun PlaybackControlBar(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Kilo CRITICAL: narrow width par center ko left shift karo taake side actions se overlap na ho.
+                val shift = if (maxWidth < 340.dp) (-28).dp else 0.dp
+                Box(Modifier.offset(x = shift)) { Row(verticalAlignment = Alignment.CenterVertically) {
                 TransportIconButton(Icons.Default.SkipPrevious, "Previous clip boundary", canNavigate, onPrevious, buttonWidth = iconWidth)
                 TransportIconButton(
                     imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -125,6 +128,7 @@ fun PlaybackControlBar(
                     prominent = true
                 )
                 TransportIconButton(Icons.Default.SkipNext, "Next clip boundary", canNavigate, onNext, buttonWidth = iconWidth)
+                } }
             }
             Row(
                 modifier = Modifier.align(Alignment.CenterEnd),

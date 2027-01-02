@@ -678,12 +678,12 @@ internal fun TransitionJunctionBlendOverlay(
     val toClip = junction.to.clip
     val type = junction.transition.type
     val durationMs = junction.durationMs
-    val sample = remember(fromClip.id, toClip.id, type, durationMs) {
+    val sample = remember(fromClip.id, toClip.id, type, durationMs, fromClip.trimStartMs, fromClip.trimEndMs, toClip.trimStartMs, toClip.trimEndMs, fromClip.speedMultiplier, toClip.speedMultiplier) {
         com.apexstudio.app.data.export.buildBoundedTransitionPreviewSample(
             fromClip, toClip, type, durationMs
         )
     }
-    var stillPreview by remember(fromClip.id, toClip.id, type, durationMs) {
+    var stillPreview by remember(fromClip.id, toClip.id, type, durationMs, fromClip.trimStartMs, fromClip.trimEndMs, toClip.trimStartMs, toClip.trimEndMs, fromClip.speedMultiplier, toClip.speedMultiplier) {
         mutableStateOf<com.apexstudio.app.data.export.TransitionStillPreview?>(null)
     }
     LaunchedEffect(sample) {
@@ -714,7 +714,7 @@ internal fun TransitionJunctionBlendOverlay(
         junction.transition.intensity.coerceIn(0f, 1f)
     } else 1f
     val quantized = (kotlin.math.round(progress * 24f) / 24f).coerceIn(0f, 1f)
-    var frame by remember(fromClip.id, toClip.id, type) {
+    var frame by remember(fromClip.id, toClip.id, type, fromClip.trimStartMs, fromClip.trimEndMs, toClip.trimStartMs, toClip.trimEndMs) {
         mutableStateOf<android.graphics.Bitmap?>(null)
     }
     LaunchedEffect(stillPreview, effective, intensity, quantized) {

@@ -1985,7 +1985,8 @@ private fun EditorScreenContent(
     // would be a lie, so the banner and the failure message stay silent;
     // compare mode keeps its own honest banner (the blend would cover it).
     val junctionBlendSupported = projectTransitionPlan.transitions.isNotEmpty() &&
-        projectTransitionPlan.entries.all { it.clip.type == ClipType.VIDEO } &&
+        transitionPreviewEffectsRepresentable &&
+        projectTransitionPlan.entries.all { it.clip.type == ClipType.VIDEO && it.clip.trimEndMs > it.clip.trimStartMs } &&
         projectTransitionPlan.transitions.all {
             com.apexstudio.app.data.gl.PackedTransitionGlEffect.supportsTransitionType(it.transition.type)
         }

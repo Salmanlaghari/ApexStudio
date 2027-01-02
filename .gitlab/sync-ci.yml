@@ -1,5 +1,8 @@
+stages:
+  - sync
+
 sync-from-github:
-  stage: .pre
+  stage: sync
   image: alpine/git:2.45.2
   variables:
     GIT_STRATEGY: none

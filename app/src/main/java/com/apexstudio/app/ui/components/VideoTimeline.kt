@@ -1098,11 +1098,13 @@ fun VideoTimeline(
             layer in 1..9 && layerClips.any { it.type != ClipType.OVERLAY }
         }.keys.sorted()
     }
-    // CapCut layer stack (Prince, 11 Dec 2026): overlay/video layers
-    // sit DIRECTLY ABOVE the main strip, topmost row = frontmost
-    // (highest trackIndex), so screen order reads as stacking order
-    // on the video. Overlay clips and additional video layers share
-    // the one z-order, merged here by trackIndex descending.
+    // Overlay/video layers render on rows directly below the main strip,
+    // merged here by ASCENDING trackIndex (overlayTimelineBelowMainOrder):
+    // V2 sits directly under V1, newer layers further down. NOTE: this is
+    // the current behaviour — the timeline's topmost overlay row is the
+    // LOWEST layer, while preview/export paint ascending trackIndex so the
+    // highest layer is frontmost on the video. (The old comment claimed a
+    // descending order here; the code has always sorted ascending.)
     val aboveMainRows = remember(overlayRows, additionalVideoLayers, layerContentIndex) {
         overlayTimelineBelowMainOrder(
             overlayRows.map { it.trackIndex } + additionalVideoLayers

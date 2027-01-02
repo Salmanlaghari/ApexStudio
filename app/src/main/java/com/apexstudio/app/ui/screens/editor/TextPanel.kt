@@ -71,6 +71,14 @@ import com.apexstudio.app.data.text.TextPresetEngine
 import com.apexstudio.app.data.text.TextDesignMotionPack
 import com.apexstudio.app.data.text.TextDesignMotionPreset
 import com.apexstudio.app.data.text.TextStyleGallery
+import com.apexstudio.app.data.text.ApexMegaTextStudio
+import com.apexstudio.app.data.text.MegaTextPreset
+import com.apexstudio.app.data.text.MegaTextSection
+import com.apexstudio.app.data.text.CapCutTextMotionPreset
+import com.apexstudio.app.data.text.CapCutTextMotionStudio
+import com.apexstudio.app.data.text.TextPackKind
+import com.apexstudio.app.data.text.TextTemplateCatalog
+import com.apexstudio.app.data.text.TextTemplateItem
 import com.apexstudio.app.data.banner.BannerTemplate
 import com.apexstudio.app.data.banner.BannerTemplates
 import com.apexstudio.app.data.text.TextStyleMath
@@ -205,6 +213,17 @@ fun TextPanel(
     onBgRadiusChange: (Float) -> Unit = {},
     onBgOpacityChange: (Float) -> Unit = {},
     onApplyDesignMotion: (TextDesignMotionPreset) -> Unit = {},
+    // Mega Text Studio: applies one of the 816 renderer-backed looks
+    // (Moving/Templates/Colourful/Shapes/Smooth/Creator Pro) to the
+    // selected overlay; words and timing stay untouched.
+    onApplyMegaPreset: (MegaTextPreset) -> Unit = {},
+    // CapCut Style + Motion: applies one of the 280 combos to the
+    // selected overlay; words and timing stay untouched.
+    onApplyCapCutMotion: (CapCutTextMotionPreset) -> Unit = {},
+    // Ready-made titles (220 Templates/Intros/Outros packs): restyles the
+    // selected text in place, or adds a new editable text item at the
+    // playhead. Returns null on success, else a short error message.
+    onApplyTextTemplate: (TextTemplateItem) -> String? = { "Add a clip first" },
     onClose: () -> Unit,
     captionUiState: CaptionUiState = CaptionUiState(),
     onAutoCaptions: () -> Unit = {},
@@ -278,6 +297,9 @@ fun TextPanel(
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
     var showCustomColor by remember { mutableStateOf(false) }
     var selectedCategory by remember { mutableStateOf("All") }
+    var selectedMegaSection by remember { mutableStateOf<MegaTextSection?>(null) }
+    var titlePackKind by remember { mutableStateOf(TextPackKind.TEMPLATE) }
+    var titleTemplateError by remember { mutableStateOf<String?>(null) }
     var designMotionQuery by remember { mutableStateOf("") }
     var showBanners by remember(initialShowBanners) { mutableStateOf(initialShowBanners) }
     val scrollState = rememberScrollState()
@@ -2276,6 +2298,140 @@ fun TextPanel(
                         )
                     }
                 }
+                // MEGA TEXT STUDIO: the 816-preset renderer-backed library
+                // (previously unreachable dead code) — section chips +
+                // design-accurate sample grid, same apply semantics as
+                // every other preset: your words and timing stay.
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Mega Text Studio  ·  ${ApexMegaTextStudio.totalCount} looks",
+                    color = ApexThemeTokens.current.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "6 sections · real fonts, colours, gradients, pills and motions — preview = export.",
+                    color = ApexThemeTokens.current.textSecondary,
+                    fontSize = 10.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("text-mega-sections")
+                ) {
+                    val counts = ApexMegaTextStudio.countsBySection()
+                    val chips: List<Pair<String, MegaTextSection?>> =
+                        listOf("All (${ApexMegaTextStudio.totalCount})" to null) +
+                            MegaTextSection.entries.map { sec -> "${sec.label} (${counts[sec] ?: 0})" to sec }
+                    items(chips, key = { it.first }) { (label, sec) ->
+                        val isSel = sec == selectedMegaSection
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.bgElevated)
+                                .border(1.dp, if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.border, RoundedCornerShape(14.dp))
+                                .clickable { selectedMegaSection = sec }
+                                .testTag("text-mega-section-${sec?.id ?: "all"}")
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                label,
+                                color = if (isSel) ApexThemeTokens.current.bgDeep else ApexThemeTokens.current.textSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                val megaPresets = selectedMegaSection?.let { ApexMegaTextStudio.bySection(it) }
+                    ?: ApexMegaTextStudio.all
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(4),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier.fillMaxWidth().height(248.dp).testTag("text-mega-grid")
+                ) {
+                    items(megaPresets.size, key = { megaPresets[it].id }) { index ->
+                        val preset = megaPresets[index]
+                        MegaTextSampleCard(
+                            preset = preset,
+                            isSelected = selected?.presetId == preset.id,
+                            tag = "text-mega-${preset.id}",
+                            onClick = { onApplyMegaPreset(preset) }
+                        )
+                    }
+                }
+                // READY-MADE TITLES: the 220-pack Templates/Intros/Outros
+                // library (previously dead code). Tap = restyle the selected
+                // text in place (words kept) or add a new editable title at
+                // the playhead; the panel closes so the result is visible.
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Ready-made titles  ·  ${TextTemplateCatalog.allPacks.size} packs",
+                    color = ApexThemeTokens.current.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Templates, intros & outros with real fonts, gradients and animations — fully editable.",
+                    color = ApexThemeTokens.current.textSecondary,
+                    fontSize = 10.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("text-title-kind-chips")
+                ) {
+                    listOf(
+                        Triple("Templates (${TextTemplateCatalog.templates.size})", TextPackKind.TEMPLATE, "template"),
+                        Triple("Intros (${TextTemplateCatalog.intros.size})", TextPackKind.INTRO, "intro"),
+                        Triple("Outros (${TextTemplateCatalog.outros.size})", TextPackKind.OUTRO, "outro")
+                    ).forEach { (label, kind, tagId) ->
+                        val isSel = kind == titlePackKind
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.bgElevated)
+                                .border(1.dp, if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.border, RoundedCornerShape(14.dp))
+                                .clickable { titlePackKind = kind; titleTemplateError = null }
+                                .testTag("text-title-kind-$tagId")
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                label,
+                                color = if (isSel) ApexThemeTokens.current.bgDeep else ApexThemeTokens.current.textSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                val titleItems = when (titlePackKind) {
+                    TextPackKind.TEMPLATE -> TextTemplateCatalog.templates
+                    TextPackKind.INTRO -> TextTemplateCatalog.intros
+                    TextPackKind.OUTRO -> TextTemplateCatalog.outros
+                }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("text-title-packs")
+                ) {
+                    items(titleItems, key = { it.id }) { item ->
+                        TextTemplateSampleCard(
+                            item = item,
+                            tag = "text-title-${item.id}",
+                            onClick = {
+                                val result = onApplyTextTemplate(item)
+                                titleTemplateError = result
+                                if (result == null) onClose()
+                            }
+                        )
+                    }
+                }
+                titleTemplateError?.let { err ->
+                    Text(err, color = Color(0xFFFF6B6B), fontSize = 10.sp)
+                }
                 // INTEGRATION POINT (animated banner pack lane, PR
                 // #404 at time of writing): when the banner pack
                 // merges, its browser entry belongs here under the
@@ -2353,6 +2509,35 @@ fun TextPanel(
                 }
                 if (matchingDesignMotions.isEmpty()) {
                     Text("No matching text combinations", color = ApexThemeTokens.current.textTertiary, fontSize = 10.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                // CAPCUT STYLE + MOTION: the 280-combo studio (previously
+                // dead code) — real design + engine-verified animation in
+                // one tap; words and timing stay untouched.
+                Text(
+                    "CapCut Style + Motion  ·  ${CapCutTextMotionStudio.presets.size} combos",
+                    color = ApexThemeTokens.current.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "14 HD designs × 20 real animations — tap to restyle the selected text.",
+                    color = ApexThemeTokens.current.textSecondary,
+                    fontSize = 10.sp
+                )
+                Spacer(Modifier.height(5.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier.fillMaxWidth().height(76.dp).testTag("text-capcut-motion-studio")
+                ) {
+                    items(CapCutTextMotionStudio.presets, key = { it.id }) { preset ->
+                        CapCutMotionSampleCard(
+                            preset = preset,
+                            isSelected = selected?.presetId == preset.id,
+                            tag = "text-capcut-motion-${preset.id}",
+                            onClick = { onApplyCapCutMotion(preset) }
+                        )
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -2691,6 +2876,172 @@ private fun TextPresetSampleCard(
         }
         Text(
             "Your title",
+            color = if (gradBrush == null) Color(preset.colorArgb.toInt()) else Color.Unspecified,
+            fontSize = (13f * preset.sizeScale.coerceIn(0.8f, 1.2f)).sp,
+            fontWeight = if (preset.isBold) FontWeight.Bold else FontWeight.Normal,
+            fontStyle = if (preset.isItalic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
+            fontFamily = fontFamily,
+            style = androidx.compose.ui.text.TextStyle(
+                brush = gradBrush,
+                shadow = previewShadow,
+                letterSpacing = preset.letterSpacingEm.coerceIn(-0.1f, 0.4f).sp
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(preset.name, color = ApexThemeTokens.current.textSecondary, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun TextTemplateSampleCard(
+    item: TextTemplateItem,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val fontFamily = rememberTextFontFamily(item.fontFamily, item.isBold, item.isItalic)
+    val cardBackground = item.bgArgb?.let { Color(it.toInt()) } ?: Color(0xFF1C2433)
+    Column(
+        modifier = Modifier.width(112.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .width(112.dp)
+                .height(64.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(cardBackground)
+                .border(1.5.dp, ApexThemeTokens.current.border, RoundedCornerShape(9.dp))
+                .clickable(onClick = onClick)
+                .testTag(tag)
+                .semantics { contentDescription = "${item.name} title pack; tap to use this title" }
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            val gradBrush = if (item.gradientStartArgb != null && item.gradientEndArgb != null) {
+                Brush.verticalGradient(
+                    listOf(Color(item.gradientStartArgb.toInt()), Color(item.gradientEndArgb.toInt()))
+                )
+            } else null
+            val previewShadow = item.glowColorArgb?.let {
+                Shadow(color = Color(it.toInt()), offset = Offset.Zero, blurRadius = 12f)
+            } ?: item.shadowColorArgb?.let {
+                Shadow(color = Color(it.toInt()), offset = Offset(1f, 2f), blurRadius = 4f)
+            }
+            Text(
+                item.defaultText,
+                color = if (gradBrush == null) Color(item.colorArgb.toInt()) else Color.Unspecified,
+                fontSize = (11f * item.sizeScale.coerceIn(0.8f, 1.2f)).sp,
+                fontWeight = if (item.isBold) FontWeight.Bold else FontWeight.Normal,
+                fontStyle = if (item.isItalic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
+                fontFamily = fontFamily,
+                style = androidx.compose.ui.text.TextStyle(
+                    brush = gradBrush,
+                    shadow = previewShadow,
+                    letterSpacing = item.letterSpacingEm.coerceIn(-0.1f, 0.4f).sp
+                ),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(item.name, color = ApexThemeTokens.current.textSecondary, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun CapCutMotionSampleCard(
+    preset: CapCutTextMotionPreset,
+    isSelected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val fontFamily = rememberTextFontFamily(preset.fontFamily, preset.isBold, preset.isItalic)
+    val cardBackground = preset.bgArgb?.let { Color(it.toInt()) } ?: Color(0xFF1C2433)
+    Column(
+        modifier = Modifier.width(112.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .width(112.dp)
+                .height(56.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(cardBackground)
+                .border(1.5.dp, if (isSelected) ApexThemeTokens.current.primary else ApexThemeTokens.current.border, RoundedCornerShape(9.dp))
+                .clickable(onClick = onClick)
+                .testTag(tag)
+                .semantics {
+                    this.selected = isSelected
+                    contentDescription = "${preset.name} text style and motion; tap to apply"
+                }
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            val gradBrush = if (preset.gradientStartArgb != null && preset.gradientEndArgb != null) {
+                Brush.verticalGradient(
+                    listOf(Color(preset.gradientStartArgb.toInt()), Color(preset.gradientEndArgb.toInt()))
+                )
+            } else null
+            val previewShadow = preset.shadowColorArgb?.let {
+                Shadow(color = Color(it.toInt()), offset = Offset(1f, 2f), blurRadius = 4f)
+            }
+            Text(
+                "Aa",
+                color = if (gradBrush == null) Color(preset.colorArgb.toInt()) else Color.Unspecified,
+                fontSize = (15f * preset.sizeScale.coerceIn(0.8f, 1.2f)).sp,
+                fontWeight = if (preset.isBold) FontWeight.Bold else FontWeight.Normal,
+                fontStyle = if (preset.isItalic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
+                fontFamily = fontFamily,
+                style = androidx.compose.ui.text.TextStyle(
+                    brush = gradBrush,
+                    shadow = previewShadow,
+                    letterSpacing = preset.letterSpacingEm.coerceIn(-0.1f, 0.4f).sp
+                ),
+                maxLines = 1
+            )
+        }
+        Text(preset.name, color = ApexThemeTokens.current.textSecondary, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun MegaTextSampleCard(
+    preset: MegaTextPreset,
+    isSelected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val fontFamily = rememberTextFontFamily(preset.fontFamily, preset.isBold, preset.isItalic)
+    val cardBackground = preset.bgArgb?.let { Color(it.toInt()) } ?: Color(0xFF1C2433)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(62.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(cardBackground)
+            .border(1.5.dp, if (isSelected) ApexThemeTokens.current.primary else ApexThemeTokens.current.border, RoundedCornerShape(9.dp))
+            .clickable(onClick = onClick)
+            .testTag(tag)
+            .semantics {
+                this.selected = isSelected
+                contentDescription = "${preset.name} text look; tap to apply this style"
+            }
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        val gradBrush = if (preset.gradientStartArgb != null && preset.gradientEndArgb != null) {
+            Brush.verticalGradient(
+                listOf(Color(preset.gradientStartArgb.toInt()), Color(preset.gradientEndArgb.toInt()))
+            )
+        } else null
+        val previewShadow = preset.glowColorArgb?.let {
+            Shadow(color = Color(it.toInt()), offset = Offset.Zero, blurRadius = 12f)
+        } ?: preset.shadowColorArgb?.let {
+            Shadow(color = Color(it.toInt()), offset = Offset(1f, 2f), blurRadius = 4f)
+        }
+        Text(
+            preset.sampleText?.takeIf { it.isNotBlank() } ?: "Aa",
             color = if (gradBrush == null) Color(preset.colorArgb.toInt()) else Color.Unspecified,
             fontSize = (13f * preset.sizeScale.coerceIn(0.8f, 1.2f)).sp,
             fontWeight = if (preset.isBold) FontWeight.Bold else FontWeight.Normal,

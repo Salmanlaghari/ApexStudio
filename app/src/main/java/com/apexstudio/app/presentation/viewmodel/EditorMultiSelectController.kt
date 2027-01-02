@@ -26,35 +26,59 @@ fun EditorViewModel.deleteSelectedClips(): Boolean {
         // original boundary stays stable while overlays move left exactly once.
         val rippled = if (state.rippleEditing) {
             targets.filter { isMainTrack(it) }
-                .sortedByDescending { v1StartBefore(current.clips, it.id) }
+                .sortedByDescending { v1TimelineStartMs(current.clips, current.transitions, it.id) }
                 .fold(current.clips) { clips, clip ->
-                    rippleOverlays(clips, v1StartBefore(clips, clip.id), -clip.effectiveDurationMs())
+                    rippleOverlays(clips, v1TimelineStartMs(clips, current.transitions, clip.id), -clip.effectiveDurationMs())
                 }
         } else current.clips
         val audioTracks = if (state.rippleEditing) {
             targets.filter { isMainTrack(it) }
-                .sortedByDescending { v1StartBefore(current.clips, it.id) }
+                .sortedByDescending { v1TimelineStartMs(current.clips, current.transitions, it.id) }
                 .fold(current.audioTracks) { tracks, clip ->
-                    rippleAudioTracks(tracks, v1StartBefore(current.clips, clip.id), -clip.effectiveDurationMs())
+                    rippleAudioTracks(tracks, v1TimelineStartMs(current.clips, current.transitions, clip.id), -clip.effectiveDurationMs())
                 }
         } else current.audioTracks
         if (audioTracks != current.audioTracks) changedAudioTracks = audioTracks
         // Markers ride the same right-to-left ripple as overlays/audio.
         val markers = if (state.rippleEditing) {
             targets.filter { isMainTrack(it) }
-                .sortedByDescending { v1StartBefore(current.clips, it.id) }
+                .sortedByDescending { v1TimelineStartMs(current.clips, current.transitions, it.id) }
                 .fold(current.markers) { acc, clip ->
                     com.apexstudio.app.domain.model.TimelineMarkerOps.shiftForRipple(
-                        acc, v1StartBefore(current.clips, clip.id), -clip.effectiveDurationMs()
+                        acc, v1TimelineStartMs(current.clips, current.transitions, clip.id), -clip.effectiveDurationMs()
                     )
                 }
         } else current.markers
+        // Project-time stickers and adjustment layers ride the same ripple
+        // so bulk deletes can't leave them stranded at stale positions.
+        val stickers = if (state.rippleEditing) {
+            targets.filter { isMainTrack(it) }
+                .sortedByDescending { v1TimelineStartMs(current.clips, current.transitions, it.id) }
+                .fold(current.stickers) { acc, clip ->
+                    rippleStickers(acc, v1TimelineStartMs(current.clips, current.transitions, clip.id), -clip.effectiveDurationMs())
+                }
+        } else current.stickers
+        val adjustmentLayers = if (state.rippleEditing) {
+            targets.filter { isMainTrack(it) }
+                .sortedByDescending { v1TimelineStartMs(current.clips, current.transitions, it.id) }
+                .fold(current.adjustmentLayers) { acc, clip ->
+                    rippleAdjustmentLayers(acc, v1TimelineStartMs(current.clips, current.transitions, clip.id), -clip.effectiveDurationMs())
+                }
+        } else current.adjustmentLayers
         val updated = rippled.filterNot { it.id in ids }
         val transitions = com.apexstudio.app.data.export.ProjectTransitionTimeline
             .normalizeTransitions(updated, current.transitions)
         val duration = computeTimelineDurationMs(updated, audioTracks, transitions)
         state.copy(
-            project = current.copy(clips = updated, audioTracks = audioTracks, transitions = transitions, markers = markers, durationMs = duration),
+            project = current.copy(
+                clips = updated,
+                audioTracks = audioTracks,
+                transitions = transitions,
+                markers = markers,
+                stickers = stickers,
+                adjustmentLayers = adjustmentLayers,
+                durationMs = duration
+            ),
             durationMs = duration,
             selectedClipIds = emptySet(),
             multiSelectMode = false,
@@ -105,6 +129,12 @@ fun EditorViewModel.duplicateSelectedClips(): Boolean {
                 current.markers, appendAnchor, extraMainDuration
             )
         } else current.markers
+        val stickers = if (state.rippleEditing && extraMainDuration > 0L) {
+            rippleStickers(current.stickers, appendAnchor, extraMainDuration)
+        } else current.stickers
+        val adjustmentLayers = if (state.rippleEditing && extraMainDuration > 0L) {
+            rippleAdjustmentLayers(current.adjustmentLayers, appendAnchor, extraMainDuration)
+        } else current.adjustmentLayers
         val selectedIds = targets.map { it.id }.toSet()
         val copiedGroupIds = targets.filter { it.groupId != null }
             .groupBy { it.groupId!! }
@@ -130,7 +160,14 @@ fun EditorViewModel.duplicateSelectedClips(): Boolean {
         val updated = rippled + copies
         val duration = computeTimelineDurationMs(updated, audioTracks, current.transitions)
         state.copy(
-            project = current.copy(clips = updated, audioTracks = audioTracks, markers = markers, durationMs = duration),
+            project = current.copy(
+                clips = updated,
+                audioTracks = audioTracks,
+                markers = markers,
+                stickers = stickers,
+                adjustmentLayers = adjustmentLayers,
+                durationMs = duration
+            ),
             durationMs = duration,
             selectedClipIds = copies.map { it.id }.toSet(),
             multiSelectMode = true,

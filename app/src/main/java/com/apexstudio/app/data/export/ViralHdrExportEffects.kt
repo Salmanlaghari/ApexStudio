@@ -9,7 +9,11 @@ import com.apexstudio.app.data.filter.GpuStylisticGlEffect
 import com.apexstudio.app.data.filter.LutFilterEngine
 import com.apexstudio.app.data.filter.LutFilterGlEffect
 import com.apexstudio.app.data.filter.OneTapLooks
-import com.apexstudio.app.data.filter.toVideoAdjustments
+// Parity with preview and the project export route: the STRONG mapping
+// (domain.model) carries colour match and bakes SEPIA/SHARPEN/VIGNETTE
+// stylistic contributions into the grade. The weaker data/filter mapping
+// silently dropped a per-clip colourMatch grade on this export route.
+import com.apexstudio.app.domain.model.toVideoAdjustments
 
 /**
  * Export rendering for a clip's GPU filter config — every config the
@@ -61,8 +65,14 @@ internal fun addGpuFilterEffects(
         }
     }
 
-    if (GpuStylisticGlEffect.isNeeded(sanitized)) {
-        effects.add(GpuStylisticGlEffect(sanitized))
+    // VIGNETTE/SEPIA/SHARPEN are already folded into the adjustments
+    // mapping above (GpuStylisticGlEffect.BAKED_INTO_ADJUSTMENT_KINDS);
+    // adding the full stylistic shader for them double-rendered the
+    // effect on this route while preview applied it once. effectiveConfig
+    // reduces baked kinds to gamma-only and passes every other kind
+    // through, so each effect renders exactly once — same as preview.
+    GpuStylisticGlEffect.effectiveConfig(sanitized)?.let { stylisticConfig ->
+        effects.add(GpuStylisticGlEffect(stylisticConfig))
     }
 }
 

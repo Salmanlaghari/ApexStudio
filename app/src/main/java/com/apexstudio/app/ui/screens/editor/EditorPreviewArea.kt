@@ -44,7 +44,10 @@ import com.apexstudio.app.domain.model.hasValidParameters
 import com.apexstudio.app.data.effect.VideoCropGlEffect
 import com.apexstudio.app.data.effect.FaceCropGlEffect
 import com.apexstudio.app.data.effect.FaceCropRenderConfig
-import com.apexstudio.app.data.filter.toVideoAdjustments
+// Strong mapping (domain.model) — same as export's ViralHdrExportEffects
+// and the per-clip grade stage: carries colour match and stylistic baking.
+// The weaker data/filter copy dropped colourMatch on the one-tap route.
+import com.apexstudio.app.domain.model.toVideoAdjustments
 import com.apexstudio.app.domain.model.StickerOverlay
 import com.apexstudio.app.domain.model.VideoDrawingLayer
 import com.apexstudio.app.domain.model.VideoDrawingTool

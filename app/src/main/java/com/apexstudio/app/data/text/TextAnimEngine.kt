@@ -103,9 +103,11 @@ object TextAnimEngine {
      * the optional logical animation-window start (or clip start), plus the
      * outro from [TextOverlay.outroAnimationType] timed at its optional end.
      *
-     * @param forExport the GL export path can't do true perspective
-     *   rotation, so legacy 3D presets degrade to 2D squash/tilt
-     *   analogues that preserve the timing and feel.
+     * @param forExport retained for API compatibility. The export sprite
+     *   rasteriser applies the same true perspective rotation via
+     *   android.graphics.Camera (TextSpriteRenderer), so 3D presets now
+     *   render identically in preview and export — there is no 2D
+     *   degradation anymore and this flag no longer changes the state.
      */
     fun compute(overlay: TextOverlay, timeMs: Long, forExport: Boolean = false): State {
         // Fit intro+outro inside the visible window: on a short text
@@ -493,24 +495,20 @@ object TextAnimEngine {
                 transYFrac = kotlin.math.sin(p * kotlin.math.PI.toFloat()) * -0.03f,
                 staggerProgress = p
             )
-            // Legacy 3D presets: full perspective rotation in the
-            // Compose preview; 2D squash/tilt analogues in export so
-            // the MP4 still visibly animates with the same timing.
-            "3D_FLIP_X", "FLIP_3D_X" -> if (forExport) State(
-                alpha = p,
-                scaleY = kotlin.math.sin(p * kotlin.math.PI.toFloat() / 2f).coerceIn(0.01f, 1f),
-                scaleX = 0.7f + 0.3f * p
-            ) else State(
+            // 3D presets: true perspective rotation in BOTH preview and
+            // export. The export sprite rasteriser (TextSpriteRenderer)
+            // applies rotXDeg/rotYDeg through android.graphics.Camera,
+            // and the frame cache key (stateKey) includes the rotations,
+            // so per-frame re-rasterisation already handles the motion.
+            // The historical forExport 2D squash/tilt degradation is
+            // removed: preview == export for every 3D preset now.
+            "3D_FLIP_X", "FLIP_3D_X" -> State(
                 alpha = p,
                 rotXDeg = (1f - p) * 90f,
                 scaleX = 0.6f + 0.4f * p,
                 scaleY = 0.6f + 0.4f * p
             )
-            "3D_ROTATE_Y", "ROTATE_3D_Y" -> if (forExport) State(
-                alpha = p,
-                scaleX = kotlin.math.sin(p * kotlin.math.PI.toFloat() / 2f).coerceIn(0.01f, 1f),
-                scaleY = 0.7f + 0.3f * p
-            ) else State(
+            "3D_ROTATE_Y", "ROTATE_3D_Y" -> State(
                 alpha = p,
                 rotYDeg = (1f - p) * 90f,
                 scaleX = 0.6f + 0.4f * p,
@@ -518,8 +516,7 @@ object TextAnimEngine {
             )
             "3D_DEPTH_WARP", "DEPTH_WARP" -> {
                 val w = p * p
-                if (forExport) State(alpha = p, scaleX = 0.15f + 0.85f * w, scaleY = 0.15f + 0.85f * w)
-                else State(
+                State(
                     alpha = p,
                     scaleX = 0.15f + 0.85f * w,
                     scaleY = 0.15f + 0.85f * w,
@@ -529,27 +526,16 @@ object TextAnimEngine {
             }
             "3D_SWING", "SWING_3D" -> {
                 val swing = kotlin.math.sin(p * kotlin.math.PI.toFloat() * 2.5f) * (1f - p)
-                if (forExport) State(rotZDeg = swing * 15f)
-                else State(rotYDeg = swing * 45f, rotZDeg = swing * 15f)
+                State(rotYDeg = swing * 45f, rotZDeg = swing * 15f)
             }
-            "3D_TUMBLE", "TUMBLE_3D" -> if (forExport) State(
-                alpha = p,
-                rotZDeg = (1f - p) * 120f,
-                scaleX = 0.4f + 0.6f * p,
-                scaleY = 0.4f + 0.6f * p
-            ) else State(
+            "3D_TUMBLE", "TUMBLE_3D" -> State(
                 alpha = p,
                 rotXDeg = (1f - p) * 120f,
                 rotYDeg = (1f - p) * 120f,
                 scaleX = 0.4f + 0.6f * p,
                 scaleY = 0.4f + 0.6f * p
             )
-            "3D_ISOMETRIC", "ISOMETRIC_3D" -> if (forExport) State(
-                alpha = p,
-                rotZDeg = -8f,
-                scaleX = 0.7f + 0.3f * p,
-                scaleY = 0.7f + 0.3f * p
-            ) else State(
+            "3D_ISOMETRIC", "ISOMETRIC_3D" -> State(
                 alpha = p,
                 rotXDeg = 25f,
                 rotYDeg = -25f,

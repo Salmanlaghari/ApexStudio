@@ -71,18 +71,45 @@ fun EditorViewModel.soloSelectedLayer() {
     val project = _state.value.project ?: return
     val others = project.clips.filter { it.type == ClipType.OVERLAY && it.id != target.id }
         .map { it.trackIndex }.toSet()
-    _state.update { it.copy(hiddenVideoLayers = others, novaLayersOpen = false) }
+    pushUndo()
+    _state.update { s ->
+        // Write BOTH the session state and the persisted project fields
+        // (same contract as toggleVideoLayerVisibility) so solo survives
+        // an app restart instead of silently vanishing on reload.
+        s.copy(
+            project = s.project?.copy(hiddenVideoLayers = others),
+            hiddenVideoLayers = others,
+            novaLayersOpen = false
+        )
+    }
     persistProject()
 }
 
 fun EditorViewModel.lockSelectedLayer() {
     val target = selectedLayer() ?: return
-    _state.update { it.copy(lockedVideoLayers = it.lockedVideoLayers + target.trackIndex) }
+    pushUndo()
+    _state.update { s ->
+        val locked = s.lockedVideoLayers + target.trackIndex
+        s.copy(
+            project = s.project?.copy(lockedVideoLayers = locked),
+            lockedVideoLayers = locked
+        )
+    }
     persistProject()
 }
 
 fun EditorViewModel.unlockAllLayers() {
-    _state.update { it.copy(lockedVideoLayers = emptySet(), hiddenVideoLayers = emptySet()) }
+    pushUndo()
+    _state.update { s ->
+        s.copy(
+            project = s.project?.copy(
+                lockedVideoLayers = emptySet(),
+                hiddenVideoLayers = emptySet()
+            ),
+            lockedVideoLayers = emptySet(),
+            hiddenVideoLayers = emptySet()
+        )
+    }
     persistProject()
 }
 

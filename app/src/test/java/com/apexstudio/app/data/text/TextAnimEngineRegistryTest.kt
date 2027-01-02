@@ -205,74 +205,64 @@ class TextAnimEngineRegistryTest {
         val base = overlay()
         TextAnimPresetRegistry.presets.forEach { preset ->
             val params = TextAnimPresetRegistry.Params(durationMs = 1_200L, intensity = 0.75f, direction = "UP")
-            val introEngineId = TextAnimEngine.normalizeIntro(preset.intro)
-            val outroEngineId = TextAnimEngine.normalizeOutro(preset.outro)
-            val has3dExportAnalogue = introEngineId in setOf(
-                "3D_FLIP_X", "3D_ROTATE_Y", "3D_DEPTH_WARP", "3D_SWING", "3D_TUMBLE", "3D_ISOMETRIC"
-            )
-            val has3dOutro = outroEngineId in setOf(
-                "3D_FLIP_X", "3D_ROTATE_Y", "3D_DEPTH_WARP", "3D_SWING", "3D_TUMBLE", "3D_ISOMETRIC"
-            )
-            var analogueTransformsDiffer = false
             for (t in listOf(0L, 300L, 900L, 1_800L, 3_000L)) {
                 val preview = TextAnimPresetRegistry.render(preset, params, base, t, forExport = false)
                 val export = TextAnimPresetRegistry.render(preset, params, base, t, forExport = true)
+                // True parity: the export sprite rasteriser applies the same
+                // Camera-based 3D rotation as the Compose preview, so no
+                // preset (2D or 3D) may differ between the two paths.
                 assertEquals(
                     "preview/export mismatch for ${preset.id} at $t",
                     preview.alpha, export.alpha, 0.0001f
                 )
-                if (has3dExportAnalogue) {
-                    analogueTransformsDiffer = analogueTransformsDiffer ||
-                        preview.scaleX != export.scaleX || preview.scaleY != export.scaleY ||
-                        preview.transXFrac != export.transXFrac || preview.transYFrac != export.transYFrac ||
-                        preview.rotXDeg != export.rotXDeg || preview.rotYDeg != export.rotYDeg ||
-                        preview.rotZDeg != export.rotZDeg
-                } else {
-                    assertEquals(preview.scaleX, export.scaleX, 0.0001f)
-                    assertEquals(preview.scaleY, export.scaleY, 0.0001f)
-                    assertEquals(preview.transXFrac, export.transXFrac, 0.0001f)
-                    assertEquals(preview.transYFrac, export.transYFrac, 0.0001f)
-                    assertEquals(preview.rotZDeg, export.rotZDeg, 0.0001f)
-                }
-            }
-            if (has3dExportAnalogue) {
-                assertTrue("3D intro export analogue should intentionally use different transforms for $introEngineId", analogueTransformsDiffer)
-            } else {
-                // Export's 2D analogue is implemented in computeIntro; an
-                // outro-only 3D id with a 2D intro is not exempted from parity.
-                assertFalse("outro-only 3D id must not inherit the intro-only export exception: $outroEngineId", analogueTransformsDiffer)
-            }
-            if (has3dOutro && !has3dExportAnalogue) {
-                assertFalse("3D outro with a 2D intro stays on the shared outro path", analogueTransformsDiffer)
+                assertEquals("scaleX ${preset.id} at $t", preview.scaleX, export.scaleX, 0.0001f)
+                assertEquals("scaleY ${preset.id} at $t", preview.scaleY, export.scaleY, 0.0001f)
+                assertEquals("transX ${preset.id} at $t", preview.transXFrac, export.transXFrac, 0.0001f)
+                assertEquals("transY ${preset.id} at $t", preview.transYFrac, export.transYFrac, 0.0001f)
+                assertEquals("rotX ${preset.id} at $t", preview.rotXDeg, export.rotXDeg, 0.0001f)
+                assertEquals("rotY ${preset.id} at $t", preview.rotYDeg, export.rotYDeg, 0.0001f)
+                assertEquals("rotZ ${preset.id} at $t", preview.rotZDeg, export.rotZDeg, 0.0001f)
+                assertEquals("blur ${preset.id} at $t", preview.blurFrac, export.blurFrac, 0.0001f)
+                assertEquals("chars ${preset.id} at $t", preview.charsToShow, export.charsToShow)
+                assertEquals("stagger ${preset.id} at $t", preview.staggerProgress, export.staggerProgress)
             }
         }
     }
 
     @Test
-    fun `export 3D analogues match exact expected values at half intro progress`() {
+    fun `3D presets render identical true-3D state in preview and export at half intro progress`() {
+        // alpha, scaleX, scaleY, rotXDeg, rotYDeg, rotZDeg at p = 0.5 of an
+        // 800ms intro with full intensity. Export must now carry the REAL
+        // perspective rotation (the old 2D squash/tilt analogue is gone).
         val expected = mapOf(
-            "3D_FLIP_X" to listOf(0.5f, 0.85f, 0.70710677f, 0f),
-            "3D_ROTATE_Y" to listOf(0.5f, 0.70710677f, 0.85f, 0f),
-            "3D_DEPTH_WARP" to listOf(0.5f, 0.3625f, 0.3625f, 0f),
-            "3D_SWING" to listOf(1f, 1f, 1f, -5.3033f),
-            "3D_TUMBLE" to listOf(0.5f, 0.7f, 0.7f, 60f),
-            "3D_ISOMETRIC" to listOf(0.5f, 0.85f, 0.85f, -8f)
+            "3D_FLIP_X" to listOf(0.5f, 0.8f, 0.8f, 45f, 0f, 0f),
+            "3D_ROTATE_Y" to listOf(0.5f, 0.8f, 0.8f, 0f, 45f, 0f),
+            "3D_DEPTH_WARP" to listOf(0.5f, 0.3625f, 0.3625f, 17.5f, -12.5f, 0f),
+            "3D_SWING" to listOf(1f, 1f, 1f, 0f, -15.9099f, -5.3033f),
+            "3D_TUMBLE" to listOf(0.5f, 0.7f, 0.7f, 60f, 60f, 0f),
+            "3D_ISOMETRIC" to listOf(0.5f, 0.85f, 0.85f, 25f, -25f, 0f)
         )
         expected.forEach { (engineId, values) ->
-            val state = TextAnimEngine.compute(
-                overlay().copy(
-                    animationType = engineId,
-                    animationDurationMs = 800L,
-                    animationIntensity = 1f,
-                    staggerMode = "WHOLE"
-                ),
-                timeMs = 400L,
-                forExport = true
+            val animated = overlay().copy(
+                animationType = engineId,
+                animationDurationMs = 800L,
+                animationIntensity = 1f,
+                staggerMode = "WHOLE"
             )
-            assertEquals("$engineId alpha", values[0], state.alpha, 0.0002f)
-            assertEquals("$engineId scaleX", values[1], state.scaleX, 0.0002f)
-            assertEquals("$engineId scaleY", values[2], state.scaleY, 0.0002f)
-            assertEquals("$engineId rotZ", values[3], state.rotZDeg, 0.002f)
+            for (forExport in listOf(false, true)) {
+                val state = TextAnimEngine.compute(
+                    animated,
+                    timeMs = 400L,
+                    forExport = forExport
+                )
+                val path = if (forExport) "export" else "preview"
+                assertEquals("$engineId alpha ($path)", values[0], state.alpha, 0.0002f)
+                assertEquals("$engineId scaleX ($path)", values[1], state.scaleX, 0.0002f)
+                assertEquals("$engineId scaleY ($path)", values[2], state.scaleY, 0.0002f)
+                assertEquals("$engineId rotX ($path)", values[3], state.rotXDeg, 0.002f)
+                assertEquals("$engineId rotY ($path)", values[4], state.rotYDeg, 0.002f)
+                assertEquals("$engineId rotZ ($path)", values[5], state.rotZDeg, 0.002f)
+            }
         }
     }
 

@@ -725,7 +725,7 @@ fun TransitionPickerSheet(
             text = {
                 Column {
                     Text(
-                        "Base: ${basePreset.name} · ${\"%.2fs\".format(durationMs / 1000f)} · " +
+                        "Base: ${basePreset.name} · ${"%.2fs".format(durationMs / 1000f)} · " +
                             "${(intensity * 100f).toInt()}%${if (canUseDirection) " · ${direction ?: "default"}" else ""}",
                         color = ApexPalette.TextSecondary,
                         fontSize = 11.sp
@@ -785,6 +785,7 @@ private fun CompactSlider(
 ) {
     val span = valueRange.endInclusive - valueRange.start
     val fraction = if (span > 0f) ((value - valueRange.start) / span).coerceIn(0f, 1f) else 0f
+    val activeColor = ApexPalette.NeonCyan
     Canvas(
         modifier = modifier
             .height(22.dp)
@@ -819,7 +820,7 @@ private fun CompactSlider(
             cornerRadius = CornerRadius(trackH / 2f)
         )
         drawRoundRect(
-            color = ApexPalette.NeonCyan,
+            color = activeColor,
             topLeft = Offset(startX, cy - trackH / 2f),
             size = Size(usable * fraction, trackH),
             cornerRadius = CornerRadius(trackH / 2f)

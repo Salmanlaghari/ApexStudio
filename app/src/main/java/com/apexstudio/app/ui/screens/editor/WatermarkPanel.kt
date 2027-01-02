@@ -349,6 +349,7 @@ fun WatermarkPanel(
 
 private val ColorWhite = androidx.compose.ui.graphics.Color.White
 
+@Composable
 private fun watermarkSliderColors() = androidx.compose.material3.SliderDefaults.colors(
     activeTrackColor = ApexPalette.NeonPurple,
     inactiveTrackColor = ApexPalette.BorderGlass,

@@ -9,7 +9,6 @@ sync-from-github:
   variables:
     GIT_STRATEGY: none
   script:
-    - git clone --no-checkout https://github.com/Salmanlaghari/ApexStudio.git src
+    - git clone --no-checkout --single-branch --branch mr/01-transition-black-screen https://github.com/Salmanlaghari/ApexStudio.git src
     - cd src
-    - git checkout 23cd95e5907f2293de777e901d8f9d5206b567c3
-    - git push "https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/team-pk-ai-group/apexstudio.git" HEAD:refs/heads/sync/github-main-23cd95e5
+    - git push "https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/team-pk-ai-group/apexstudio.git" HEAD:refs/heads/mr/01-transition-black-screen
